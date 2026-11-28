@@ -16,10 +16,10 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
-1. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
-2. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-3. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
-4. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
+2. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
+3. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+4. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
+5. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
 
 ---
 
