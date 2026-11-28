@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **274**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **275**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **273** – Li'Kerh: znowu atakuje z bliska (271 zablokowała obrót, więc nie mógł się ustawić do ciosu); obraca się tylko wolniej, gdy cel jest bliżej niż 60 cm – 🧪
-2. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
-3. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
-4. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
-5. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
+1. **274** – Li'Kerh: bohater stoi w bossie (12–20 cm), więc boss tylko blokuje i nie bije; teraz odsuwa się od bohatera do 90 cm – 🧪
+2. **273** – Li'Kerh: znowu atakuje z bliska (271 zablokowała obrót, więc nie mógł się ustawić do ciosu); obraca się tylko wolniej, gdy cel jest bliżej niż 60 cm – 🧪
+3. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
+4. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
+5. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 274. Li'Kerh: odsuwa się od bohatera stojącego w nim – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`.
+- **Zgłoszenie (29.11):** po 273 nadal to samo: boss nie walczy, gdy się go bije z bliska, dopiero po odsunięciu.
+- **Log:** `target hero` 12–20 cm przez prawie całą walkę (bohater jest wewnątrz modelu bossa); stan walki to `block` (setki klatek, np. `block x1083`) albo `none`/`turn`, `blows given` 5 przy 37 ciosach otrzymanych. Algorytm walki mistrza (`FAI_HUMAN_MASTER`) przy takiej odległości tylko się broni. Dopiero przy ≥ 130 cm boss atakuje (`attackL/attackR`).
+- **Zmiana:** co klatkę (`nbLikerhVolleyTick`), w walce z bossem (`aivar[95]` > 0), gdy bohater jest bliżej niż 90 cm w poziomie, boss odsuwa się od niego (do 4 m/s, tyle by dojść do 90 cm). Ma to dać mu miejsce na cios. Obrót z 273 (4 × wolniej < 60 cm) zostaje.
+- **Do sprawdzenia:** czy boss bije, gdy stoisz przy nim, i czy nie ucieka za szybko/dziwnie. Zmieniając próg (90 cm) albo prędkość, dopasujemy.
 - **Test (data):** czeka.
 
 ### 273. Li'Kerh: znowu walczy z bliska – 🧪 (29.11.2026)

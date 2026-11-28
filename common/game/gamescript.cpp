@@ -315,6 +315,8 @@ struct NbState {
   std::unordered_map<const Npc*,RavenGhost>   ravenGhosts;
   uint64_t                                    likerhFireAt = 0;   // NB fix 269
   int32_t                                     likerhPhase  = 0;   // the phase that is going on (the servants raised)
+  std::weak_ptr<zenkit::INpc>                 likerhBoss;         // NB fix 274: the fighting boss (separation)
+  uint64_t                                    likerhSepAt  = 0;
   int32_t                                     likerhFired  = 0;   // the phase that had its volley
   int32_t                                     likerhLeft   = 0;   // the bolts left in the volley
   int32_t                                     likerhGroup  = 1;
@@ -11904,11 +11906,13 @@ void GameScript::nbLikerhTick() {
     st.likerhPhase = 0;
     st.likerhLeft  = 0;
     st.likerhFired = 0;
+    st.likerhBoss.reset();
     return;
     }
   // a blow does not interrupt him (no stumble: it turned him round and round)
   boss->handle().bodystate_interruptable_override = 1;
   boss->nbSetNoSpinClose(true);
+  st.likerhBoss = boss->handlePtr();
 
   constexpr int32_t STAGE_1 = 35, STAGE_2 = 36;
   const int32_t phase = boss->newBalanceGetNpcVar(STAGE_1);
@@ -11988,10 +11992,31 @@ void GameScript::nbLikerhTick() {
 /// NB fix 269: every frame; one small bolt of the volley each 150-250 ms from a hole of the group at the hero
 void GameScript::nbLikerhVolleyTick() {
   auto nb = nbStates.find(this);
-  if(nb==nbStates.end() || nb->second.likerhLeft<=0)
+  if(nb==nbStates.end())
     return;
   auto& st = nb->second;
   const uint64_t now = tickCount();
+  // NB fix 274: the hero stands inside Li'Kerh (12-20 cm, the log) - the fight algorithm of the master then only blocks or does
+  // nothing and he never strikes. A boss that has the hero closer than 90 cm steps away from him (up to 4 m/s)
+  if(auto br = st.likerhBoss.lock(); br!=nullptr) {
+    Npc* b = findNpcRaw(br);
+    auto* h = world().player();
+    const uint64_t dt = st.likerhSepAt>0 ? std::min<uint64_t>(now-st.likerhSepAt,100) : 0;
+    st.likerhSepAt = now;
+    if(b!=nullptr && h!=nullptr && !b->isDead() && dt>0 && b->handle().aivar[95]>0) {
+      auto d = b->position()-h->position();
+      d.y = 0;
+      const float len = d.length();
+      if(len<90.f) {
+        const float a = b->rotationRad();
+        const Tempest::Vec3 dir = len>1.f ? d/len : Tempest::Vec3(-std::cos(a),0,-std::sin(a));
+        const float step = std::min(90.f-len,4.f*float(dt));
+        b->setPosition(b->position()+dir*step);
+        }
+      }
+    }
+  if(st.likerhLeft<=0)
+    return;
   if(now<st.likerhNext)
     return;
   auto* sy   = vm.find_symbol_by_name("GHOST_LIKER2");
