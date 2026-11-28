@@ -2305,10 +2305,8 @@ bool Npc::implAttack(uint64_t dt) {
   const float closeD = fghAlgo.baseDistance(*this,*currentTarget,owner.script())*0.5f;
   const bool  jmp    = !nbNoSpinClose && fghAlgo.qDistTo(*this,*currentTarget)<=closeD*closeD && fghAlgo.isInFocusAngle(*this,*currentTarget);
 
-  // NB fix 277: a boss that only attacks (Li'Kerh: the log shows T_1HPARADE_0_A2/A3 for seconds, the parry, then jump back and
-  // strafe; the model tumbles in them) - no parry, no jump back, no strafe: the decision is dropped, the next one comes
-  if(nbNoSpinClose && (act==FightAlgo::MV_BLOCK || act==FightAlgo::MV_JUMPBACK ||
-                       act==FightAlgo::MV_STRAFEL || act==FightAlgo::MV_STRAFER)) {
+  // NB fix 277/278: Li'Kerh does not jump back and does not strafe (the parry is his again): the decision is dropped, the next one comes
+  if(nbNoSpinClose && (act==FightAlgo::MV_JUMPBACK || act==FightAlgo::MV_STRAFEL || act==FightAlgo::MV_STRAFER)) {
     fghAlgo.consumeAction();
     return true;
     }

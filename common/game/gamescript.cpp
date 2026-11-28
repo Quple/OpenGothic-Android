@@ -11921,6 +11921,15 @@ void GameScript::nbLikerhTick() {
     for(auto& l:layers)
       if(l.seq!=nullptr)
         names += l.seq->name+"("+std::to_string(l.elapsed)+") ";
+    // NB fix 278: his model has the overlay humans_skeleton_fly.mds (B_SetVisuals_Skeleton_Mage_Elite); its animations make him fight
+    // with his arms spread, the staff swings beside him (the video 343666): the animations of the weapon fight are the normal ones
+    if(boss->hasOverlay("humans_skeleton_fly.mds")) {
+      boss->delOverlay("humans_skeleton_fly.mds");
+      std::string ov;
+      for(auto& o:boss->overlayNames())
+        ov += o+" ";
+      nbCtx("likerh: the fly overlay removed, overlays now: ",ov.empty() ? "-" : ov);
+      }
     nbCtx("likerh pose: ",names.empty() ? "-" : names,"body ",int(boss->bodyState())," lie ",boss->isLie() ? 1 : 0," down ",boss->isDown() ? 1 : 0,
           " y ",boss->position().y," hero y ",hero->position().y);
   }
