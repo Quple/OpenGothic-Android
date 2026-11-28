@@ -6992,7 +6992,10 @@ Matrix4x4 Npc::mkPositionMatrix() const {
   const bool align  = isAlignedToGround();
 
   float angY = mvAlgo.isDive() ? angleY : 0;
-  if(align) {
+  if(nbNoSpinClose) {   // NB fix 276: Li'Kerh stays upright (no tilt to the ground, none from diving)
+    angY = 0;
+    }
+  else if(align) {
     float rot  = rotationRad();
     float s    = std::sin(rot), c = std::cos(rot);
     auto  dir  = Vec3(c,0,s);

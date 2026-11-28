@@ -11913,6 +11913,17 @@ void GameScript::nbLikerhTick() {
   boss->handle().bodystate_interruptable_override = 1;
   boss->nbSetNoSpinClose(true);
   st.likerhBoss = boss->handlePtr();
+  {
+    // NB fix 276: what he plays when he is seen upside down (the video 343662)
+    std::vector<Pose::LayerInfo> layers;
+    boss->nbAnimLayers(layers);
+    std::string names;
+    for(auto& l:layers)
+      if(l.seq!=nullptr)
+        names += l.seq->name+"("+std::to_string(l.elapsed)+") ";
+    nbCtx("likerh pose: ",names.empty() ? "-" : names,"body ",int(boss->bodyState())," lie ",boss->isLie() ? 1 : 0," down ",boss->isDown() ? 1 : 0,
+          " y ",boss->position().y," hero y ",hero->position().y);
+  }
 
   constexpr int32_t STAGE_1 = 35, STAGE_2 = 36;
   const int32_t phase = boss->newBalanceGetNpcVar(STAGE_1);
