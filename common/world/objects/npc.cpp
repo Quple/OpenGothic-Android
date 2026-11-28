@@ -2303,7 +2303,15 @@ bool Npc::implAttack(uint64_t dt) {
   // and circling instead of fighting. Now only a WAIT, and only when the bodies really overlap
   // (closer than half of the base distance), is a step back - the "too close" correction of the script.
   const float closeD = fghAlgo.baseDistance(*this,*currentTarget,owner.script())*0.5f;
-  const bool  jmp    = fghAlgo.qDistTo(*this,*currentTarget)<=closeD*closeD && fghAlgo.isInFocusAngle(*this,*currentTarget);
+  const bool  jmp    = !nbNoSpinClose && fghAlgo.qDistTo(*this,*currentTarget)<=closeD*closeD && fghAlgo.isInFocusAngle(*this,*currentTarget);
+
+  // NB fix 277: a boss that only attacks (Li'Kerh: the log shows T_1HPARADE_0_A2/A3 for seconds, the parry, then jump back and
+  // strafe; the model tumbles in them) - no parry, no jump back, no strafe: the decision is dropped, the next one comes
+  if(nbNoSpinClose && (act==FightAlgo::MV_BLOCK || act==FightAlgo::MV_JUMPBACK ||
+                       act==FightAlgo::MV_STRAFEL || act==FightAlgo::MV_STRAFER)) {
+    fghAlgo.consumeAction();
+    return true;
+    }
 
   // vanilla behavior, required for orcs in G1 orcgraveyard
   if(ws==WeaponState::NoWeapon && isAiQueueEmpty() && canSwitchWeapon()) {
