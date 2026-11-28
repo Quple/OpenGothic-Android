@@ -2085,6 +2085,17 @@ void GameScript::initCommon() {
       const uint64_t now   = tickCount();
       auto           it    = changeTime.find(slf);
       const bool     timer = (it!=changeTime.end() && now<it->second+6000);
+      // NB fix 268 (diagnostics): the monster archers (AIVRX_IS_MONSTER_ARCHER) - what they decide, once per 3 s
+      if(slf->newBalanceGetNpcVar(136)!=0) {
+        static std::unordered_map<const Npc*,uint64_t> nextLog;
+        if(auto& at = nextLog[slf]; now>=at) {
+          at = now+3000;
+          nbCtx("archer '",slf->displayName(),"' vs '",oth!=nullptr ? oth->displayName() : std::string_view("-"),
+                "' ws=",int(ws)," ammo=",int(ammo)," dist=",int(dist)," ranged=",int(slf->currentRangedWeapon()!=nullptr),
+                " melee=",int(melee)," wantRanged=",int(wantRanged)," wantMelee=",int(wantMelee)," timer=",int(timer),
+                " rangeOnly=",slf->newBalanceGetNpcVar(55));
+          }
+        }
       if(changeTime.size()>4096)
         changeTime.clear();
       if(wantRanged) {
