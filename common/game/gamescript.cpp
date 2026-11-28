@@ -12004,13 +12004,16 @@ void GameScript::nbLikerhVolleyTick() {
     }
   st.likerhNext = now+150+rand(100);
   --st.likerhLeft;
-  std::vector<Tempest::Vec3> from;
-  for(int n=1; n<=12; ++n) {
-    char nm[48];
-    std::snprintf(nm,sizeof(nm),"HOLE_LIKERH_%02d_%02d",st.likerhGroup,n);
-    if(const WayPoint* wp = world().findPoint(nm,false))
-      from.push_back(wp->position());
-    }
+  char pre[32];
+  std::snprintf(pre,sizeof(pre),"HOLE_LIKERH_%02d",st.likerhGroup);
+  auto from = world().nbVobsByPrefix(pre);
+  if(from.empty())
+    for(int n=1; n<=12; ++n) {
+      char nm[48];
+      std::snprintf(nm,sizeof(nm),"%s_%02d",pre,n);
+      if(const WayPoint* wp = world().findPoint(nm,false))
+        from.push_back(wp->position());
+      }
   const bool holes = !from.empty();
   Tempest::Vec3 at;
   if(holes) {
@@ -12028,7 +12031,7 @@ void GameScript::nbLikerhVolleyTick() {
   const int32_t dmg = std::max(1,25*std::max(100,nbIntVar("RX_MONSTERPOWER"))/100);
   nbShootDir(*boss,at,dir/len,len+300.f,*fx,dmg,8);   // DAM_FIRE
   if(st.likerhLeft==0)
-    nbCtx("likerh: a volley of fire bolts from ",holes ? "the holes " : "the ring ",st.likerhGroup," (",len," cm), ",dmg," damage each");
+    nbCtx("likerh: a volley of fire bolts from ",holes ? "the holes " : "the ring ",st.likerhGroup," (",holes ? from.size() : size_t(0)," holes found, ",len," cm), ",dmg," damage each");
   }
 
 /// NB fix 265: the last phase of Raven in his dungeon. AI_OnTick_BDT_50011_Addon_Raven lets 8 ghosts (AD_OldGhostRiddle1..8AD_Last)

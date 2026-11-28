@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **272**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **273**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
-2. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
-3. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
-4. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-5. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
+1. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
+2. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
+3. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
+4. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
+5. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 272. Li'Kerh: kule z otworów w ścianie – 🧪 (28.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`, `common/world/world.cpp`, `common/world/world.h`.
+- **Powód:** w logu `[ctx] likerh: ... from the ring` – wtyczka strzela z otworów `HOLE_LIKERH_0g_*`, a port szukał ich tylko wśród punktów drogowych i nie znajdował. Pliku świata nie mam, więc nie znam ich pozycji z góry.
+- **Zmiana:** `World::nbVobsByPrefix` szuka wśród nazwanych vobów świata (te same, które mają nazwę w rejestrze) po przedrostku `HOLE_LIKERH_0g`; pociski lecą z losowego znalezionego otworu. Brak otworów: jak dotąd (punkty drogowe, potem okrąg 12 m). Log: `[ctx] likerh: a volley ... (N holes found, ...)`.
+- **Do sprawdzenia:** czy w logu jest `holes ` zamiast `ring` i N > 0, czy kule lecą ze ściany.
 - **Test (data):** czeka.
 
 ### 271. Li'Kerh: jedna seria kul na fazę, koniec z wirowaniem – 🧪 (28.11.2026)

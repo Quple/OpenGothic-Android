@@ -982,6 +982,15 @@ void World::unregisterVob(std::string_view name, Vob* vob) {
       }
   }
 
+std::vector<Tempest::Vec3> World::nbVobsByPrefix(std::string_view prefix) const {
+  std::vector<Tempest::Vec3> ret;
+  const std::string up = upperName(prefix);
+  for(auto& i:vobNames)
+    if(i.first.compare(0,up.size(),up)==0 && i.second!=nullptr)
+      ret.push_back(i.second->position());
+  return ret;
+  }
+
 Vob* World::nbFindVob(std::string_view name) const {
   if(name.empty())
     return nullptr;

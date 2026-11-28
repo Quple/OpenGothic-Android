@@ -226,6 +226,8 @@ class World final {
     void                 invalidateVobIndex();
 
     /// the vobs of the world by name (upper case): a script of a mod shows, hides or changes the collision of them
+    /// NB fix 272: the positions of the vobs whose name begins with the prefix (the holes of Li'Kerh in the wall)
+    std::vector<Tempest::Vec3> nbVobsByPrefix(std::string_view prefix) const;
     void                 registerVob  (std::string_view name, Vob* vob);
     void                 unregisterVob(std::string_view name, Vob* vob);
     Vob*                 nbFindVob(std::string_view name) const;   // NB fix 234: a vob by its name (a start of a level that is not a point)
