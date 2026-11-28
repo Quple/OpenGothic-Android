@@ -314,6 +314,10 @@ struct NbState {
   struct RavenGhost { uint64_t since = 0; float best = 0; };
   std::unordered_map<const Npc*,RavenGhost>   ravenGhosts;
   uint64_t                                    likerhFireAt = 0;   // NB fix 269
+  int32_t                                     likerhPhase  = 0;   // the phase that is going on (the servants raised)
+  int32_t                                     likerhLeft   = 0;   // the bolts left in the volley
+  int32_t                                     likerhGroup  = 1;
+  uint64_t                                    likerhNext   = 0;
   // NB fix 106: the damage over time of the plugin (RX_ApplyDotDamage): the burning, the poison, the magic
   struct Dot {
     std::weak_ptr<zenkit::INpc> target, attacker;
@@ -5904,6 +5908,7 @@ void GameScript::tick(uint64_t dt) {
     }
   nbBossTick();   // NB fix 100: the phases of the bosses
   nbDotTick();    // NB fix 106: the damage over time
+  nbLikerhVolleyTick();   // NB fix 269
   nbShotsTick(dt); // NB fix 157: the projectiles of the monsters
   nbPartyTeleportTick();   // NB fix 161
   if(tickCount()>=nb->second.nextPartyFocus) {
@@ -11894,20 +11899,45 @@ void GameScript::nbLikerhTick() {
   if(sy==nullptr || sy->type()!=zenkit::DaedalusDataType::INSTANCE || hero==nullptr)
     return;
   Npc* boss = world().findNpcByInstance(size_t(sy->index()));
-  if(boss==nullptr || boss->isDead())
+  if(boss==nullptr || boss->isDead()) {
+    st.likerhPhase = 0;
+    st.likerhLeft  = 0;
     return;
+    }
+  // a blow does not interrupt him (no stumble: it turned him round and round)
+  boss->handle().bodystate_interruptable_override = 1;
+
   constexpr int32_t STAGE_1 = 35, STAGE_2 = 36;
   const int32_t phase = boss->newBalanceGetNpcVar(STAGE_1);
-  if(phase<1 || phase>3)
+  if(phase<1 || phase>3) {
+    if(st.likerhPhase>0) {
+      // the script ended the phase (RX_Ghost_Liker_MakeMortal): the AI_Wait of the immortality is gone, he goes back to the fight
+      st.likerhPhase = 0;
+      st.likerhLeft  = 0;
+      auto* sepHum = vm.find_symbol_by_name("GIL_SEPERATOR_HUM");
+      const int32_t sep = sepHum!=nullptr ? sepHum->get_int() : 16;
+      const ScriptFn fn = int32_t(boss->guild())<sep ? ZS_Attack : ZS_MM_Attack;
+      boss->clearAiQueue();
+      boss->setTarget(hero);
+      if(fn.isValid())
+        boss->aiPush(AiQueue::aiStartState(fn,0,hero,nullptr,""));
+      nbCtx("likerh: the phase is over, he attacks");
+      }
     return;
+    }
+
+  const auto servant = [this](int k) -> Npc* {
+    auto* ss = vm.find_symbol_by_name("SKELETON_LIKERH_0"+std::to_string(k));
+    return ss!=nullptr ? world().findNpcByInstance(size_t(ss->index())) : nullptr;
+    };
 
   if(boss->newBalanceGetNpcVar(STAGE_2)==0) {
     boss->newBalanceSetNpcVar(STAGE_2,1);
+    st.likerhPhase = phase;
     auto* sepHum = vm.find_symbol_by_name("GIL_SEPERATOR_HUM");
     const int32_t sep = sepHum!=nullptr ? sepHum->get_int() : 16;
     for(int k=2*phase-1; k<=2*phase; ++k) {
-      auto* ss = vm.find_symbol_by_name("SKELETON_LIKERH_0"+std::to_string(k));
-      Npc*  sk = ss!=nullptr ? world().findNpcByInstance(size_t(ss->index())) : nullptr;
+      Npc* sk = servant(k);
       if(sk==nullptr) {
         nbCtx("likerh: servant ",k," is not in the world");
         continue;
@@ -11927,18 +11957,53 @@ void GameScript::nbLikerhTick() {
     st.likerhFireAt = tickCount()+3000;
     }
 
+  // both servants of the pair dead: the flags that the script waits for (AI_OnDead sets them too, here for sure)
+  {
+    Npc* a = servant(2*phase-1);
+    Npc* b = servant(2*phase);
+    const bool da = a==nullptr || a->isDead(), db = b==nullptr || b->isDead();
+    if(da && db) {
+      for(int k=2*phase-1; k<=2*phase; ++k) {
+        auto* fl = vm.find_symbol_by_name("SKELETON_LIKERH_0"+std::to_string(k)+"_ISDEAD");
+        if(fl!=nullptr && fl->type()==zenkit::DaedalusDataType::INT && !fl->is_member() && fl->get_int()==0)
+          fl->set_int(1);
+        }
+      }
+    }
+
   const uint64_t now = tickCount();
-  if(now<st.likerhFireAt)
+  if(st.likerhLeft>0 || now<st.likerhFireAt)
     return;
-  st.likerhFireAt = now+2500+rand(2500);
+  // a volley, like fireworks: the bolts one after another (nbLikerhVolleyTick)
+  st.likerhFireAt = now+4000+rand(3000);
+  st.likerhLeft   = 8+int32_t(rand(5));
+  st.likerhGroup  = 1+int32_t(rand(3));
+  st.likerhNext   = now;
+  }
+
+/// NB fix 269: every frame; one small bolt of the volley each 150-250 ms from a hole of the group at the hero
+void GameScript::nbLikerhVolleyTick() {
+  auto nb = nbStates.find(this);
+  if(nb==nbStates.end() || nb->second.likerhLeft<=0)
+    return;
+  auto& st = nb->second;
+  const uint64_t now = tickCount();
+  if(now<st.likerhNext)
+    return;
+  auto* sy   = vm.find_symbol_by_name("GHOST_LIKER2");
+  auto* hero = world().player();
+  Npc*  boss = sy!=nullptr && hero!=nullptr ? world().findNpcByInstance(size_t(sy->index())) : nullptr;
   const VisualFx* fx = Gothic::inst().loadVisualFx("SPELLFX_FIREBOLT_LIKERH");
-  if(fx==nullptr)
+  if(boss==nullptr || boss->isDead() || fx==nullptr || hero->isDead()) {
+    st.likerhLeft = 0;
     return;
-  const int32_t group = 1+int32_t(rand(3));
+    }
+  st.likerhNext = now+150+rand(100);
+  --st.likerhLeft;
   std::vector<Tempest::Vec3> from;
   for(int n=1; n<=12; ++n) {
     char nm[48];
-    std::snprintf(nm,sizeof(nm),"HOLE_LIKERH_%02d_%02d",group,n);
+    std::snprintf(nm,sizeof(nm),"HOLE_LIKERH_%02d_%02d",st.likerhGroup,n);
     if(const WayPoint* wp = world().findPoint(nm,false))
       from.push_back(wp->position());
     }
@@ -11948,16 +12013,18 @@ void GameScript::nbLikerhTick() {
     at = from[rand(uint32_t(from.size()))];
     }
   else {
-    const float a = float(rand(360))*float(M_PI)/180.f;
+    const float a = (float(st.likerhGroup)*120.f+float(rand(60)))*float(M_PI)/180.f;
     at = hero->position()+Tempest::Vec3(std::cos(a)*1200.f,150.f,std::sin(a)*1200.f);
     }
-  auto  dir = hero->collosionCenter()-at;
+  const Tempest::Vec3 spread(float(int32_t(rand(121))-60),float(int32_t(rand(81))-40),float(int32_t(rand(121))-60));
+  auto  dir = hero->collosionCenter()+spread-at;
   const float len = dir.length();
   if(len<10.f)
     return;
-  const int32_t dmg = std::max(1,80*std::max(100,nbIntVar("RX_MONSTERPOWER"))/100);
+  const int32_t dmg = std::max(1,25*std::max(100,nbIntVar("RX_MONSTERPOWER"))/100);
   nbShootDir(*boss,at,dir/len,len+300.f,*fx,dmg,8);   // DAM_FIRE
-  nbCtx("likerh: a fire bolt from ",holes ? "the hole " : "the ring ",group," (",len," cm), ",dmg," damage");
+  if(st.likerhLeft==0)
+    nbCtx("likerh: a volley of fire bolts from ",holes ? "the holes " : "the ring ",st.likerhGroup," (",len," cm), ",dmg," damage each");
   }
 
 /// NB fix 265: the last phase of Raven in his dungeon. AI_OnTick_BDT_50011_Addon_Raven lets 8 ghosts (AD_OldGhostRiddle1..8AD_Last)
