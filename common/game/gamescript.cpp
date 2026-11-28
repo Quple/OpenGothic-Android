@@ -12018,11 +12018,14 @@ void GameScript::nbLikerhVolleyTick() {
       auto d = b->position()-h->position();
       d.y = 0;
       const float len = d.length();
-      if(len<90.f) {
+      if(len<100.f) {
+        // the minimum distance is 1 m: the hero is moved out of him (like a collision); only if he cannot (a wall), the boss steps back
         const float a = b->rotationRad();
-        const Tempest::Vec3 dir = len>1.f ? d/len : Tempest::Vec3(-std::cos(a),0,-std::sin(a));
-        const float step = std::min(90.f-len,4.f*float(dt));
-        b->setPosition(b->position()+dir*step);
+        const Tempest::Vec3 away = len>1.f ? d/len : Tempest::Vec3(-std::cos(a),0,-std::sin(a));   // boss -> away from the hero
+        const float need = 100.f-len;
+        const float step = std::min(need,6.f*float(dt));
+        if(!h->tryMove(away*(-step)))
+          b->setPosition(b->position()+away*step);
         }
       }
     }
