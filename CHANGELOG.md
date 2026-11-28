@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **275** – Li'Kerh: koniec wirowania – zablokowany przez bohatera (ruch `MoveAlgo`) nie kręci się już w kółko, żeby go obejść – 🧪
-2. **274** – Li'Kerh: bohater stoi w bossie (12–20 cm), więc boss tylko blokuje i nie bije; teraz odsuwa się od bohatera do 90 cm – 🧪
-3. **273** – Li'Kerh: znowu atakuje z bliska (271 zablokowała obrót, więc nie mógł się ustawić do ciosu); obraca się tylko wolniej, gdy cel jest bliżej niż 60 cm – 🧪
-4. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
-5. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
+1. **269–275** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – 🧪
+2. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+3. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
+4. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
+5. **265** – ostatnia faza walki z Krukiem w lochu: „Duch Baldara” nie dochodził do Kruka i walka stała; po 12 s bez zbliżania się jest stawiany obok Kruka i ginie – ✅
 
 ---
 
@@ -285,56 +285,17 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 275. Li'Kerh: koniec wirowania (obejście przeszkody w `MoveAlgo`) – 🧪 (29.11.2026)
-- **Pliki:** `common/game/movealgo.cpp`, `common/world/objects/npc.h`.
-- **Zgłoszenie (29.11):** po 274 boss bije (w logu `blows given` 41 zamiast 5), ale nadal się obraca.
-- **Przyczyna:** w logu walki kąt do celu to 0°, a stan `turn` rzadki, więc to nie algorytm walki. Obrót robi `MoveAlgo` (okolice `bump`): gdy idący do wroga NPC jest zablokowany przez inną postać (`info.npc`), co klatkę wykonuje `setDirection(rotation+stp)` (i „odbicia” ±5…35°), żeby ją obejść. Bohater stojący w bossie blokuje go bez przerwy, więc kręci się w kółko.
-- **Zmiana:** bohater z `nbNoSpin` (Li'Kerh) zablokowany przez postać (nie przez ścianę) w ogóle nie obraca się w tym kodzie. Dotyczy tylko Li'Kerha; reszta gry bez zmian.
-- **Test (data):** czeka.
-
-### 274. Li'Kerh: odsuwa się od bohatera stojącego w nim – 🧪 (29.11.2026)
-- **Pliki:** `common/game/gamescript.cpp`.
-- **Zgłoszenie (29.11):** po 273 nadal to samo: boss nie walczy, gdy się go bije z bliska, dopiero po odsunięciu.
-- **Log:** `target hero` 12–20 cm przez prawie całą walkę (bohater jest wewnątrz modelu bossa); stan walki to `block` (setki klatek, np. `block x1083`) albo `none`/`turn`, `blows given` 5 przy 37 ciosach otrzymanych. Algorytm walki mistrza (`FAI_HUMAN_MASTER`) przy takiej odległości tylko się broni. Dopiero przy ≥ 130 cm boss atakuje (`attackL/attackR`).
-- **Zmiana:** co klatkę (`nbLikerhVolleyTick`), w walce z bossem (`aivar[95]` > 0), gdy bohater jest bliżej niż 90 cm w poziomie, boss odsuwa się od niego (do 4 m/s, tyle by dojść do 90 cm). Ma to dać mu miejsce na cios. Obrót z 273 (4 × wolniej < 60 cm) zostaje.
-- **Do sprawdzenia:** czy boss bije, gdy stoisz przy nim, i czy nie ucieka za szybko/dziwnie. Zmieniając próg (90 cm) albo prędkość, dopasujemy.
-- **Test (data):** czeka.
-
-### 273. Li'Kerh: znowu walczy z bliska – 🧪 (29.11.2026)
-- **Pliki:** `common/world/objects/npc.cpp`.
-- **Zgłoszenie (28.11):** po 271–272 boss nie walczy, gdy się go bije, dopiero po odsunięciu się.
-- **Przyczyna (log):** przy 17–49 cm kąt do bohatera to 34–51° i stan walki „turn”; 271 w ogóle zablokowała obrót bliżej niż 150 cm, więc boss nie mógł się ustawić do ciosu i stał (`[idle] ... fight 6 cm`).
-- **Zmiana:** `rotateTo` w pobliżu celu (bliżej niż 60 cm) obraca bossa 4 × wolniej zamiast wcale. Wirowanie (cel w modelu, kierunek zmienia się co klatkę) jest tłumione, a boss nadal się ustawia i atakuje.
-- **Test (data):** czeka.
-
-### 272. Li'Kerh: kule z otworów w ścianie – 🧪 (28.11.2026)
-- **Pliki:** `common/game/gamescript.cpp`, `common/world/world.cpp`, `common/world/world.h`.
-- **Powód:** w logu `[ctx] likerh: ... from the ring` – wtyczka strzela z otworów `HOLE_LIKERH_0g_*`, a port szukał ich tylko wśród punktów drogowych i nie znajdował. Pliku świata nie mam, więc nie znam ich pozycji z góry.
-- **Zmiana:** `World::nbVobsByPrefix` szuka wśród nazwanych vobów świata (te same, które mają nazwę w rejestrze) po przedrostku `HOLE_LIKERH_0g`; pociski lecą z losowego znalezionego otworu. Brak otworów: jak dotąd (punkty drogowe, potem okrąg 12 m). Log: `[ctx] likerh: a volley ... (N holes found, ...)`.
-- **Do sprawdzenia:** czy w logu jest `holes ` zamiast `ring` i N > 0, czy kule lecą ze ściany.
-- **Test (data):** czeka.
-
-### 271. Li'Kerh: jedna seria kul na fazę, koniec z wirowaniem – 🧪 (28.11.2026)
-- **Pliki:** `common/game/gamescript.cpp`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`.
-- **Zgłoszenie (28.11):** 270 działa, ale seria kul leci za często (na PC raz na fazę), a boss nadal się obraca.
-- **Log:** w fazach 1–3 poszło 3, 5 i 2 serie; w `[fight]` cel („hero”) stoi 13–17 cm od bossa (bohater w jego modelu, bez kolizji), więc kierunek do celu zmienia się co klatkę i boss wiruje.
-- **Zmiana:** (1) jedna seria (10–14 pocisków) na fazę, 3 s po jej starcie. (2) `Npc::nbSetNoSpinClose`: Li'Kerh nie obraca się (`rotateTo`), gdy jego cel jest bliżej niż 150 cm w poziomie.
-- **Test (data):** czeka.
-
-### 270. Li'Kerh: powrót do walki po sługach, bez potykania, kule serią – 🧪 (28.11.2026)
-- **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`.
-- **Zgłoszenie (28.11, filmy 343653/343654):** po 269 jest lepiej, ale boss za długo czeka po zabiciu szkieletów, dziwnie się obraca, gdy się go bije, a kule powinny lecieć serią małych pocisków, po kolei, jak fajerwerki.
-- **Zmiana:** (1) `nbLikerhTick` sam ustawia flagi `SKELETON_LIKERH_0k_ISDEAD`, gdy obie sługi pary leżą martwe (nie czeka na `AI_OnDead`), a gdy skrypt zakończy fazę (`AIVRX_NPC_BOSS_STAGE_1` = 0), boss dostaje czystą kolejkę i `ZS_MM_Attack` na bohatera. (2) Li'Kerh ma `bodystate_interruptable_override` = 1: cios go nie przerywa i nie potyka (potknięcie kręciło nim). (3) kule: seria 8–12 małych pocisków (`nbLikerhVolleyTick`, co 150–250 ms, każdy z losowego otworu grupy, lekki rozrzut, 25 × moc potworów obrażeń), nowa seria co 4–7 s.
-- **Do sprawdzenia:** czy po zabiciu obu sług boss atakuje od razu, czy nie kręci się przy ciosach, czy seria wygląda jak fajerwerki. Jeśli wciąż czeka, wyślij log (`[ctx] likerh:`).
-- **Test (data):** czeka.
-
-### 269. Li'Kerh, Widmowy Strażnik: fazy bossa (sługi i kule ognia) – 🧪 (28.11.2026)
-- **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`.
-- **Zgłoszenie (28.11):** po zbiciu ok. 10k HP Li'Kerh ma czekać i przywołać dwa szkielety, po ich zabiciu wraca do walki; w tym czasie ze ściany lecą kule ognia, które ranią tylko bohatera. W porcie faza się nie kończyła.
-- **Przyczyna:** skrypt (`AI_OnTick_Ghost_Liker2`) tylko zaczyna fazę (`AIVRX_NPC_BOSS_STAGE_1` = 1/2/3, `STAGE_2` = 0) i czeka na śmierć pary `SKELETON_LIKERH_0(2n-1)`/`_0(2n)` albo 60 tyknięć. Sługi są wstawiane martwe przy wejściu do świata (`B_KILLNPC`), a wskrzesza je dopiero natywny kod wtyczki (`UNION_ABI.DLL`, 0x1007d9e0), który też wystrzeliwuje `SPELLFX_FIREBOLT_LIKERH` z otworów `HOLE_LIKERH_0g_*` (0x100922c0). Port tego kodu nie miał: nie było kogo zabić, fala kończyła się dopiero po 60 s i bez efektów.
-- **Zmiana:** `nbLikerhTick` (co 1 s, z `nbBossTick`): na początku fazy (`STAGE_2` = 0) wskrzesza parę sług (`Npc::nbRevive`: pełne życie, wyjście z `ZS_Dead`, fizyka), ustawia bohatera jako cel, `ZS_MM_Attack`, efekt `SPELLFX_LIKERH_GREEN`, `STAGE_2` = 1. Potem co 2,5–5 s kula ognia (`DAM_FIRE`, 80 × moc potworów) z losowego otworu `HOLE_LIKERH_0g_NN` (g = 1–3) w bohatera. Jeśli takich punktów nie ma w świecie, kula leci z okręgu 12 m wokół bohatera.
-- **Nie zrobione:** dokładne obrażenia i rytm kul z wtyczki (nie odczytane), spowolnienie czasu przy końcu fazy, ognik „Uwięziona dusza” (utknięty w miejscu, ale faza już od niego nie zależy).
-- **Do sprawdzenia:** walka z Li'Kerhem: przy 75 % (potem 50 % i 25 %) wstają dwa szkielety, lecą kule, po zabiciu obu boss wraca do walki. W logu (Full) linie `[ctx] likerh:` (czy znalazł otwory, ile obrażeń). Zgłoś, jeśli kule są za słabe/mocne albo lecą z złego miejsca.
+### 269–275. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – 🧪 (28–29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/world/world.cpp`, `common/world/world.h`, `common/game/movealgo.cpp`.
+- **Zgłoszenie (28.11):** po zbiciu ok. 10k HP Li'Kerh ma czekać i przywołać dwa szkielety, po ich zabiciu wraca do walki; w tym czasie ze ściany lecą serią małe kule ognia (raz na fazę), ranią tylko bohatera. W porcie faza się nie kończyła, boss się obracał i nie walczył z bliska.
+- **Przyczyna (269):** skrypt (`AI_OnTick_Ghost_Liker2`) tylko zaczyna fazę (`AIVRX_NPC_BOSS_STAGE_1` = 1/2/3, `STAGE_2` = 0) i czeka na śmierć pary `SKELETON_LIKERH_0(2n-1)`/`_0(2n)` albo 60 tyknięć. Sługi są wstawiane martwe przy wejściu do świata (`B_KILLNPC`), a wskrzesza je dopiero natywny kod wtyczki (`UNION_ABI.DLL`, 0x1007d9e0), który też strzela `SPELLFX_FIREBOLT_LIKERH` z otworów `HOLE_LIKERH_0g_*` (0x100922c0). Port tego nie miał.
+- **Zmiana:**
+  - **Sługi (269, 270):** `nbLikerhTick` (co 1 s, z `nbBossTick`) na początku fazy (`STAGE_2` = 0) wskrzesza parę (`Npc::nbRevive`: pełne życie, wyjście z `ZS_Dead`, fizyka), cel: bohater, `ZS_MM_Attack`, efekt `SPELLFX_LIKERH_GREEN`, `STAGE_2` = 1. Gdy obie sługi pary leżą martwe, sam ustawia flagi `SKELETON_LIKERH_0k_ISDEAD`; gdy skrypt zakończy fazę (`STAGE_1` = 0), boss dostaje czystą kolejkę i `ZS_MM_Attack` na bohatera.
+  - **Kule (269, 270, 271, 272):** jedna seria 10–14 małych pocisków na fazę, 3 s po jej starcie (`nbLikerhVolleyTick`, co 150–250 ms, lekki rozrzut, 25 × moc potworów obrażeń od ognia), z losowego otworu `HOLE_LIKERH_0g` (g = 1–3). Otwory szuka `World::nbVobsByPrefix` wśród nazwanych vobów świata (w logu: „15 holes found”); brak ich: punkty drogowe, potem okrąg 12 m wokół bohatera.
+  - **Potknięcia (270):** `bodystate_interruptable_override` = 1, cios go nie przerywa.
+  - **Walka z bliska i wirowanie (271, 273, 274, 275):** bohater stoi w modelu bossa (12–20 cm), a algorytm walki mistrza przy takiej odległości tylko blokuje (`blows given` 5 przy 37 ciosach). Teraz boss odsuwa się od bohatera, gdy ten jest bliżej niż 90 cm (do 4 m/s, co klatkę, tylko w walce z bossem, `aivar[95]` > 0); w pobliżu celu (< 60 cm) obraca się 4 × wolniej (`Npc::nbSetNoSpinClose`, `rotateTo`) – całkowita blokada obrotu (271) uniemożliwiła atak, więc ją zdjąłem; zablokowany przez postać (nie ścianę) nie obraca się też w `MoveAlgo` (bounce i obchodzenie przeszkody co klatkę w tym samym kierunku – to była przyczyna wirowania).
+- **Nie zrobione:** dokładne obrażenia i rytm kul z wtyczki (nie odczytane), spowolnienie czasu przy końcu fazy, ognik „Uwięziona dusza” (stoi w miejscu, faza już od niego nie zależy).
+- **Do sprawdzenia:** walka z Li'Kerhem przy 75 / 50 / 25 %: wstają dwa szkielety, jedna seria kul ze ściany, po zabiciu obu boss od razu wraca do walki, bije z bliska i nie wiruje. W logu (Full) linie `[ctx] likerh:`. Jeśli wciąż się obraca – film z walki z bliska i log.
 - **Test (data):** czeka.
 
 ### 268. Łucznik-potwór nie strzela do bohatera – diagnostyka – 🧪 (28.11.2026)
