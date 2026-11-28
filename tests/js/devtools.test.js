@@ -85,7 +85,7 @@ test("Test all: fresh start forgets the old results, guards the exit, lists all 
     assert.equal(debug.resets, 1);
     assert.equal(debug.resumes, 0);
     assert.equal(debug.guard, true, "the scripts must not end the game during the run");
-    assert.equal(v.queue.names.length, 1250, "more than one page of the list (500 per page)");
+    assert.equal(v.queue.names.length, 1250, "the whole list");
     assert.equal(new Set(v.queue.names).size, 1250);
 });
 
@@ -131,6 +131,41 @@ test("the run stops when there is no world", () => {
     assert.equal(v.queue, null);
     assert.equal(debug.guard, false);
     assert.match(v.message, /There is no world/);
+});
+
+test("the dialogs run once per step of the game, not per frame of the window", () => {
+    const { DialogView } = lib("dialogview.js");
+    const debug = fakeDebug(10);
+    const v = new DialogView({ debug });
+    v.perFrame = 2;
+    v.startAll(false);
+    v.tickAll(100);
+    v.tickAll(100);   // the same time of the game: the window has drawn again, the game has not made a step
+    assert.equal(debug.ran.length, 2);
+    v.tickAll(116);
+    assert.equal(debug.ran.length, 4);
+    v.tickAll(-1);    // no world: the dialog is tried (and waits when there is no game)
+    assert.equal(debug.ran.length, 6);
+});
+
+test("no game for a while (another world loads): the dialogs wait, none is left out", () => {
+    const { DialogView } = lib("dialogview.js");
+    const debug = fakeDebug(6);
+    const run = debug.dlgRun.bind(debug);
+    let loading = 0, sent = false;
+    debug.dlgRun = (name, solve, execute) => {
+        if (loading > 0) { loading--; return null; }
+        const r = run(name, solve, execute);
+        if (name === "DIA_TEST_0002" && !sent) { sent = true; loading = 3; }   // this dialog sends the player to another world
+        return r;
+    };
+    const v = new DialogView({ debug });
+    v.perFrame = 3;
+    v.startAll(false);
+    for (let i = 0; i < 10 && v.queue; ++i) v.tickAll();
+    assert.equal(v.queue, null, "finished");
+    assert.deepEqual(debug.ran, ["DIA_TEST_0000", "DIA_TEST_0001", "DIA_TEST_0002", "DIA_TEST_0003", "DIA_TEST_0004", "DIA_TEST_0005"]);
+    assert.match(v.message, /Done: 6\/6/);
 });
 
 test("Stop: the report is written and the guard is off", () => {

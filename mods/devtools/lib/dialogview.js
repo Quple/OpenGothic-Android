@@ -49,7 +49,9 @@ class DialogView {
         this.fnSelf = "";
         this.fnResult = null;
         this.section = "Dialogs";
-        this.perFrame = 3;
+        // dialogs per step of the game (16 ms of the world in dlgall): the whole list takes ca. 5 s of the world, so that the
+        // events of the story that come with the time (a change of the world) do not come in the middle of the run
+        this.perFrame = 20;
     }
 
     refresh() {
@@ -82,7 +84,8 @@ class DialogView {
         const names = [];
         let skip = 0;
         for (;;) {
-            const r = this.env.debug.dlgList(this.filter, skip, 500);
+            // one call for the whole list (each call goes through all the dialogs of the scripts)
+            const r = this.env.debug.dlgList(this.filter, skip, 100000);
             if (!r || r.rows.length === 0) break;
             for (const row of r.rows) if (!resume || !row.status) names.push(row.name);
             skip += r.rows.length;
@@ -108,13 +111,29 @@ class DialogView {
         this.refresh();
     }
 
-    // called every frame: some of the dialogs of the run of all
-    tickAll() {
+    // called every pass of the loop of the window: some of the dialogs of the run of all, once per step of the game
+    // (gameTime: the time of the world, the same in the passes between two steps), so that every dialog gets the same time
+    // of the world whatever the speed of the computer
+    tickAll(gameTime) {
         const q = this.queue;
         if (!q) return;
+        if (typeof gameTime === "number" && gameTime >= 0) {
+            if (gameTime === q.lastGameTime) return;
+            q.lastGameTime = gameTime;
+        }
         for (let i = 0; i < this.perFrame && q.pos < q.names.length; ++i) {
+            // the position goes on before the call: a dialog that has run is not run again when the script is stopped after it
             const r = this.env.debug.dlgRun(q.names[q.pos++], this.solve, this.execute);
-            if (r && r.status === "no-world") { this.stopAll("There is no world"); return; }
+            // no game for a while (a dialog has sent the player to another world and it is loading): the dialog waits for the next
+            // frame, it is not left out
+            if (r === null || r === undefined) {
+                q.pos--;
+                if (!q.noGame) q.noGame = Date.now();
+                if (Date.now() - q.noGame > 300000) { this.stopAll("There is no game for 5 minutes"); return; }
+                break;
+            }
+            q.noGame = 0;
+            if (r.status === "no-world") { this.stopAll("There is no world"); return; }
         }
         if (Date.now() - q.lastRefresh > 1500) {
             q.lastRefresh = Date.now();
