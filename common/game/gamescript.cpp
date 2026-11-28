@@ -315,6 +315,7 @@ struct NbState {
   std::unordered_map<const Npc*,RavenGhost>   ravenGhosts;
   uint64_t                                    likerhFireAt = 0;   // NB fix 269
   int32_t                                     likerhPhase  = 0;   // the phase that is going on (the servants raised)
+  int32_t                                     likerhFired  = 0;   // the phase that had its volley
   int32_t                                     likerhLeft   = 0;   // the bolts left in the volley
   int32_t                                     likerhGroup  = 1;
   uint64_t                                    likerhNext   = 0;
@@ -11902,10 +11903,12 @@ void GameScript::nbLikerhTick() {
   if(boss==nullptr || boss->isDead()) {
     st.likerhPhase = 0;
     st.likerhLeft  = 0;
+    st.likerhFired = 0;
     return;
     }
   // a blow does not interrupt him (no stumble: it turned him round and round)
   boss->handle().bodystate_interruptable_override = 1;
+  boss->nbSetNoSpinClose(true);
 
   constexpr int32_t STAGE_1 = 35, STAGE_2 = 36;
   const int32_t phase = boss->newBalanceGetNpcVar(STAGE_1);
@@ -11914,6 +11917,7 @@ void GameScript::nbLikerhTick() {
       // the script ended the phase (RX_Ghost_Liker_MakeMortal): the AI_Wait of the immortality is gone, he goes back to the fight
       st.likerhPhase = 0;
       st.likerhLeft  = 0;
+      st.likerhFired = 0;
       auto* sepHum = vm.find_symbol_by_name("GIL_SEPERATOR_HUM");
       const int32_t sep = sepHum!=nullptr ? sepHum->get_int() : 16;
       const ScriptFn fn = int32_t(boss->guild())<sep ? ZS_Attack : ZS_MM_Attack;
@@ -11972,11 +11976,11 @@ void GameScript::nbLikerhTick() {
     }
 
   const uint64_t now = tickCount();
-  if(st.likerhLeft>0 || now<st.likerhFireAt)
+  if(st.likerhLeft>0 || st.likerhFired==phase || now<st.likerhFireAt)
     return;
+  st.likerhFired = phase;   // one volley per phase
   // a volley, like fireworks: the bolts one after another (nbLikerhVolleyTick)
-  st.likerhFireAt = now+4000+rand(3000);
-  st.likerhLeft   = 8+int32_t(rand(5));
+  st.likerhLeft   = 10+int32_t(rand(5));
   st.likerhGroup  = 1+int32_t(rand(3));
   st.likerhNext   = now;
   }

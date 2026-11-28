@@ -5459,6 +5459,15 @@ bool Npc::rotateTo(float dx, float dz, float step, AnimationSolver::TurnType ani
   if(!isRotationAllowed())
     return false;
 
+  // NB fix 271: the target almost inside the character - the direction to it changes every frame, it would spin
+  if(nbNoSpinClose && currentTarget!=nullptr) {
+    const auto d = currentTarget->position()-position();
+    if(d.x*d.x+d.z*d.z<150.f*150.f) {
+      setAnimRotate(0);
+      return false;
+      }
+    }
+
   float a  = angleDir(dx,dz);
   float da = a-angle;
 

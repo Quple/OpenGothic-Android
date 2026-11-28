@@ -183,6 +183,8 @@ class Npc final {
     void       puppetSetHealth(int32_t hp);
     /// NB fix 269: a dead character gets up (the plugin of Li'Kerh raises the servants that the script killed at the start)
     void       nbRevive();
+    /// NB fix 271: a character that does not turn while its target is almost inside it (Li'Kerh turned round and round)
+    void       nbSetNoSpinClose(bool v) { nbNoSpinClose = v; }
 
     void       setWalkMode(WalkBit m);
     void       setWalkStopChasm(bool enabled) { walkStopChasmEnabled = enabled; }
@@ -716,6 +718,7 @@ class Npc final {
     uint8_t                        durtyTranform=0;
     Tempest::Vec3                  lastGroundNormal;
 
+    bool                           nbNoSpinClose = false;
     DynamicWorld::NpcItem          physic;
     bool                           nbNoCol = false;   // NB fix 175
 

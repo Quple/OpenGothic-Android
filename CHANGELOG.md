@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **271**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **272**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
-2. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
-3. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-4. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
-5. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
+1. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
+2. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
+3. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
+4. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+5. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 271. Li'Kerh: jedna seria kul na fazę, koniec z wirowaniem – 🧪 (28.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`.
+- **Zgłoszenie (28.11):** 270 działa, ale seria kul leci za często (na PC raz na fazę), a boss nadal się obraca.
+- **Log:** w fazach 1–3 poszło 3, 5 i 2 serie; w `[fight]` cel („hero”) stoi 13–17 cm od bossa (bohater w jego modelu, bez kolizji), więc kierunek do celu zmienia się co klatkę i boss wiruje.
+- **Zmiana:** (1) jedna seria (10–14 pocisków) na fazę, 3 s po jej starcie. (2) `Npc::nbSetNoSpinClose`: Li'Kerh nie obraca się (`rotateTo`), gdy jego cel jest bliżej niż 150 cm w poziomie.
 - **Test (data):** czeka.
 
 ### 270. Li'Kerh: powrót do walki po sługach, bez potykania, kule serią – 🧪 (28.11.2026)
