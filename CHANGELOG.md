@@ -17,7 +17,7 @@ Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
 2. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
-3. **265** – ostatnia faza walki z Krukiem w lochu: „Duch Baldara” nie dochodził do Kruka i walka stała; po 12 s bez zbliżania się jest stawiany obok Kruka i ginie – 🧪
+3. **265** – ostatnia faza walki z Krukiem w lochu: „Duch Baldara” nie dochodził do Kruka i walka stała; po 12 s bez zbliżania się jest stawiany obok Kruka i ginie – ✅
 4. **264** – Kruk w lochu Kruka po rozmowie atakuje bohatera (odroczona funkcja po dialogu dostaje `OTHER`) – ✅
 5. **263** – złote berło Adanosa da się założyć (slot artefaktu w ekwipunku): „Załóż” nic nie robiło, więc `SCIPISUP` (most Adanosa) nigdy się nie włączał – ✅
 
@@ -299,14 +299,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Zmiana:** `QuickSpeedRapier` = 1,3 (było ×3,45, poprawka 115). Szabla (×1,15) i pozostałe bronie (×2,3) bez zmian.
 - **Test (data):** 28.11.2026 – wartość ×1,3 ustalona przez użytkownika jako ostateczna.
 
-### 265. Ostatnia faza walki z Krukiem: „Duch Baldara” nie ginie, walka stoi – 🧪 (28.11.2026)
+### 265. Ostatnia faza walki z Krukiem: „Duch Baldara” nie ginie, walka stoi – ✅ (28.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h`.
 - **Zgłoszenie (28.11):** w ostatniej fazie walki w lochu Kruka kilka duchów ginie, a „Duch Baldara” zostaje żywy i walka nie rusza dalej.
 - **Skrypty NB:** `AI_OnTick_BDT_50011_Addon_Raven` w ostatniej fazie wstawia 8 duchów (`AD_OldGhostRiddle1..8AD_Last`). Każdy ma dojść do Kruka w `ZS_MM_Attack` (`AI_GotoNpc`); `AI_GotoRaven` zabija ducha w odległości do 3 m i zabiera Krukowi 10000 HP. Gdy wszystkie 8 nie żyje, Kruk wraca do walki (`RX_SetActive`).
 - **Log (`nbcalls.txt`):** 7 duchów (gildia DMT) ginie przez `AI_GotoRaven`. Duch Baldara (gildia SKELETON) od 113 s do końca logu (ok. 33 s) co ok. 280 ms powtarza `ZS_MM_AllScheduler → B_ClearPerceptions → ZS_MM_Attack → ZS_MM_Attack_End` i nie rusza się do Kruka, więc `RX_AD_BOSS7_LAST_1` nigdy nie jest ustawiane. Dokładnej linii skryptu, która kończy jego pętlę przed gałęzią `RX_IsRavenLastNpc`, nie ustaliłem.
 - **Poprawka (zabezpieczenie w porcie):** `nbRavenGhostsTick` (co 1 s razem z `nbBossTick`) działa w ostatniej fazie (`RX_AD_BOSS7_LASTSTAGE`, Kruk żyje). Duch, który przez 12 s nie zbliżył się do Kruka o więcej niż 1 m, jest stawiany 2 m od Kruka. Przy najbliższym ticku skrypt sam go zabija (`AI_GotoRaven`) i ustawia `RX_AD_BOSS7_LAST_n`. Duchy, które idą normalnie, nie są ruszane.
 - **Do sprawdzenia:** ostatnia faza: wszystkie 8 duchów ginie (Baldar najpóźniej ok. 12 s po wstawieniu), potem Kruk wraca do walki. Jeśli dalej stoi, wyślij log.
-- **Test (data):** czeka.
+- **Test (data):** 28.11.2026 – użytkownik przeszedł całą walkę z Krukiem, wszystko działa.
 
 ### 264. Kruk w lochu Kruka po rozmowie nie atakował (stał i patrzył) – ✅ (28.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
