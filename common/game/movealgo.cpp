@@ -1001,6 +1001,11 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
       lastBounce += 750;
     }
 
+  // NB fix 275: Li'Kerh (a boss with nbNoSpin) blocked by a character (the hero stands in him) does not turn round and round
+  // to get round it
+  if(npc.nbNoSpin() && info.npc!=nullptr && !info.preFall)
+    return;
+
   if(std::abs(val)>=threshold && !info.preFall && bump) {
     // emulate bouncing behaviour of original game
     Tempest::Vec3 corr;

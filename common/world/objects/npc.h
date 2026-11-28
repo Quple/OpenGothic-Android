@@ -185,6 +185,7 @@ class Npc final {
     void       nbRevive();
     /// NB fix 271: a character that does not turn while its target is almost inside it (Li'Kerh turned round and round)
     void       nbSetNoSpinClose(bool v) { nbNoSpinClose = v; }
+    bool       nbNoSpin() const { return nbNoSpinClose; }
 
     void       setWalkMode(WalkBit m);
     void       setWalkStopChasm(bool enabled) { walkStopChasmEnabled = enabled; }

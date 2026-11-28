@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **275**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **276**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **274** – Li'Kerh: bohater stoi w bossie (12–20 cm), więc boss tylko blokuje i nie bije; teraz odsuwa się od bohatera do 90 cm – 🧪
-2. **273** – Li'Kerh: znowu atakuje z bliska (271 zablokowała obrót, więc nie mógł się ustawić do ciosu); obraca się tylko wolniej, gdy cel jest bliżej niż 60 cm – 🧪
-3. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
-4. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
-5. **270** – Li'Kerh: po zabiciu sług boss od razu wraca do walki, nie potyka się (nie kręci), kule ognia lecą serią jak fajerwerki – 🧪
+1. **275** – Li'Kerh: koniec wirowania – zablokowany przez bohatera (ruch `MoveAlgo`) nie kręci się już w kółko, żeby go obejść – 🧪
+2. **274** – Li'Kerh: bohater stoi w bossie (12–20 cm), więc boss tylko blokuje i nie bije; teraz odsuwa się od bohatera do 90 cm – 🧪
+3. **273** – Li'Kerh: znowu atakuje z bliska (271 zablokowała obrót, więc nie mógł się ustawić do ciosu); obraca się tylko wolniej, gdy cel jest bliżej niż 60 cm – 🧪
+4. **272** – Li'Kerh: kule ognia lecą z otworów `HOLE_LIKERH_*` w ścianie (szukane wśród vobów świata), a nie z okręgu – 🧪
+5. **271** – Li'Kerh: jedna seria kul na fazę; nie obraca się, gdy bohater stoi w nim (cel bliżej niż 1,5 m) – 🧪
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 275. Li'Kerh: koniec wirowania (obejście przeszkody w `MoveAlgo`) – 🧪 (29.11.2026)
+- **Pliki:** `common/game/movealgo.cpp`, `common/world/objects/npc.h`.
+- **Zgłoszenie (29.11):** po 274 boss bije (w logu `blows given` 41 zamiast 5), ale nadal się obraca.
+- **Przyczyna:** w logu walki kąt do celu to 0°, a stan `turn` rzadki, więc to nie algorytm walki. Obrót robi `MoveAlgo` (okolice `bump`): gdy idący do wroga NPC jest zablokowany przez inną postać (`info.npc`), co klatkę wykonuje `setDirection(rotation+stp)` (i „odbicia” ±5…35°), żeby ją obejść. Bohater stojący w bossie blokuje go bez przerwy, więc kręci się w kółko.
+- **Zmiana:** bohater z `nbNoSpin` (Li'Kerh) zablokowany przez postać (nie przez ścianę) w ogóle nie obraca się w tym kodzie. Dotyczy tylko Li'Kerha; reszta gry bez zmian.
 - **Test (data):** czeka.
 
 ### 274. Li'Kerh: odsuwa się od bohatera stojącego w nim – 🧪 (29.11.2026)
