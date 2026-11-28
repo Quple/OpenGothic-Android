@@ -3362,6 +3362,10 @@ int32_t Npc::takePuppetDamage() {
   return ret;
   }
 
+void Npc::nbSetBaseFightAnims(bool v) {
+  visual.nbSetBaseFightAnims(v);
+  }
+
 void Npc::nbRevive() {
   if(!isDead())
     return;

@@ -1,3 +1,5 @@
+#include <cstring>
+#include <cctype>
 #include "animationsolver.h"
 
 #include <cctype>
@@ -579,10 +581,34 @@ void AnimationSolver::invalidateCache() {
   std::memset(cache,0,sizeof(cache));
   }
 
+void AnimationSolver::setBaseFightAnims(bool v) {
+  if(baseFightAnims==v)
+    return;
+  baseFightAnims = v;
+  invalidateCache();
+  }
+
+bool AnimationSolver::isFightAnim(std::string_view name) {
+  static const char* pre[] = {"T_1HATTACK","S_1HATTACK","T_1HPARADE","T_1HJUMPB","T_1HSFINISH","T_1HSBACK","T_1HSTRAFE","T_1HSIDE"};
+  for(auto* p:pre) {
+    const size_t n = std::strlen(p);
+    if(name.size()>=n) {
+      bool ok = true;
+      for(size_t i=0;i<n && ok;++i)
+        ok = std::toupper(static_cast<unsigned char>(name[i]))==p[i];
+      if(ok)
+        return true;
+      }
+    }
+  return false;
+  }
+
 const Animation::Sequence* AnimationSolver::solveNext(const Animation::Sequence& sq) const {
   if(sq.next.empty())
     return nullptr;
   std::string_view name = sq.next;
+  if(baseFightAnims && baseSk!=nullptr && isFightAnim(name))
+    return baseSk->sequence(name);   // NB fix 280
   for(size_t i=overlay.size();i>0;){
     --i;
     if(overlay[i].skeleton->animation()==sq.owner && sq.nextPtr!=nullptr)
@@ -598,6 +624,10 @@ const Animation::Sequence* AnimationSolver::solveNext(const Animation::Sequence&
 const Animation::Sequence *AnimationSolver::solveFrm(std::string_view name) const {
   if(name.empty())
     return nullptr;
+
+  if(baseFightAnims && baseSk!=nullptr && isFightAnim(name))
+    if(auto s = baseSk->sequence(name))
+      return s;   // NB fix 280
 
   for(size_t i=overlay.size();i>0;){
     --i;

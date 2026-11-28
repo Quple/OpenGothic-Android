@@ -43,6 +43,7 @@ class MdlVisual final {
     std::vector<std::string>       overlayNames() const { return solver.overlayNames(); }
     void                           addOverlay(const Skeleton*  sk, uint64_t time);
     void                           delOverlay(std::string_view sk);
+    void                           nbSetBaseFightAnims(bool v) { solver.setBaseFightAnims(v); }   // NB fix 280
     void                           delOverlay(const Skeleton*  sk);
     void                           clearOverlays();
 

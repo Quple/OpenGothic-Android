@@ -11912,6 +11912,7 @@ void GameScript::nbLikerhTick() {
   // a blow does not interrupt him (no stumble: it turned him round and round)
   boss->handle().bodystate_interruptable_override = 1;
   boss->nbSetNoSpinClose(true);
+  boss->nbSetBaseFightAnims(true);   // NB fix 280: the weapon fight with the one-handed animations of the humans
   st.likerhBoss = boss->handlePtr();
   {
     // NB fix 276: what he plays when he is seen upside down (the video 343662)

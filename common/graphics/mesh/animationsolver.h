@@ -104,7 +104,12 @@ class AnimationSolver final {
     const Animation::Sequence*     solveAnim(std::string_view scheme, bool run, bool invest) const;
     const Animation::Sequence*     solveAnim(Interactive *inter, Anim a, const Pose &pose) const;
 
+  public:
+    /// NB fix 280: the sequences of the weapon fight (T_1HATTACK..., parry, jump back) come from the base animations, not from the overlays
+    void                           setBaseFightAnims(bool v);
   private:
+    bool                           baseFightAnims = false;
+    static bool                    isFightAnim(std::string_view name);
     const Animation::Sequence*     solveFrm    (std::string_view format, WeaponState st) const;
 
     const Animation::Sequence*     solveMag    (std::string_view format, std::string_view spell) const;
