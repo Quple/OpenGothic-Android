@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **279**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **280**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **269–278** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – 🧪
+1. **269–279** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – 🧪
 2. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
 3. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
 4. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 269–278. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – 🧪 (28–29.11.2026)
+### 269–279. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – 🧪 (28–29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/world/world.cpp`, `common/world/world.h`, `common/game/movealgo.cpp`.
 - **Zgłoszenie (28.11):** po zbiciu ok. 10k HP Li'Kerh ma czekać i przywołać dwa szkielety, po ich zabiciu wraca do walki; w tym czasie ze ściany lecą serią małe kule ognia (raz na fazę), ranią tylko bohatera. W porcie faza się nie kończyła, boss się obracał i nie walczył z bliska.
 - **Przyczyna (269):** skrypt (`AI_OnTick_Ghost_Liker2`) tylko zaczyna fazę (`AIVRX_NPC_BOSS_STAGE_1` = 1/2/3, `STAGE_2` = 0) i czeka na śmierć pary `SKELETON_LIKERH_0(2n-1)`/`_0(2n)` albo 60 tyknięć. Sługi są wstawiane martwe przy wejściu do świata (`B_KILLNPC`), a wskrzesza je dopiero natywny kod wtyczki (`UNION_ABI.DLL`, 0x1007d9e0), który też strzela `SPELLFX_FIREBOLT_LIKERH` z otworów `HOLE_LIKERH_0g_*` (0x100922c0). Port tego nie miał.
@@ -295,7 +295,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Potknięcia (270):** `bodystate_interruptable_override` = 1, cios go nie przerywa.
   - **Walka z bliska i wirowanie (271, 273, 274, 275):** bohater stoi w modelu bossa (12–20 cm), a algorytm walki mistrza przy takiej odległości tylko blokuje (`blows given` 5 przy 37 ciosach). Teraz obowiązuje minimalny dystans 1 m w walce z bossem (`aivar[95]` > 0): bohater bliżej niż 100 cm jest odsuwany od bossa (do 6 m/s, `tryMove`, jak kolizja), a gdy nie może (ściana), odsuwa się boss (276; wcześniej sam boss przy 90 cm, 274); w pobliżu celu (< 60 cm) obraca się 4 × wolniej (`Npc::nbSetNoSpinClose`, `rotateTo`) – całkowita blokada obrotu (271) uniemożliwiła atak, więc ją zdjąłem; zablokowany przez postać (nie ścianę) nie obraca się też w `MoveAlgo` (bounce i obchodzenie przeszkody co klatkę w tym samym kierunku – to była przyczyna wirowania).
   - **Wywracanie się do góry nogami (276):** na filmie 343662 boss co 0,1–0,3 s leży na plecach, stoi, jest skulony i „z głową w dół” (nie obrót wokół osi pionowej). Przyczyna niepewna. Teraz model Li'Kerha jest zawsze pionowo (`mkPositionMatrix`: bez nachylenia do podłoża i bez nurkowania) oraz co sekundę w logu stoi `[ctx] likerh pose: <animacje z czasem> body … lie … down … y … hero y …`. Do tego wymuszony dystans 1 m (bohater nie wchodzi w bossa). Jeśli wywracanie zostanie, z tej linii widać, jaka animacja je robi.
-  - **Walka bronią (277, 278):** film 343666 pokazuje, że boss walczy „rękami”: lata z rozpostartymi ramionami, a laska macha obok niego (log `likerh pose` pokazał zwykłe nazwy animacji `T_1HATTACKL`, `T_1HPARADE_0_A2/A3`, `T_1HJUMPB`). Jego model dostaje `humans_skeleton_fly.mds` (`B_SetVisuals_Skeleton_Mage_Elite`); to nakładka lotu, najpewniej nadpisująca animacje walki. Teraz port zdejmuje u Li'Kerha tę nakładkę (w logu: `[ctx] likerh: the fly overlay removed, overlays now: ...`), więc walczy normalnymi animacjami broni 1H (też parowanie). Nie wiem na pewno, że to przyczyna (na PC działa z nakładką, a nakładki w porcie mogą być łączone inaczej); jeśli walka dalej wygląda źle albo poza nakładką wygląda gorzej, wrócimy. Parowanie (`MV_BLOCK`) boss ma z powrotem (277 je wyłączyło); bez zmian: nie robi uniku w tył ani kroku w bok.
+  - **Walka bronią (277–279):** film z PC (343668) pokazuje, że Li'Kerh tak ma: unosi się nad bohaterem (nad czarnym progiem), macha laską oburącz szerokimi zamachami, ciało się przy tym przechyla, a skrzydła/peleryna rozkładają się wachlarzem – to animacje nakładki lotu `humans_skeleton_fly.mds` (`B_SetVisuals_Skeleton_Mage_Elite`). Dlatego zdjęcie nakładki (278) było błędem i je cofnąłem (279): nakładka zostaje, w logu raz `[ctx] likerh: overlays: ...`. Parowanie (`MV_BLOCK`) boss ma, jak na PC; nie robi uniku w tył ani kroku w bok (277).
+  - **Kule na PC (film 343668):** małe, szybkie białe pociski z długimi smugami lecą łukami przez salę z rzędu kwadratowych otworów w czarnej ścianie, a przy trafieniu rozpryskują się jak fajerwerki (biało-żółte iskry); bohater dostaje wiele trafień pod rząd (liczby ok. 1000–1700 nad bohaterem). Nie dostroiłem jeszcze prędkości, smug ani obrażeń kul (obecnie 25 × moc potworów, a PC wygląda na kilkaset razy więcej).
 - **Nie zrobione:** dokładne obrażenia i rytm kul z wtyczki (nie odczytane), spowolnienie czasu przy końcu fazy, ognik „Uwięziona dusza” (stoi w miejscu, faza już od niego nie zależy).
 - **Do sprawdzenia:** walka z Li'Kerhem przy 75 / 50 / 25 %: wstają dwa szkielety, jedna seria kul ze ściany, po zabiciu obu boss od razu wraca do walki, bije z bliska i nie wiruje. W logu (Full) linie `[ctx] likerh:`. Jeśli wciąż się obraca – film z walki z bliska i log.
 - **Test (data):** czeka.
