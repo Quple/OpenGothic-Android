@@ -313,6 +313,7 @@ struct NbState {
   // NB fix 265: the ghosts of the last phase of Raven that do not come to him
   struct RavenGhost { uint64_t since = 0; float best = 0; };
   std::unordered_map<const Npc*,RavenGhost>   ravenGhosts;
+  uint64_t                                    likerhFireAt = 0;   // NB fix 269
   // NB fix 106: the damage over time of the plugin (RX_ApplyDotDamage): the burning, the poison, the magic
   struct Dot {
     std::weak_ptr<zenkit::INpc> target, attacker;
@@ -11875,6 +11876,88 @@ void GameScript::nbBossTick() {
     }
 
   nbRavenGhostsTick();   // NB fix 265
+  nbLikerhTick();        // NB fix 269
+  }
+
+/// NB fix 269: the phases of Li'Kerh, the Spectral Guardian (GHOST_LIKER2). The script only starts a phase (AIVRX_NPC_BOSS_STAGE_1 =
+/// 1..3, STAGE_2 = 0) and waits for the two servants SKELETON_LIKERH_0(2n-1) and _0(2n) to die (or 60 ticks); the servants were
+/// killed at the start of the world (B_KILLNPC) and the plugin (0x1007d9e0) raises them (STAGE_2 = 1) - without it nobody was
+/// there to kill. At the same time the plugin shoots SPELLFX_FIREBOLT_LIKERH from the holes HOLE_LIKERH_0g_* in the wall at the hero
+/// (0x100922c0). The holes are looked for as way points; if there are none, the bolts come from a ring 12 m around the hero.
+void GameScript::nbLikerhTick() {
+  auto nb = nbStates.find(this);
+  if(nb==nbStates.end())
+    return;
+  auto& st   = nb->second;
+  auto* sy   = vm.find_symbol_by_name("GHOST_LIKER2");
+  auto* hero = world().player();
+  if(sy==nullptr || sy->type()!=zenkit::DaedalusDataType::INSTANCE || hero==nullptr)
+    return;
+  Npc* boss = world().findNpcByInstance(size_t(sy->index()));
+  if(boss==nullptr || boss->isDead())
+    return;
+  constexpr int32_t STAGE_1 = 35, STAGE_2 = 36;
+  const int32_t phase = boss->newBalanceGetNpcVar(STAGE_1);
+  if(phase<1 || phase>3)
+    return;
+
+  if(boss->newBalanceGetNpcVar(STAGE_2)==0) {
+    boss->newBalanceSetNpcVar(STAGE_2,1);
+    auto* sepHum = vm.find_symbol_by_name("GIL_SEPERATOR_HUM");
+    const int32_t sep = sepHum!=nullptr ? sepHum->get_int() : 16;
+    for(int k=2*phase-1; k<=2*phase; ++k) {
+      auto* ss = vm.find_symbol_by_name("SKELETON_LIKERH_0"+std::to_string(k));
+      Npc*  sk = ss!=nullptr ? world().findNpcByInstance(size_t(ss->index())) : nullptr;
+      if(sk==nullptr) {
+        nbCtx("likerh: servant ",k," is not in the world");
+        continue;
+        }
+      const bool wasDead = sk->isDead();
+      sk->nbRevive();
+      sk->setTarget(hero);
+      const ScriptFn fn = int32_t(sk->guild())<sep ? ZS_Attack : ZS_MM_Attack;
+      if(fn.isValid()) {
+        sk->clearAiQueue();
+        sk->aiPush(AiQueue::aiStartState(fn,0,hero,nullptr,""));
+        }
+      if(const VisualFx* fx = Gothic::inst().loadVisualFx("SPELLFX_LIKERH_GREEN"))
+        sk->startEffect(*sk,*fx);
+      nbCtx("likerh: phase ",phase,", servant ",k," ",sk->displayName()," raised (was dead: ",wasDead ? "yes" : "no",")");
+      }
+    st.likerhFireAt = tickCount()+3000;
+    }
+
+  const uint64_t now = tickCount();
+  if(now<st.likerhFireAt)
+    return;
+  st.likerhFireAt = now+2500+rand(2500);
+  const VisualFx* fx = Gothic::inst().loadVisualFx("SPELLFX_FIREBOLT_LIKERH");
+  if(fx==nullptr)
+    return;
+  const int32_t group = 1+int32_t(rand(3));
+  std::vector<Tempest::Vec3> from;
+  for(int n=1; n<=12; ++n) {
+    char nm[48];
+    std::snprintf(nm,sizeof(nm),"HOLE_LIKERH_%02d_%02d",group,n);
+    if(const WayPoint* wp = world().findPoint(nm,false))
+      from.push_back(wp->position());
+    }
+  const bool holes = !from.empty();
+  Tempest::Vec3 at;
+  if(holes) {
+    at = from[rand(uint32_t(from.size()))];
+    }
+  else {
+    const float a = float(rand(360))*float(M_PI)/180.f;
+    at = hero->position()+Tempest::Vec3(std::cos(a)*1200.f,150.f,std::sin(a)*1200.f);
+    }
+  auto  dir = hero->collosionCenter()-at;
+  const float len = dir.length();
+  if(len<10.f)
+    return;
+  const int32_t dmg = std::max(1,80*std::max(100,nbIntVar("RX_MONSTERPOWER"))/100);
+  nbShootDir(*boss,at,dir/len,len+300.f,*fx,dmg,8);   // DAM_FIRE
+  nbCtx("likerh: a fire bolt from ",holes ? "the hole " : "the ring ",group," (",len," cm), ",dmg," damage");
   }
 
 /// NB fix 265: the last phase of Raven in his dungeon. AI_OnTick_BDT_50011_Addon_Raven lets 8 ghosts (AD_OldGhostRiddle1..8AD_Last)

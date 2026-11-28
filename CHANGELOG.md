@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **269**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **270**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-2. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
-3. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
-4. **265** – ostatnia faza walki z Krukiem w lochu: „Duch Baldara” nie dochodził do Kruka i walka stała; po 12 s bez zbliżania się jest stawiany obok Kruka i ginie – ✅
-5. **264** – Kruk w lochu Kruka po rozmowie atakuje bohatera (odroczona funkcja po dialogu dostaje `OTHER`) – ✅
+1. **269** – Li'Kerh, Widmowy Strażnik: fazy nie działały – wtyczka (natywnie) wskrzesza parę sług-szkieletów i strzela kulami ognia z otworów w ścianie; port tego nie miał – 🧪
+2. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+3. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
+4. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
+5. **265** – ostatnia faza walki z Krukiem w lochu: „Duch Baldara” nie dochodził do Kruka i walka stała; po 12 s bez zbliżania się jest stawiany obok Kruka i ginie – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 269. Li'Kerh, Widmowy Strażnik: fazy bossa (sługi i kule ognia) – 🧪 (28.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`.
+- **Zgłoszenie (28.11):** po zbiciu ok. 10k HP Li'Kerh ma czekać i przywołać dwa szkielety, po ich zabiciu wraca do walki; w tym czasie ze ściany lecą kule ognia, które ranią tylko bohatera. W porcie faza się nie kończyła.
+- **Przyczyna:** skrypt (`AI_OnTick_Ghost_Liker2`) tylko zaczyna fazę (`AIVRX_NPC_BOSS_STAGE_1` = 1/2/3, `STAGE_2` = 0) i czeka na śmierć pary `SKELETON_LIKERH_0(2n-1)`/`_0(2n)` albo 60 tyknięć. Sługi są wstawiane martwe przy wejściu do świata (`B_KILLNPC`), a wskrzesza je dopiero natywny kod wtyczki (`UNION_ABI.DLL`, 0x1007d9e0), który też wystrzeliwuje `SPELLFX_FIREBOLT_LIKERH` z otworów `HOLE_LIKERH_0g_*` (0x100922c0). Port tego kodu nie miał: nie było kogo zabić, fala kończyła się dopiero po 60 s i bez efektów.
+- **Zmiana:** `nbLikerhTick` (co 1 s, z `nbBossTick`): na początku fazy (`STAGE_2` = 0) wskrzesza parę sług (`Npc::nbRevive`: pełne życie, wyjście z `ZS_Dead`, fizyka), ustawia bohatera jako cel, `ZS_MM_Attack`, efekt `SPELLFX_LIKERH_GREEN`, `STAGE_2` = 1. Potem co 2,5–5 s kula ognia (`DAM_FIRE`, 80 × moc potworów) z losowego otworu `HOLE_LIKERH_0g_NN` (g = 1–3) w bohatera. Jeśli takich punktów nie ma w świecie, kula leci z okręgu 12 m wokół bohatera.
+- **Nie zrobione:** dokładne obrażenia i rytm kul z wtyczki (nie odczytane), spowolnienie czasu przy końcu fazy, ognik „Uwięziona dusza” (utknięty w miejscu, ale faza już od niego nie zależy).
+- **Do sprawdzenia:** walka z Li'Kerhem: przy 75 % (potem 50 % i 25 %) wstają dwa szkielety, lecą kule, po zabiciu obu boss wraca do walki. W logu (Full) linie `[ctx] likerh:` (czy znalazł otwory, ile obrażeń). Zgłoś, jeśli kule są za słabe/mocne albo lecą z złego miejsca.
 - **Test (data):** czeka.
 
 ### 268. Łucznik-potwór nie strzela do bohatera – diagnostyka – 🧪 (28.11.2026)

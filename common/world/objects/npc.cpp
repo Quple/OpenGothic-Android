@@ -3356,6 +3356,16 @@ int32_t Npc::takePuppetDamage() {
   return ret;
   }
 
+void Npc::nbRevive() {
+  if(!isDead())
+    return;
+  clearAiQueue();
+  clearState(true);
+  hnpc->attribute[ATR_HITPOINTS] = std::max(1,attribute(ATR_HITPOINTSMAX));
+  physic.setEnable(true);
+  setAnim(Anim::Idle);
+  }
+
 void Npc::puppetSetHealth(int32_t hp) {
   const int32_t cur = attribute(ATR_HITPOINTS);
   hp = std::max(0,std::min(hp,attribute(ATR_HITPOINTSMAX)));

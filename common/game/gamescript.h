@@ -221,6 +221,7 @@ class GameScript final {
     int32_t          nbLockMode(const Npc& pl);
     bool             nbIsSummon(const Npc& npc);
     void             nbRavenGhostsTick();   // NB fix 265
+    void             nbLikerhTick();        // NB fix 269
     bool             nbBossFightOn();   // NB fix 244: the music of a boss plays (RX_MusicBoss)
     bool             nbIsTrainingDummy(const Npc& npc);   // NB fix 127
     uint64_t         nbDamageCalcRunes();   // NB fix 126

@@ -181,6 +181,8 @@ class Npc final {
     int32_t    takePuppetDamage();
     /// The owner of the puppet says how healthy it is
     void       puppetSetHealth(int32_t hp);
+    /// NB fix 269: a dead character gets up (the plugin of Li'Kerh raises the servants that the script killed at the start)
+    void       nbRevive();
 
     void       setWalkMode(WalkBit m);
     void       setWalkStopChasm(bool enabled) { walkStopChasmEnabled = enabled; }
