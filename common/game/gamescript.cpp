@@ -10582,7 +10582,7 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
 ///    * (1 + the bonus of the kind) * 1.2 for a weapon of two hands; the shield takes 25%, the mercenary adds 20% (35% after
 ///    the skill RX_SkillMercBleed); the defence of the target against edge: 5% of the damage for every 30 points, up to 50%
 ///  - the second wound: 10% (+5% two hands, +5% the skill of the mercenary) after the first one, always 5 ticks, 30% more
-///    damage; it takes the place of the first one
+///    damage; it is a wound of its own
 void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, int talent) {
   if(!attacker.isPlayer() || target.isDead() || !NbItemInfo::isNb(vm))
     return;
@@ -10673,16 +10673,15 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
   d.next     = tickCount()+d.interval;
   d.bleed    = true;
   d.wound    = wound;
-  for(auto& o:dots) {
-    if(o.bleed && o.target.lock()==tRef) {
-      o = d;
-      nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (renewed)");
-      return;
-      }
-    }
-  if(dots.size()<200)
-    dots.push_back(d);
-  nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"%");
+  // the wounds add up (on the PC each one ticks by itself at once): no renewing; up to 40 at one target
+  int32_t onTarget = 0;
+  for(auto& o:dots)
+    if(o.bleed && o.target.lock()==tRef)
+      ++onTarget;
+  if(onTarget>=40 || dots.size()>=400)
+    return;
+  dots.push_back(d);
+  nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (wounds on the target: ",onTarget+1,")");
   }
 
 /// NB fix 208: the necromancer (0x100611c8 in the hook of the damage 0x1005d440): a blow of a summoned creature goes
