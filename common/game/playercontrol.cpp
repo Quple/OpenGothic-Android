@@ -408,17 +408,17 @@ void PlayerControl::quickAttack() {
   if(pl==nullptr)
     return;
   const auto ws = pl->weaponState();
-  // NB fix 292: the fists too - the button was drawn with the fists in the hands (mainwindow: "melee"), but nothing happened
-  if(ws==WeaponState::W1H || ws==WeaponState::W2H || ws==WeaponState::Fist) {
+  // NB fix 293 (diagnostics): what the tap finds - the quick attack of the sword stopped working until the next start
+  Tempest::Log::i("[ctx] quick attack: tap, weapon state ",int(ws)," pending ",int(quickPending)," active ",int(quickActive),
+                  " until ",int(quickUntil!=0)," attack anim ",int(pl->isAttackAnim())," prehit ",int(pl->isPrehit()),
+                  " casting ",int(casting)," swing at ",int64_t(quickSwingAt)-int64_t(w->tickCount()));
+  if(ws==WeaponState::W1H || ws==WeaponState::W2H) {
     quickPending  = 1;                     // NB fix 114: one tap - one blow
     quickSpeedNow = quickMeleeSpeed(*pl);   // NB fix 115: the tempo of the fighting style
     return;
     }
-  if(ws!=WeaponState::Mage || quickUntil!=0) {
-    // NB fix 292: diagnostics - the tap that does nothing
-    Tempest::Log::i("[ctx] quick attack: the tap is ignored, weapon state ",int(ws)," (magic running ",int(quickUntil!=0),")");
+  if(ws!=WeaponState::Mage || quickUntil!=0)
     return;
-    }
   quickCount   = 0;
   quickSwingAt = 0;
   quickUntil = w->tickCount()+(ws==WeaponState::Mage ? 2*QuickTime : QuickTime);   // NB fix 103: the spells are longer
@@ -967,7 +967,7 @@ void PlayerControl::implMove(uint64_t dt) {
   if(quickPending>0 || quickActive) {
     auto*      wr  = Gothic::inst().world();
     const auto now = wr!=nullptr ? wr->tickCount() : 0;
-    if(wr==nullptr || (ws!=WeaponState::W1H && ws!=WeaponState::W2H && ws!=WeaponState::Fist) || pl.isDead() || pl.isDown()) {
+    if(wr==nullptr || (ws!=WeaponState::W1H && ws!=WeaponState::W2H) || pl.isDead() || pl.isDown()) {
       quickPending = 0;
       quickActive  = false;
       Npc::nbQuickSpeed = 1.f;
@@ -983,10 +983,7 @@ void PlayerControl::implMove(uint64_t dt) {
         if(attacking && now>=quickSwingAt && pl.resetAttack())   // only after the hit of the blow
           attacking = false;
         if(!attacking && now>=quickSwingAt) {
-          if(ws==WeaponState::Fist)
-            pl.fistShoot();   // NB fix 292
-          else
-            pl.swingSword();
+          pl.swingSword();
           quickPending = 0;
           quickActive  = true;
           quickSwingAt = now+200;   // the blow starts a few frames later

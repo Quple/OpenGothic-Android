@@ -2460,8 +2460,11 @@ void MainWindow::onMobileAction(int id) {
       nbToggleSprint();
     return;
     }
-  if(mobileContext()!=Mobile::Mode::Game)
+  if(mobileContext()!=Mobile::Mode::Game) {
+    if(id==Mobile::Special::QuickAttack)   // NB fix 293 (diagnostics): the tap that never reaches the player
+      Tempest::Log::i("[ctx] quick attack: the tap is dropped, the controls are in the mode ",int(mobileContext()));
     return;
+    }
   if(id==Mobile::Special::QuickAttack)
     player.quickAttack();   // NB fix 98
   // NB fix 131: the summoned creatures - the button opens and closes its choices; a choice closes them
