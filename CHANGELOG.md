@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **303** – rytuał Oka Innosa: Xardas, Pyrokar i Vatras robią animacje i efekty co kilka sekund, a nie co ~40 s (pętla stanu kręgu co klatkę, bez czekania „desynchronizacji” przy bohaterze) – 🧪
-2. **302** – rytuał Oka Innosa: mowa Xardasa i Pyrokara przed rytuałem nie jest już pomijana z góry (opcja „Pomijaj mowę…”, domyślnie wyłączona); podpowiedź „podejdź do Vatrasa” po 60 s rytuału – 🧪
-3. **301** – rytuał Oka Innosa w Słonecznym Kręgu: Vatras zauważa bohatera w kręgu (do 5 m) bez względu na kierunek patrzenia i przeszkody – ważny dialog „Oko zostało uzdrowione” rusza od razu – 🧪
-4. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
-5. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
+1. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
+2. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+3. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
+4. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+5. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
 
 ---
 
@@ -285,30 +285,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 303. Rytuał Oka Innosa: animacje i światła prawie się nie pojawiają – 🧪 (29.11.2026)
-- **Pliki:** `common/world/objects/npc.cpp` (`tickRoutine`, pętla stanu), `common/game/gamescript.cpp` (`B_NPC_DESYNCHRONIZE`).
-- **Zgłoszenie (zrzuty ekranu):** po wejściu do kręgu przy magach nic się nie dzieje; animacje i światła widać dopiero z oddali.
-- **Przyczyna:** `ZS_Circle_Loop` gra efekt i animację `T_PRACTICEMAGIC5`, gdy `Npc_GetStateTime` (w sekundach) > `Hlp_Random(1000)` – skrypt jest policzony na pętlę wołaną co klatkę (na PC ~30 losowań na sekundę, efekt co ~7 s u każdego maga). Port wołał pętle stanów co czas percepcji (z logów: 0,5–0,9 pętli na sekundę), więc efekt wypadał średnio co ~40 s u każdego maga i łatwo było trafić na długą ciszę; zależność od odległości to w większości przypadek.
-- **Zmiana:** stan `ZS_Circle` (Xardas, Pyrokar, Vatras i pozostali w kręgu) wywołuje pętlę co klatkę, tak jak już robiły to `ZS_Attack` i `ZS_MM_Attack` (poprawka 249).
-- **Poprawka do 303 (log 8df9947a – pętla nadal 0,7/s):** każda pętla zaczyna się od `B_CheckHealth`, a ten w promieniu 30 m od bohatera woła `B_Npc_Desynchronize` = `AI_WaitMS(npc, 250…3000 ms)` i kolejka czeka przed następną pętlą (w logu „gave [Wait]” przy każdej pętli). To jest ta zależność od odległości: dalej niż 30 m czekania nie ma, pętla idzie co klatkę i efekty wychodzą od razu. Teraz dla stanu `ZS_Circle` to czekanie jest pomijane (`B_NPC_DESYNCHRONIZE` w `gamescript.cpp`).
-- **Do sprawdzenia:** stać w kręgu przy magach – animacje rąk i kolorowe efekty powinny pojawiać się co kilka sekund, także z bliska. Jeśli nadal cisza z bliska, wyślij log (zrzut z odległością).
-- **Test (data):** czeka.
-
-### 302. Rytuał Oka Innosa: pominięta mowa Xardasa i Pyrokara, brak podpowiedzi – 🧪 (29.11.2026)
-- **Pliki:** `common/game/gamescript.cpp` (`MENU_READINT`, `nbBossTick`), `common/game/nboptions.h`.
-- **Zgłoszenie (log 6cc8fe3a):** „wciąż nie działa”; przed rytuałem była scenka rozmowy Xardasa i Pyrokara, którą dało się pominąć.
-- **Z logu:** (1) `MAGESPEECHSTART`, `MAGESPEECHEND` i `MAGESPEECHENDSTOP` ustawiają się naraz zaraz po teleporcie do kręgu – to gałąź skryptu `B_GetTime` dla `Menu_ReadInt("AST","bSkipXardasPyrokarSpeech") == TRUE`: mowa jest pomijana bez kamery i bez rozmowy. Port czytał tę wartość z Gothic.ini (klucza nie ma w domyślnych ustawieniach wtyczki, więc ktoś ją tam wpisał). (2) Poprawka 301 działa: Vatras i reszta „zauważają” bohatera (`NB circle`). Ważny dialog `DIA_Vatras_AugeGeheilt` ruszył 75 s po `DIA_Vatras_Beginn` (MIS 1→4, XP +3000). To projekt skryptu: `DIA_Vatras_Beginn_Los` robi `Npc_SetRefuseTalk(Vatras, 60)`, więc przez minutę Vatras nie zaczepi bohatera, a potem dopiero z ≤ 5 m.
-- **Zmiana:** `Menu_ReadInt("AST","bSkipXardasPyrokarSpeech")` zwraca teraz własną opcję portu `NB_OG/bSkipMageSpeech` (domyślnie 0 = scenka gra się, pomijanie G/R jak w skrypcie); opcja jest w ustawieniach gry NB („Pomijaj mowę Xardasa i Pyrokara”). W logu raz: `NB speech: …` z wartością z ini. Do tego komunikat „Rytuał dobiegł końca – podejdź do Vatrasa.”, gdy 60 s minęło, a bohater stoi dalej niż 5 m (co 30 s).
-- **Do sprawdzenia:** nowa gra/zapis przed kręgiem – po teleporcie gra się scenka Xardasa i Pyrokara (kamera, pomijanie G/R); po rozmowie z Vatrasem odczekać ~1 min i podejść do niego.
-- **Test (data):** czeka.
-
-### 301. Rytuał Oka Innosa w Słonecznym Kręgu zacina się, gdy bohater stoi blisko – 🧪 (29.11.2026)
-- **Pliki:** `common/world/objects/npc.cpp` (`perceptionProcess`, percepcja `ASSESSPLAYER`).
-- **Zgłoszenie (log 97e1eea5):** po `DIA_Vatras_Beginn` (`RITUALINNOSEYERUNS` 0→1) Vatras, Xardas i Pyrokar stoją w `ZS_CIRCLE` („Wait”), a rytuał ani drgnie; ruszył dopiero, gdy bohater się oddalił i wrócił.
-- **Przyczyna:** następny etap to *ważny* dialog Vatrasa `DIA_Vatras_AugeGeheilt` (warunek: kapitel 3 i `RITUALINNOSEYERUNS == LOG_RUNNING`). Startuje go `B_AssessPlayer` Vatrasa, gdy ten *zauważy* bohatera w zasięgu 5 m. Port wymaga do tego stożka widzenia (±100°) i niezasłoniętego promienia; mag w kręgu patrzy na środek, więc bohater stojący przy Pyrokarze/Xardasie za nim lub z boku był niewidoczny.
-- **Zmiana:** postać w stanie `ZS_CIRCLE` zauważa bohatera w odległości ≤ 5 m bez stożka widzenia i promienia (jak „czucie” obecności). Reszta NPC bez zmian. W logu raz na 10 s: `NB circle: … notices the hero`.
-- **Do sprawdzenia:** podejść do kręgu po rozmowie z Vatrasem (≤ 5 m od Vatrasa) – dialog „Oko zostało uzdrowione” rusza sam, bez chodzenia dookoła.
-- **Test (data):** czeka.
+### 301–303. Rytuał Oka Innosa w Słonecznym Kręgu – ✅ (29.11.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`perceptionProcess`, `tickRoutine`), `common/game/gamescript.cpp` (`MENU_READINT`, `B_NPC_DESYNCHRONIZE`, `nbBossTick`), `common/game/nboptions.h`.
+- **Zgłoszenie (logi 97e1eea5, 6cc8fe3a, 8df9947a, zrzuty):** rytuał się zacinał (dalszy ciąg ruszał dopiero po oddaleniu), scenka Xardasa i Pyrokara przed rytuałem nie grała się, a magowie przy bohaterze prawie nic nie robili – animacje i światła pojawiały się dopiero z oddali. Na PC: scenka po zbliżeniu się do kręgu (pomijana G/R), rozmowa z Vatrasem, rytuał z efektami.
+- **301 – Vatras nie „widział” bohatera:** dialog `DIA_Vatras_AugeGeheilt` (ważny; kapitel 3, `RITUALINNOSEYERUNS == LOG_RUNNING`) startuje `B_AssessPlayer`, gdy mag zauważy bohatera w zasięgu 5 m, a port wymagał stożka widzenia (±100°) i niezasłoniętego promienia; mag w kręgu patrzy na środek. Teraz postać w stanie `ZS_CIRCLE` zauważa bohatera ≤ 5 m bez stożka i promienia (log raz na 10 s: `NB circle: … notices the hero`). Uwaga ze skryptu: `DIA_Vatras_Beginn_Los` robi `Npc_SetRefuseTalk(Vatras, 60)` – „Oko uzdrowione” ruszy najwcześniej po 60 s i trzeba stać ≤ 5 m od Vatrasa.
+- **302 – scenka Xardasa i Pyrokara była pomijana z góry:** `B_GetTime` czyta `Menu_ReadInt("AST","bSkipXardasPyrokarSpeech")`; w ini było 1 (potwierdzone linią `NB speech:`), więc scenka znikała bez kamery. Teraz ta wartość to własna opcja portu `NB_OG/bSkipMageSpeech` (domyślnie 0, w ustawieniach gry NB: „Pomijaj mowę Xardasa i Pyrokara”). Do tego komunikat „Rytuał dobiegł końca – podejdź do Vatrasa.”, gdy 60 s minęło, a bohater stoi dalej niż 5 m (co 30 s).
+- **303 – magowie przy bohaterze prawie bez efektów:** `ZS_Circle_Loop` gra efekt i `T_PRACTICEMAGIC5`, gdy `Npc_GetStateTime` (s) > `Hlp_Random(1000)` – skrypt liczony na pętlę wołaną często. Port woła pętle stanów co czas percepcji, a każda pętla zaczyna się od `B_CheckHealth`, który w promieniu 30 m od bohatera woła `B_Npc_Desynchronize` = `AI_WaitMS(250…3000 ms)`; wynik: 0,7 pętli/s i efekt co ~45 s przy bohaterze, a dalej niż 30 m (bez czekania) od razu. Teraz stan `ZS_Circle` woła pętlę co klatkę (jak `ZS_Attack`, poprawka 249) i pomija to czekanie.
+- **Potwierdzone:** scenka gra się i da się ją pominąć; po rozmowie z Vatrasem rytuał rusza „pełną parą” (efekty i animacje magów z bliska); „Oko uzdrowione” kończy zadanie.
+- **Test (29.11.2026):** ✅ potwierdzone przez użytkownika.
 
 ### 300. QUICK przestaje działać po wczytaniu zapisu – 🧪 (29.11.2026)
 - **Pliki:** `common/game/playercontrol.cpp/.h` (`nbQuickTimesSane`).
