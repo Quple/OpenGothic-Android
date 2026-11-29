@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **283**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **284**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
-2. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – 🧪
-3. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
-4. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-5. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
+1. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się, a on odchodził – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – 🧪
+2. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
+3. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
+4. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
+5. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
 
 ---
 
@@ -285,6 +285,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
+### 283. Hoshkar: druga rozmowa po teleporcie – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`.
+- **Zgłoszenie:** po rozmowie z Hoshkarem (Świątynia Śniącego, po zabiciu Gor Boby) urywa się fokus i Hoshkar gdzieś idzie, zamiast stać i czekać na dialog.
+- **Z logu:** pierwsza rozmowa (`PC_PsionicQuest_TemplateDialog_203`) działa; skrypt teleportuje Hoshkara do `WP_TLP_HOSHKAR` i bohatera do `WP_TPL_PCHERO` (`RX_HoshkarTeleportedDone` = 1). Druga, ważna rozmowa „Gdzie my jesteśmy?” (`_204`) ma warunek `RX_HoshkarTeleportedDone` i `Npc_GetDistToWP(hero, "WP_TLP_HOSHKAR") <= 800`. U nas każda próba rozmowy dawała „choices 0, important 0”, dialog zamykał się od razu, Hoshkar wracał do `ZS_STAND_DEMENTOR` (StandUp, GoToWP/FP) i szedł – stąd urwany fokus.
+- **Przyczyna (do potwierdzenia):** `Npc_GetDistToWP` szukał tylko prawdziwych punktów drogowych; `AI_Teleport` i rutyny znajdują też punkty o tej samej nazwie, które nie są punktami drogowymi (swobodne, startowe). Gdy `WP_TLP_HOSHKAR` jest takim punktem, odległość wychodziła maksymalna i warunek rozmowy był fałszywy.
+- **Zmiana:** `Npc_GetDistToWP` bez punktu drogowego o tej nazwie bierze najbliższy punkt o tej nazwie dowolnego rodzaju (`World::findPoint`); w logu raz `[ctx] Npc_GetDistToWP: '<nazwa>' is not a way point ... (N cm)` (dla bohatera). Diagnostyka: ważna informacja dialogowa, której warunek jest fałszywy, jest raz zapisana w logu: `[ctx] dialog: the important info <nazwa> of <postać> is not offered: its condition is false`.
+- **Do sprawdzenia:** po pierwszej rozmowie z Hoshkarem i teleporcie podejdź i zagadaj: powinna pojawić się rozmowa „Gdzie my jesteśmy?”, Hoshkar stoi i czeka. Jeśli nie – log (Full) z liniami `[ctx] dialog: the important info` i `Npc_GetDistToWP`.
+- **Test (data):** czeka.
+
 ### 282. Muzyka menu wyciszona – 🧪 (29.11.2026)
 - **Pliki:** `common/gamemusic.cpp`, `common/gamemusic.h`, `common/ui/gamemenu.cpp`, `common/mainwindow.cpp`.
 - **Zgłoszenie:** muzyka w menu jest za głośna i drażni.
@@ -292,7 +301,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** w menu głównym i w menu w grze (Esc) cisza zamiast muzyki; po powrocie do gry muzyka wraca; dźwięki klikania w menu nadal grają.
 - **Test (data):** czeka.
 
-### 281. Kule ognia Li'Kerha 4 × mniejsze – 🧪 (29.11.2026)
+### 281. Kule ognia Li'Kerha 4 × mniejsze – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/graphics/effect.cpp`, `common/graphics/effect.h`, `common/world/objects/pfxemitter.cpp`, `common/world/objects/pfxemitter.h`, `common/graphics/pfx/pfxbucket.cpp`, `common/graphics/pfx/pfxbucket.h`.
 - **Zgłoszenie:** kule z otworów w ścianie są wielkości kuli ognia z runy, a na PC (film) mają być o 3/4 mniejsze.
 - **Zmiana:** każdy emiter cząsteczek ma mnożnik rozmiaru (`PfxEmitter::setSizeScale`, `Effect::setSizeScale`, `PfxBucket::Block::sizeMul` w `buildSsbo`); `nbShootDir` ma parametr `sizeMul`, kule Li'Kerha lecą z 0,25. Pozostałe efekty bez zmian (domyślnie 1).

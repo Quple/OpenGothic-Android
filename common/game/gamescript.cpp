@@ -5127,8 +5127,18 @@ std::vector<GameScript::DlgChoice> GameScript::dialogChoices(std::shared_ptr<zen
           valid = vm.call_function<int>(conditionSymbol) != 0;
           }
         }
-      if(!valid)
+      if(!valid) {
+        // NB fix 283: DIAGNOSTICS: an important info that is not offered (Hoshkar: the second talk after the teleport never came)
+        if(info.important && includeImp) {
+          static std::unordered_set<std::string> said;
+          const std::string nm(vm.find_symbol_by_instance(info)->name());
+          if(said.insert(nm).second) {
+            auto* who = findNpc(hnpc);
+            nbCtx("dialog: the important info ",nm," of ",who!=nullptr ? who->displayName() : std::string_view("?")," is not offered: its condition is false");
+            }
+          }
         continue;
+        }
 
       DlgChoice ch;
       ch.title    = info.description;
@@ -7266,6 +7276,17 @@ int GameScript::npc_getdisttowp(std::shared_ptr<zenkit::INpc> npcRef, std::strin
   auto  npc = findNpc(npcRef);
   //NOTE: in CoM, some way-point and free-points share same name - need to be precise
   auto* wp  = world().findWayPoint(wpname);
+  // NB fix 283: a point of this name that is not a way point (a free point, a start point): AI_Teleport and the routines
+  // find it, the distance did not (Hoshkar: the condition of the talk after the teleport, 800 cm from WP_TLP_HOSHKAR)
+  if(wp==nullptr) {
+    wp = world().findPoint(wpname);
+    if(wp!=nullptr && npc!=nullptr && npc->isPlayer()) {
+      static std::unordered_set<std::string> said;
+      if(said.insert(std::string(wpname)).second)
+        nbCtx("Npc_GetDistToWP: '",wpname,"' is not a way point, the nearest same-name point is used (",
+              int32_t(std::sqrt(npc->qDistTo(wp)))," cm)");
+      }
+    }
 
   if(npc!=nullptr && wp!=nullptr){
     float ret = std::sqrt(npc->qDistTo(wp));
