@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – 🧪
+1. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
 2. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
 3. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
 4. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 269–280. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – 🧪 (28–29.11.2026)
+### 269–280. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – ✅ (28–29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/world/world.cpp`, `common/world/world.h`, `common/game/movealgo.cpp`.
 - **Zgłoszenie (28.11):** po zbiciu ok. 10k HP Li'Kerh ma czekać i przywołać dwa szkielety, po ich zabiciu wraca do walki; w tym czasie ze ściany lecą serią małe kule ognia (raz na fazę), ranią tylko bohatera. W porcie faza się nie kończyła, boss się obracał i nie walczył z bliska.
 - **Przyczyna (269):** skrypt (`AI_OnTick_Ghost_Liker2`) tylko zaczyna fazę (`AIVRX_NPC_BOSS_STAGE_1` = 1/2/3, `STAGE_2` = 0) i czeka na śmierć pary `SKELETON_LIKERH_0(2n-1)`/`_0(2n)` albo 60 tyknięć. Sługi są wstawiane martwe przy wejściu do świata (`B_KILLNPC`), a wskrzesza je dopiero natywny kod wtyczki (`UNION_ABI.DLL`, 0x1007d9e0), który też strzela `SPELLFX_FIREBOLT_LIKERH` z otworów `HOLE_LIKERH_0g_*` (0x100922c0). Port tego nie miał.
