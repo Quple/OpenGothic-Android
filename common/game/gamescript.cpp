@@ -4005,8 +4005,10 @@ int GameScript::hlp_random(int bound) {
   return int32_t(randGen() % mod);
   }
 
-bool GameScript::hlp_isvalidnpc(std::shared_ptr<zenkit::INpc> npcRef) {
-  auto self = findNpc(npcRef);
+// Any instance can be asked (the original engine checks the class of the object): Ikarus gives a pointer that is not a
+// character as an instance of the memory (ClearSlowdownSpell: Hlp_IsValidNpc(_^(Npc_FindByID(id)))), that is not a character
+bool GameScript::hlp_isvalidnpc(std::shared_ptr<zenkit::DaedalusInstance> npcRef) {
+  auto self = findNpc(std::dynamic_pointer_cast<zenkit::INpc>(npcRef));
   return self != nullptr;
   }
 
@@ -4020,8 +4022,8 @@ bool GameScript::hlp_isitem(std::shared_ptr<zenkit::IItem> itemRef, int instance
     }
   }
 
-bool GameScript::hlp_isvaliditem(std::shared_ptr<zenkit::IItem> itemRef) {
-  auto item = findItem(itemRef.get());
+bool GameScript::hlp_isvaliditem(std::shared_ptr<zenkit::DaedalusInstance> itemRef) {
+  auto item = findItem(dynamic_cast<zenkit::IItem*>(itemRef.get()));
   return item!=nullptr;
   }
 
