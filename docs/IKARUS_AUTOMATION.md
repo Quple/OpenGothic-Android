@@ -67,6 +67,12 @@ klawiszem (pierwsza rozmowa z Jornem kończy się sama po ok. 2,5 s). W logu: `a
 `autorun: the line of <postać> is skipped`. Komenda `skip off` w `--run` przywraca filmy i pełne kwestie od tego miejsca,
 `skip on` znowu je pomija. `dlgall` prowadzi swoje dialogi sam i tego nie dotyczy.
 
+`modcheck.py` uruchamia grę z `-background` (zamiast `-window`), żeby można było w tym czasie pracować: okno 960×540
+w prawym dolnym rogu, nie zabiera fokusu (wraca on do okna, które go miało), „minimalizuj” chowa je za inne okna
+zamiast minimalizować (zminimalizowane okno nie rysuje klatek, a gra liczy się z klatkami, więc by stanęła),
+a Windows nie dławi procesu w tle (EcoQoS wyłączone). Klawisze i mysz trafiają do gry tylko, gdy ktoś kliknie w jej okno.
+`--foreground` przywraca zwykłe okno. Log: `background: ...`.
+
 Pętla agenta: weź pierwsze zadanie z `INDEX.md` → zaimplementuj według karty → zbuduj → ten sam `modcheck.py ... --run`
 → zadanie znika z listy, a test w przebiegu przechodzi → commit.
 

@@ -20,6 +20,7 @@
 #include <cstdlib>
 #endif
 
+#include "utils/backgroundwindow.h"
 #include "utils/crashlog.h"
 #include "utils/gamelog.h"
 #include "graphics/safegpu.h"
@@ -170,7 +171,11 @@ int main(int argc,const char** argv) {
   GameMusic            music;
   gothic.setupGlobalScripts();
 
+  if(cmd.isBackgroundMode())
+    BackgroundWindow::prepare();
   MainWindow           wx(device);
+  if(cmd.isBackgroundMode())
+    BackgroundWindow::setup(wx.nativeWindow());
   Tempest::Application app;
   const int ret = app.exec();
 #if defined(__ANDROID__)

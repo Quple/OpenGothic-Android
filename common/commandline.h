@@ -59,6 +59,8 @@ class CommandLine {
     /// -autorun "<commands>": a run without a person, see utils/autorun.h; -autoexit <seconds>: the limit of its time
     const std::string&  autoRun()          const { return autoRunCmd; }
     int                 autoExit()         const { return autoExitSec; }
+    /// -background: a window in the corner that does not take the focus, runs at full speed behind other windows (Windows)
+    bool                isBackgroundMode() const { return isBackground; }
 
     std::string         wrldDef;
 
@@ -82,6 +84,7 @@ class CommandLine {
     bool                noMenu       = false;
     Benchmark           isBenchmark  = Benchmark::None;
     bool                isWindow     = false;
+    bool                isBackground = false;
     bool                isDebug      = false;
 #if defined(__OSX__) || defined(__ANDROID__)
     bool                isRQuery     = false;

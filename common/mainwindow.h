@@ -54,6 +54,8 @@ class MainWindow : public Tempest::Window {
     ~MainWindow() override;
 
     float uiScale() const;
+    /// the window of the system (HWND on Windows), for -background (utils/backgroundwindow.h)
+    void* nativeWindow() const { return hwnd(); }
 
   private:
     void paintEvent     (Tempest::PaintEvent& event) override;

@@ -151,6 +151,11 @@ CommandLine::CommandLine(int argc, const char** argv) {
     else if(arg=="-window") {
       isWindow = true;
       }
+    else if(arg=="-background") {
+      // an unattended run that works next to the person: a window that does not take the focus, see game/main.cpp
+      isWindow     = true;
+      isBackground = true;
+      }
     else if(arg=="-nomenu") {
       noMenu = true;
       }

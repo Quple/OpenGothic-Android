@@ -97,6 +97,9 @@ def main():
     ap.add_argument('--gaps', type=Path, nargs='*', default=[], help='more records: log.txt of a phone, ikarus-gaps.json')
     ap.add_argument('--fresh', action='store_true', help='do every step again')
     ap.add_argument('--only', choices=['dat', 'audit', 'run', 'worklist'], help='stop after this step')
+    ap.add_argument('--foreground', action='store_true',
+                    help='a normal window that takes the focus; by default the game runs with -background (in the corner, '
+                         'without the focus, "minimize" sends it behind the other windows, so one can work meanwhile)')
     args = ap.parse_args()
 
     game = args.game.resolve()
@@ -173,7 +176,7 @@ def main():
         if args.ini:
             cmd.append('-game:' + args.ini)
         cmd += ['-save', str(args.save)] if args.save is not None else ['-nomenu']
-        cmd += ['-window', '-noerrors', '-autorun', args.run, '-autoexit', str(args.timeout)]
+        cmd += ['-window' if args.foreground else '-background', '-noerrors', '-autorun', args.run, '-autoexit', str(args.timeout)]
         print('4. the game')
         t = time.time()
         try:
