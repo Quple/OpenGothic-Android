@@ -6192,12 +6192,12 @@ void GameScript::tick(uint64_t dt) {
       for(size_t i=0; i<st.wispLines.size(); ++i)
         Gothic::inst().onPrintScreen(st.wispLines[i].first,2,57+int(i)*3,1,lst);
       }
-    // NB fix 106: the damage over time on the left: the fire yellow, the poison green, the magic light blue, the bleeding dark blue (313)
+    // NB fix 106: the damage over time on the left: the fire yellow, the poison green, the magic light blue, the bleeding pink (313)
     {
       static const GthFont fire   = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(1.f,0.85f,0.15f));
       static const GthFont poison = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.25f,0.95f,0.25f));
       static const GthFont magic  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.45f,0.65f,1.f));
-      static const GthFont bleed  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.15f,0.3f,1.f));   // NB fix 313: the bleeding, a deeper blue than the magic
+      static const GthFont bleed  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(1.f,0.45f,0.8f));   // NB fix 313: the bleeding, pink
       static const GthFont other  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(1.f,0.35f,0.3f));
       st.dotLines.erase(std::remove_if(st.dotLines.begin(),st.dotLines.end(),
                         [this](const NbState::DotLine& l){ return l.until<tickCount(); }),st.dotLines.end());
@@ -12893,6 +12893,8 @@ void GameScript::nbDotTick() {
         std::string txt = std::string(kind)+": -"+std::to_string(dmg);
         if(t!=hero)
           txt += " ("+std::string(t->displayName())+")";
+        if(d.bleed)   // NB fix 313: only the value of the bleeding
+          txt = "-"+std::to_string(dmg);
         st.dotLines.push_back({txt,d.bleed ? 104 : d.type,now+3000});
         }
       }

@@ -292,7 +292,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Szansa:** 15% + władanie/2 + maks. wytrzymałość/50 + szansa rodzaju broni (włócznia, halabarda, miecze 10%, topory 20%, szpady 5%, duale 15%); tarcza −25%.
   - **Ticki:** 2 + władanie/18 + dodatkowe rodzaju (włócznia, halabarda, duale 1, topory 2); tick co 1 s, krótszy o „prędkość tick” rodzaju.
   - **Obrażenia ticka:** (obrażenia broni/8 + maks. wytrzymałość/25 + zręczność lub siła/dzielnik rodzaju) × (1 + premia rodzaju) × 1,2 dla broni dwuręcznej; najemnik +20% (+35% po umiejętności `RX_SkillMercBleed`); tarcza −25%; obrona wroga przed cięciem: −5% za każde 30 pkt (maks. −50%), bez odejmowania stałej ochrony.
-  - **Druga rana:** po pierwszej szansa 10% (+5% broń dwuręczna, +5% umiejętność najemnika): zawsze 5 ticków, obrażenia ×1,3, zastępuje pierwszą ranę. Napis „Krwawienie: -N” po lewej jest ciemnoniebieski (magia jest jasnoniebieska, ogień żółty, trucizna zielona).
+  - **Druga rana:** po pierwszej szansa 10% (+5% broń dwuręczna, +5% umiejętność najemnika): zawsze 5 ticków, obrażenia ×1,3, zastępuje pierwszą ranę. Po lewej ekranu każdy tick krwawienia to sama wartość „-N” w kolorze różowym (magia jasnoniebieska, ogień żółty, trucizna zielona).
   - Maks. wytrzymałość = `ATR_STAMINA_MAX × 10` (pasek wytrzymałości). Nie zrobione: „Zemsta Beliara” (−30%).
 - **Założenia (arkusz nie precyzuje):** „prędkość tick” skraca odstęp 1 s o tyle procent; druga rana to wzmocniona zamiast dodatkowej; rodzaj broni po nazwie instancji i fladze (włócznia/halabarda) oraz wymaganiach (duale, szpady).
 - **Do sprawdzenia:** na kukle po kilku ciosach przy poziomie logów 2 widać `bleeding: wound … ticks … damage …` i ubywanie życia po lewej „Krwawienie”; tarcza zmniejsza szansę.
