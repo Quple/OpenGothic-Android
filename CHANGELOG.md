@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **314**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **315**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
-2. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
-3. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
-4. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
-5. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
+1. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, bossowie, arena; przełącznik w ustawieniach – 🧪
+2. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
+3. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
+4. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
+5. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
 
 ---
 
@@ -283,6 +283,18 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 314. Ogłuszanie przeciwników (obalanie na ziemię) – 🧪 (30.11.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbStaggerOnHit`, `NbState::Stagger`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/game/nboptions.h`.
+- **Zgłoszenie (29.11):** wrogowie prawie się nie przewracali; na PC działa ukryty „stagger” (pasek `bShowStaggerVisual=1` w Gothic.ini), którego port nie liczył.
+- **Poprawka:** każdy cios bohatera w walce wręcz nabija wrogowi licznik 0–100%; pełny licznik obala wroga (`T_FALLB_2_FALLENB`, leży ok. 3 s; stwory bez tej animacji potykają się `T_STUMBLE`). Po obaleniu licznik zaczyna od zera, a przez czas leżenia + 1,5 s nic się nie nabija. Na ziemi wróg **nie** dostaje dodatkowych obrażeń. Żadnego paska – tylko mechanika.
+  - **Nabijanie (zmierzone z Twoich nagrań):** ≈ 1,6 × (obrażenia ciosu ÷ maks. życie wroga) – np. Skinner (5146 życia) ok. 7–8% na cios, kukła (50000) ok. 1,8%.
+  - **Spadek:** brak przez ok. 1 s po ciosie, potem ok. 1% paska na sekundę.
+  - **Nie obala:** golemy, trolle, orkowie (także nieumarli), jaszczuroczłeki (Draconian), cieniostwory, smoki, ogniste warany i smocze chwytacze (zieją ogniem); bossowie (`AIVAR[90]`, `RX_IsBoss`), walczący na arenie, maska `CANT_STAGGER_DOWN`, przywołańcy.
+  - **Przełącznik:** „Ogłuszanie przeciwników” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone).
+- **Założenia (nie zmierzone):** czas leżenia 3 s; spadek 1%/s; które stwory to „pochodne smoka zionące ogniem” (wzięte: ognisty waran, smoczy chwytacz). Dawne losowe przewracanie ludzi (wpis 83) zostaje bez zmian.
+- **Do sprawdzenia:** zwykły wróg (np. bandyta, wilk) po kilku mocnych ciosach przewraca się na ok. 3 s; golem/troll/ork/boss nie; przy poziomie logów 2 w logu `stagger: … knocked down by …`.
 - **Test (data):** czeka.
 
 ### 313. Nowe krwawienie od broni bohatera – ✅ (29.11.2026)

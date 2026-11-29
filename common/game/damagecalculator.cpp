@@ -323,6 +323,9 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
     if(!invincible && value>0)
       if(auto* w = nsrc.inventory().activeWeapon())
         script.nbBleedOnHit(nsrc,nother,*w,int(tal));
+    // NB fix 314: the knock down by the blows of the hero
+    if(!invincible && value>0)
+      script.nbStaggerOnHit(nsrc,nother,int(value));
     return Val(value,true,invincible);
     } else {
     bool invincible = true;

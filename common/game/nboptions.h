@@ -197,6 +197,8 @@ inline constexpr Option shown[] = {
   {"GAMEPLAY_HARDBOSSES", "AST", "bToggleHardBosses", 2},
   {"GAMEPLAY_SAVES", "AST", "bCanSaveLeg", 2},
   {"GAMEPLAY_HERO_REACTIONS", "AST", "bToggleHeroVoice", 2},
+  // NB fix 314: the knock down of the enemies by the blows of the hero (game/gamescript.cpp, nbStaggerOnHit)
+  {"OG_STAGGER", "AST", "bGlobalStaggerEnabled", 2, "Og\xB3uszanie przeciwnik\xF3w"},
   {"GAMEPLAY_MUSIC_BOSS", "AST", "bToggleBossMusic", 2},             // NB fix 108: RX_CheckMusicBoss
   {"GAMEPLAY_MUSIC_BOSS_ANIMAL", "AST", "bToggleMusicAnimalBoss", 2},
   {"GAMEPLAY_PARTY_SPRINT", "AST", "bTogglePartySprint", 2},         // NB fix 108: RX_RestoreSprint

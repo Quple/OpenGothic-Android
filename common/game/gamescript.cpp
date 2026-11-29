@@ -167,6 +167,9 @@ int32_t nbOreParse(const Interactive& mob, int32_t kind) {
 
 // the state of NB of one GameScript (kept here, so gamescript.h stays as it is)
 struct NbState {
+  // NB fix 314: the "stagger" of the characters hit by the hero: 0..1 (1 = the character falls)
+  struct Stagger { float value = 0; uint64_t last = 0; uint64_t downUntil = 0; };
+  std::unordered_map<const Npc*,Stagger> stagger;
   std::vector<NbCallback>  callbacks;
   std::unordered_map<std::string,std::pair<int32_t,int32_t>> reinarChoices;   // NB fix 234: the text of a choice -> the item, the money
   zenkit::DaedalusSymbol*  cycle           = nullptr;
@@ -10576,6 +10579,80 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
     fx.flat += extra;
     }
   return fx;
+  }
+
+/// NB fix 314: the knock down ("ogłuszenie") of NB, only the mechanic (no bar: bShowStaggerVisual stays unused). Measured from the
+/// videos of the PC: the bar fills by ~1.6 x (the damage of a blow / the max life of the target); it does not fall for ~1 s after
+/// a blow, then ~1% of the bar per second. A full bar knocks the character down (T_FALLB_2_FALLENB, ~3 s), the bar starts from
+/// zero. Nothing more on the ground (no extra damage). The big kinds (golems, trolls, orcs, lizardmen, shadow beasts, dragons
+/// and the fire breathing dragon kin) are never knocked down; nor the bosses, the arena fighters, CANT_STAGGER_DOWN, the summons
+/// of the hero. The option: [AST] bGlobalStaggerEnabled (the menu "Ogłuszanie przeciwników")
+void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
+  if(!attacker.isPlayer() || target.isPlayer() || damage<=0 || target.isDead() || target.isUnconscious() || !NbItemInfo::isNb(vm))
+    return;
+  if(Gothic::settingsGetI("AST","bGlobalStaggerEnabled")==0)
+    return;
+  auto nb = nbStates.find(this);
+  if(nb==nbStates.end())
+    return;
+  const auto& h = target.handle();
+  if(h.aivar[90]!=0)
+    return;
+  if(target.newBalanceGetNpcVar(263) & 256)                    // AIVRX_BITMASK_COMMON_0, CANT_STAGGER_DOWN
+    return;
+  // the big kinds
+  static const char* big[] = {"GIL_STONEGOLEM","GIL_FIREGOLEM","GIL_ICEGOLEM","GIL_SUMMONED_GOLEM","GIL_SWAMPGOLEM","GIL_TROLL",
+                              "GIL_ORC","GIL_FRIENDLY_ORC","GIL_UNDEADORC","GIL_DRACONIAN","GIL_SHADOWBEAST","GIL_SHADOWBEAST_SKELETON",
+                              "GIL_DRAGON"};
+  const int32_t gil = int32_t(target.guild());
+  for(const char* g:big) {
+    auto* sym = vm.find_symbol_by_name(g);
+    if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT && sym->get_int()==gil)
+      return;
+    }
+  if(auto* sym = vm.find_symbol_by_index(uint32_t(h.symbol_index())); sym!=nullptr) {   // the fire breathers: fire warans, dragon snappers
+    const std::string& n = sym->name();
+    if(n.find("FIREWARAN")!=std::string::npos || n.find("DRAGONSNAPPER")!=std::string::npos || n.find("FIREDRAGON")!=std::string::npos)
+      return;
+    }
+  if(nbIsSummon(target))
+    return;
+  // the arena fighters: RX_GetNpcVar(npc, AIVRX_NPC_ISARENAFIGHTER) of the scripts
+  if(auto* fn = vm.find_symbol_by_name("RX_ISBOSS"); fn!=nullptr && fn->type()==zenkit::DaedalusDataType::FUNCTION) {
+    try { if(vm.call_function<int>(fn,target.handlePtr())!=0) return; }
+    catch(const std::exception&) {}
+    }
+  const int32_t arena = nbIntVar("AIVRX_NPC_ISARENAFIGHTER");
+  if(arena>=0 && target.newBalanceGetNpcVar(arena)!=0)
+    return;
+
+  const int32_t maxHp = target.attribute(ATR_HITPOINTSMAX);
+  if(maxHp<=0)
+    return;
+  const uint64_t now = tickCount();
+  if(nb->second.stagger.size()>400)
+    nb->second.stagger.clear();
+  auto& st = nb->second.stagger[&target];
+  if(now<st.downUntil)
+    return;                                                    // on the ground: nothing fills
+  if(now>st.last+1000)                                         // ~1 s without a decay, then 1% of the bar per second
+    st.value = std::max(0.f, st.value - float(now-st.last-1000)/1000.f*0.01f);
+  st.last   = now;
+  st.value += 1.6f*float(damage)/float(maxHp);
+  if(st.value<1.f)
+    return;
+  st.value     = 0;
+  const char* ani = nullptr;
+  for(const char* a : {"T_FALLB_2_FALLENB","T_STUMBLEB","T_STUMBLE"})
+    if(target.hasAnim(a)) { ani = a; break; }
+  if(ani==nullptr)
+    return;
+  const bool fall = ani[2]=='F';
+  st.downUntil = now + (fall ? 4500 : 1500);                   // the fall (~3 s on the ground) and 1.5 s of the immunity
+  target.aiPush(AiQueue::aiPlayAnim(ani));
+  if(fall)
+    target.aiPush(AiQueue::aiWait(3000));
+  nbCtx("stagger: ",target.displayName()," knocked down by ",damage," of ",maxHp," (",ani,")");
   }
 
 /// NB fix 313: the new bleeding of the weapons of the hero (the sheet "NOWE KRWAWIENIE" of the list of NB). On the PC the Union
