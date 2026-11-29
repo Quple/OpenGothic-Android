@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł: nie wiadomo, czemu niewidoczny) – 🧪
+1. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – 🧪
 2. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
 3. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
 4. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
@@ -289,7 +289,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Plik:** `common/game/gamescript.cpp`.
 - **Zgłoszenie:** po spadku Dakkata poniżej 15% brak komunikatu i efektu skrzydeł (na PC są oba).
 - **Komunikat:** skrypt wypisuje „Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!” tylko przy `RX_EnableHintPhrases`; tę zmienną ustawia dialog początkowy Xardasa (`DIA_XARDAS_FIRSTEXIT_GOTHIC`), a w zapisie użytkownika ma 0. Teraz, gdy po ciosie bohatera prędkość bossa rośnie z 1 w górę, a frazy są wyłączone, port sam wypisuje ten komunikat (czerwony napis, raz).
-- **Efekt skrzydeł (bez zmiany):** `SPELLFX_FEAR_WINGS` startuje (jest w logu, bez błędu „invalid effect”). To emiter cząstek `MFX_FEAR_WINGS` na kości `BIP01` z kształtem z siatki 3DS, plus `FX_Earthquake`. Nie wiadomo jeszcze, czemu nic nie widać – nie sprawdzone.
+- **Efekt skrzydeł – ⏸ odłożone (29.11.2026, na prośbę użytkownika; do naprawy później, jeśli będzie przeszkadzał):** `SPELLFX_FEAR_WINGS` startuje (jest w logu, bez błędu „invalid effect”). To emiter cząstek `MFX_FEAR_WINGS` na kości `BIP01` z kształtem z siatki 3DS, plus `FX_Earthquake`. Nie wiadomo jeszcze, czemu nic nie widać – nie sprawdzone.
 - **Test (data):** czeka – komunikat przy szale bossa.
 
 ### 294. Szał bossa przy 15% życia – diagnostyka – ✅ (29.11.2026)
