@@ -16,10 +16,10 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
-2. **299** – „Błysk”: czerwone okno „stof: no conversion” i crash po skoku – czar nie jest pociskiem, pusty parametr efektu FOV nie rzuca wyjątku – ✅
-3. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – ✅
-4. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
-5. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
+2. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
+3. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+4. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
+5. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
 
 ---
 
@@ -294,15 +294,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** wczytać zapis (też drugi raz w jednej sesji) i od razu bić QUICK-iem – cios startuje od pierwszego dotknięcia. Logger z 293 zostaje.
 - **Test (data):** czeka.
 
-### 299. Błysk: czerwone okno i crash po skoku – ✅ (29.11.2026)
-- **Pliki:** `common/world/objects/npc.cpp` (`commitSpell`), `common/game/globaleffects.cpp` (`addMorphFov`, `addEarthQuake`).
-- **Zgłoszenie (log 28febd93, crash f9d2ff44):** po dwukrotnym dotknięciu skok się odbył (`blink: the hero jumps 1430 cm`), po czym czerwone okno „Exception of the game: stof: no conversion”, a kilka sekund później crash (`SIGSEGV` w `DynamicWorld::tick`).
-- **Przyczyny:** (1) efekt czaru (`SPELLFX_BLINK_CAST` → `SPELLFX_BLINK_SCX` → `SPELLFX_BLINK_FOV`) ma w `morph.fov` czwarty parametr pusty (`USERSTRING[3] = ""`), a `std::stof("")` rzucało wyjątek do pętli gry. (2) Silnik uznaje Błysk za pocisk (`TARGET_COLLECT_FOCUS_FALLBACK_NONE` → `isSpellShoot`), więc `commitSpell` tworzył pocisk bez trajektorii; przerwany wyjątkiem zostawił uszkodzony wpis, który wywalił `DynamicWorld::tick`.
-- **Zmiana:** `addMorphFov` i `addEarthQuake` łapią błędy parametrów (log, bez wyjątku); `commitSpell` dla Błysku bohatera nie tworzy pocisku – tylko efekt rzutu (ekran, FOV), bez alarmowania postaci w ognisku.
-- **Do sprawdzenia:** dwa dotknięcia z runą „Błysk”: skok, krótki błysk ekranu, brak czerwonego okna i crasha; log bez `stof`. Wcześniejsze `invalid particle system: "="` – jeszcze nie badane (sam wpis w logu, jeśli zostanie).
-- **Test (29.11.2026):** potwierdzone przez użytkownika – skok działa. Uwaga: czaru nie da się rzucić w biegu (trzeba stanąć); sprzęt na uciekanie: sprint, potem rzut.
-
-### 298. Runa i zwój „Błysk”: przenosiny po dwukrotnym dotknięciu ekranu – ✅ (29.11.2026)
+### 298–299. Runa i zwój „Błysk”: przenosiny po dwukrotnym dotknięciu ekranu – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroBlinkPlan`, `nbHeroBlinkGo`, `nbBlinkAim`, `invokeMana`), `common/world/objects/npc.cpp` (`commitSpell`), `common/mainwindow.cpp` (`androidControls.worldTap`), `common/ui/mobilecontrolsmodel.cpp/.h` (zdarzenie `WorldTap`), `common/utils/androidinput.cpp/.h`.
 - **Zgłoszenie (log 5877d9b7):** runa „Błysk” (`ITRU_BLINK`, czar 133; zwój `ITSC_BLINK`) z zabójcy Lothara nie działa: w logu `spell refused: Błysk (SPL_SENDSTOP, mana 436)`, bohater robi `T_CASTFAIL`. Propozycja użytkownika: po wyjęciu runy dwa razy dotknąć pustego miejsca na ekranie – tam ma być cel.
 - **Przyczyna:** `Spell_ProcessMana` w skryptach NB w ogóle nie zna `SPL_BLINK` (jest tylko `Spell_Logic_Blink`, nigdzie nie wołane) – ten czar obsługiwał natywny kod pluginu (`UNION_ABI.DLL`, ciągi `ItRu_Blink`, `RX_BlockBlink`), a port zwracał `SPL_SENDSTOP`. Zachowania pluginu (dystans, kierunek) nie odczytałem; opis runy: „Pozwala przemieszczać się na krótki dystans…”, odnowienie 2 s, koszt 60 many (zwój 30).
@@ -310,6 +302,10 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Wybór miejsca:** przy runie/zwoju „Błysk” w ręku dwa szybkie dotknięcia (do 0,45 s, w obrębie ok. 8% wysokości ekranu) pustego miejsca – w lewej części (joystick) lub prawej (kamera) – wyznaczają promień z kamery (`nbBlinkAim`: pierwsze trafienie w teren/obiekt albo punkt 80 m dalej); od razu startuje rzut czaru. Dotknięcia przy innych czarach / w menu / dialogu / na przyciskach nie robią nic.
   - **Plan skoku (`nbHeroBlinkPlan`, przy starcie rzutu):** w stronę wybranego miejsca (w ciągu 5 s od dwukrotnego dotknięcia) albo – bez wyboru (przycisk QUICK, zwykły rzut czaru) – prosto przed siebie; najwyżej 15 m, na ziemi o różnicy wysokości ≤ 3,5 m (albo przy wybranym punkcie na jego wysokości), z miejscem na ciało (jak teleport magów 190) i wolną drogą na wysokości piersi; gdy cel nie pasuje, najbliższe miejsce co 1 m bliżej. Brak miejsca: czerwony komunikat „Nie można się tam przenieść”, rzut odrzucony (mana nie schodzi). Odnowienie: komunikat „Czas odnowienia: N s”.
   - **Skok (`nbHeroBlinkGo`, koniec rzutu w `commitSpell`):** po `Spell_Cast_Blink` (cena many, `RX_RuneRoutine`) bohater trafia na miejsce, efekty `SPELLFX_TELEPORT_RING/CAST` w starym i nowym miejscu, następny skok najwcześniej po 2 s. Zwój schodzi jak przy innych zwojach. W logu `[ctx] blink: the hero jumps N cm`.
+- **Poprawka 299 (po pierwszym teście, log 28febd93, crash f9d2ff44):**
+  - **Zgłoszenie:** po dwukrotnym dotknięciu skok się odbył (`blink: the hero jumps 1430 cm`), po czym czerwone okno „Exception of the game: stof: no conversion”, a kilka sekund później crash (`SIGSEGV` w `DynamicWorld::tick`).
+  - **Przyczyny:** (1) efekt czaru (`SPELLFX_BLINK_CAST` → `SPELLFX_BLINK_SCX` → `SPELLFX_BLINK_FOV`) ma w `morph.fov` czwarty parametr pusty (`USERSTRING[3] = ""`), a `std::stof("")` rzucało wyjątek do pętli gry. (2) Silnik uznaje Błysk za pocisk (`TARGET_COLLECT_FOCUS_FALLBACK_NONE` → `isSpellShoot`), więc `commitSpell` tworzył pocisk bez trajektorii; przerwany wyjątkiem zostawił uszkodzony wpis, który wywalił `DynamicWorld::tick`.
+  - **Zmiana (`common/game/globaleffects.cpp`: `addMorphFov`, `addEarthQuake`; `npc.cpp`: `commitSpell`):** błędy parametrów efektów idą do logu, bez wyjątku; dla Błysku bohatera `commitSpell` nie tworzy pocisku – tylko efekt rzutu (ekran, FOV), bez alarmowania postaci w ognisku. Wcześniejsze `invalid particle system: "="` – nie badane (sam wpis w logu).
 - **Nie wiem / do dostrojenia po teście:** dystans 15 m i dokładny wygląd efektu (na PC robi to natywny kod, którego nie badałem); czy kamera nadąża za skokiem; czy dwukrotne dotknięcie w lewej części ekranu nie koliduje z joystickiem.
 - **Do sprawdzenia:** wyjąć runę „Błysk” (zwój też), dotknąć dwa razy szybko wybrane miejsce w zasięgu 15 m – bohater po animacji rzutu stoi tam; dotknięcie ściany/stromego zbocza – ląduje przed nią; QUICK – skok do przodu; drugi skok przed upływem 2 s – komunikat o odnowieniu; zwykłe czary i bieg bez zmian.
 - **Test (29.11.2026):** potwierdzone przez użytkownika – skok działa. Uwaga: czaru nie da się rzucić w biegu (trzeba stanąć); sprzęt na uciekanie: sprint, potem rzut.
