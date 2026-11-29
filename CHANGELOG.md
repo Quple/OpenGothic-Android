@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **299**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **300**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – 🧪
-2. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
-3. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
-4. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
-5. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
+1. **299** – „Błysk”: czerwone okno „stof: no conversion” i crash po skoku – czar nie jest pociskiem, pusty parametr efektu FOV nie rzuca wyjątku – 🧪
+2. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – 🧪
+3. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+4. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
+5. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 299. Błysk: czerwone okno i crash po skoku – 🧪 (29.11.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`commitSpell`), `common/game/globaleffects.cpp` (`addMorphFov`, `addEarthQuake`).
+- **Zgłoszenie (log 28febd93, crash f9d2ff44):** po dwukrotnym dotknięciu skok się odbył (`blink: the hero jumps 1430 cm`), po czym czerwone okno „Exception of the game: stof: no conversion”, a kilka sekund później crash (`SIGSEGV` w `DynamicWorld::tick`).
+- **Przyczyny:** (1) efekt czaru (`SPELLFX_BLINK_CAST` → `SPELLFX_BLINK_SCX` → `SPELLFX_BLINK_FOV`) ma w `morph.fov` czwarty parametr pusty (`USERSTRING[3] = ""`), a `std::stof("")` rzucało wyjątek do pętli gry. (2) Silnik uznaje Błysk za pocisk (`TARGET_COLLECT_FOCUS_FALLBACK_NONE` → `isSpellShoot`), więc `commitSpell` tworzył pocisk bez trajektorii; przerwany wyjątkiem zostawił uszkodzony wpis, który wywalił `DynamicWorld::tick`.
+- **Zmiana:** `addMorphFov` i `addEarthQuake` łapią błędy parametrów (log, bez wyjątku); `commitSpell` dla Błysku bohatera nie tworzy pocisku – tylko efekt rzutu (ekran, FOV), bez alarmowania postaci w ognisku.
+- **Do sprawdzenia:** dwa dotknięcia z runą „Błysk”: skok, krótki błysk ekranu, brak czerwonego okna i crasha; log bez `stof`. Wcześniejsze `invalid particle system: "="` – jeszcze nie badane (sam wpis w logu, jeśli zostanie).
 - **Test (data):** czeka.
 
 ### 298. Runa i zwój „Błysk”: przenosiny po dwukrotnym dotknięciu ekranu – 🧪 (29.11.2026)

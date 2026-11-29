@@ -278,7 +278,14 @@ GlobalFx GlobalEffects::addScreenBlend(const std::string* argv, size_t argc) {
 GlobalFx GlobalEffects::addMorphFov(const std::string* argv, size_t argc) {
   double val[4] = {0,0,0,0};
   for(size_t i=0; i<argc && i<4; ++i) {
-    val[i] = std::stof(argv[i]);
+    // NB fix 299: an empty or a wrong parameter ("" in SPELLFX_BLINK_FOV) must not throw into the game
+    try {
+      val[i] = std::stof(argv[i]);
+      }
+    catch(...) {
+      if(!argv[i].empty())
+        Log::e("invalid morph.fov parameter [",i,"]: \"", argv[i], "\"");
+      }
     }
   Morph m;
   m.amplitude = float(val[0]);
@@ -296,8 +303,14 @@ GlobalFx GlobalEffects::addEarthQuake(const std::string* argv, size_t argc) {
     return GlobalFx();
 
   Quake q;
-  q.arg0 = std::stof(argv[0]);
-  q.loop = std::stof(argv[1]);
+  try {
+    q.arg0 = std::stof(argv[0]);
+    q.loop = std::stof(argv[1]);
+    }
+  catch(...) {
+    Log::e("invalid earthquake.eqk parameters: \"", argv[0], "\" \"", argv[1], "\"");   // NB fix 299
+    return GlobalFx();
+    }
   q.off  = parseVec3(argv[2]);
 
   q.timeLoop = uint64_t(q.loop * 1000.f);

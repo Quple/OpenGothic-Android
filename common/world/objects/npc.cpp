@@ -4854,10 +4854,13 @@ void Npc::commitSpell() {
     owner.script().invokeSpell(*this,currentTarget,*active);
 
   // NB fix 298: the Blink of the hero - the jump itself (the plugin did it natively)
-  if(isPlayer() && owner.script().nbIsBlinkSpell(splId))
+  // NB fix 299: it is not a projectile (the target collecting of the spell makes it look like one: a bullet with no
+  // trajectory crashed DynamicWorld::tick) - the effect of the cast only, nobody is hit or alarmed
+  const bool nbBlink = isPlayer() && owner.script().nbIsBlinkSpell(splId);
+  if(nbBlink)
     owner.script().nbHeroBlinkGo(*this);
 
-  if(active->isSpellShoot()) {
+  if(active->isSpellShoot() && !nbBlink) {
     const int lvl = (castLevel-CS_Emit_0)+1;
     DamageCalculator::Damage dmg={};
     for(size_t i=0; i<zenkit::DamageType::NUM; ++i)
@@ -4887,7 +4890,7 @@ void Npc::commitSpell() {
       visual.startEffect(owner,std::move(e),0,true);
       }
     visual.setMagicWeaponKey(owner,SpellFxKey::Init);
-    if(currentTarget!=nullptr) {
+    if(currentTarget!=nullptr && !nbBlink) {
       currentTarget->lastHitSpell = splId;
       currentTarget->perceptionProcess(*this,nullptr,0,PERC_ASSESSMAGIC);
       }
