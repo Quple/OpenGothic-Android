@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **295**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **296**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **294** – szał bossa przy 15% życia (Lord Dakkat nie przyspieszył): log tego, co widzi skrypt – 🧪
-2. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
-3. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
-4. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – ✅
-5. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
+1. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł: nie wiadomo, czemu niewidoczny) – 🧪
+2. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
+3. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
+4. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
+5. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – ✅
 
 ---
 
@@ -285,13 +285,20 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 294. Szał bossa przy 15% życia – diagnostyka – 🧪 (29.11.2026)
+### 295. Szał bossa: komunikat bez fraz podpowiedzi – 🧪 (29.11.2026)
+- **Plik:** `common/game/gamescript.cpp`.
+- **Zgłoszenie:** po spadku Dakkata poniżej 15% brak komunikatu i efektu skrzydeł (na PC są oba).
+- **Komunikat:** skrypt wypisuje „Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!” tylko przy `RX_EnableHintPhrases`; tę zmienną ustawia dialog początkowy Xardasa (`DIA_XARDAS_FIRSTEXIT_GOTHIC`), a w zapisie użytkownika ma 0. Teraz, gdy po ciosie bohatera prędkość bossa rośnie z 1 w górę, a frazy są wyłączone, port sam wypisuje ten komunikat (czerwony napis, raz).
+- **Efekt skrzydeł (bez zmiany):** `SPELLFX_FEAR_WINGS` startuje (jest w logu, bez błędu „invalid effect”). To emiter cząstek `MFX_FEAR_WINGS` na kości `BIP01` z kształtem z siatki 3DS, plus `FX_Earthquake`. Nie wiadomo jeszcze, czemu nic nie widać – nie sprawdzone.
+- **Test (data):** czeka – komunikat przy szale bossa.
+
+### 294. Szał bossa przy 15% życia – diagnostyka – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
 - **Zgłoszenie:** na PC niektóre bossy po spadku życia do ok. 5k (2k) biją szybciej i jest komunikat „Przeciwnik oszalał…”; Lord Dakkat (39000 HP, w grze 1366/39000) nie przyspieszył i nie było komunikatu.
 - **Co robi skrypt (`RX_OnDamageBossTactics`, wołany przy każdym ciosie bohatera w bossa – port wołał go od 242):** dla `ID_SKELETON_LORD` i bossa (`AIVAR[90]`), gdy życie ≤ 15% maksimum (u Dakkata ok. 5850): ustawia `BIT_BOSS_SKILL1` (raz), pisze „Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!” (tylko gdy `RX_ENABLEHINTPHRASES`), efekt `SPELLFX_FEAR_WINGS` i `UpdateSpeed(×1,25)`. Warunki wstępne: `RX_BOSSPOWERTOGGLE` (opcja „trudne bossy” `AST/bToggleHardBosses`, domyślnie 1; na Koszmarze wymuszona) i obie strony z poprawnym id.
 - **Co zostaje niewiadome:** czy `RX_BOSSPOWERTOGGLE` i `RX_ENABLEHINTPHRASES` (ustawiane dialogiem z Xardasem na początku gry, zapisywane w save’ie) miały u użytkownika wartość 1, i czy `BIT_BOSS_SKILL1` nie był już ustawiony.
 - **Zmiana (tylko diagnostyka):** przy ciosie bohatera w bossa z życiem ≤ 30% (najwyżej co 2 s) w logu `[ctx] boss tactics: <imię> life a/b (p%) hard bosses X hints Y speed A -> B`.
-- **Test (data):** czeka – log z walki z bossem schodzącym poniżej 15% życia.
+- **Test (29.11.2026):** ✅ log 468a77b9: `[ctx] boss tactics: Lord Dakkat life 4362/38250 (11%) hard bosses 1 hints 0 speed 1.0 -> 1.25` i `[ctx] effect: SPELLFX_FEAR_WINGS on Lord Dakkat`. Skrypt działa (szał ×1,25 przy 15%). Brakowało komunikatu (`hints 0` – ten zapis nie przeszedł przez początkowy dialog Xardasa, który ustawia `RX_EnableHintPhrases`) i widocznego efektu skrzydeł.
 
 ### 293. QUICK przestaje działać do restartu gry – diagnostyka – 🧪 (29.11.2026)
 - **Pliki:** `common/game/playercontrol.cpp`, `common/mainwindow.cpp`.

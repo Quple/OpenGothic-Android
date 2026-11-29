@@ -11737,6 +11737,10 @@ void GameScript::nbOnDamage(Npc& target, Npc& attacker) {
         static std::unordered_map<const Npc*,uint64_t> last;
         auto& at = last[&target];
         const auto now = gs.world().tickCount();
+        // NB fix 295: the warning of the rage - the script prints it only with the hint phrases (RX_EnableHintPhrases, set by
+        // the start dialog of Xardas; a save from another start has 0), the PC shows it: here once when the speed rises
+        if(target.nbSpeed>before && before<=1.f && gs.nbIntVar("RX_ENABLEHINTPHRASES")==0)
+          Gothic::inst().onPrint("Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!");
         if(hp*100<=mx*30 && (now>=at || target.nbSpeed!=before)) {
           at = now+2000;
           nbCtx("boss tactics: ",target.displayName()," life ",hp,"/",mx," (",mx>0 ? hp*100/mx : 0,"%) hard bosses ",
