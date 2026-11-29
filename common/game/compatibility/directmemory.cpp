@@ -246,6 +246,13 @@ void DirectMemory::tick(uint64_t dt) {
     auto* mob = pl->interactive();
     pl->handle().compat_interact_mob = mob==nullptr ? 0 : int32_t(mobPointer(*mob));
     }
+  // a frame starts outside of every script: what is on the call stack of the VM is left by a call that did not end
+  if(!vm.call_stack().empty() && logBudget("dma-call-stack-left")) {
+    std::string names;
+    for(auto& f:vm.call_stack())
+      names += (names.empty() ? "" : " < ") + (f.function!=nullptr ? f.function->name() : std::string("?"));
+    Log::e("DMA: ",vm.call_stack().size()," frames of the scripts are left on the call stack of the VM: ",names);
+    }
   //TODO: propper hook-engine
   if(auto* sym = vm.find_symbol_by_name("_FF_Hook")) {
     vm.call_function(sym);

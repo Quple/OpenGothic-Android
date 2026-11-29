@@ -309,6 +309,23 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
   funkcjach inicjalizacji świata (`RESTORENPCNAMES`, `BAR_SETVALUE`), które dotykają postaci innych światów: oryginał daje
   tam 0 i wpis w zSpy.
 
+### Dalej 29.11: mapa, stos VM, znane przypadki
+
+- **Mapa Kronik** (`SpriteMap_Loop`): czyta `zCVob.trafoObjToWorld` bohatera na instancji z `Hlp_GetNpc`. `INpc` ma
+  `compat_trafo` (int[16], bity floatów jak w Ikarusie), wypełniane przy zmianie położenia postaci (commit `17adad11`).
+- **ZenKit: ramka funkcji silnika po wyjątku.** `BE` wstawia ramkę wywołania; gdy funkcja silnika rzuciła wyjątek, a
+  łagodna obsługa kazała iść dalej, ramka zostawała. `RSR` skryptu zdejmował wtedy nie swoją ramkę i wracał do `BE`, a na
+  stosie wywołań zostawała ramka (`DIA_OTIS_AFTERTOURNAMENTFIGHT_INFO`, pod wszystkimi dalszymi wywołaniami: stąd
+  `FOREACHHNDL < _FF_HOOK` w stosach luk). Teraz ramka i nie zdjęte argumenty znikają razem z wyjątkiem, a `unsafe_call`
+  przy wyjątku zdejmuje swoje ramki. `DirectMemory::tick` loguje ramki, które zostały na stosie na początku klatki
+  („frames of the scripts are left on the call stack”); w pełnym przebiegu: 0.
+- **Znane przypadki** (`tools/ikarus/known-gaps.json`): sprawdzone ręcznie rekordy, które nie są lukami warstwy (mod robi to
+  samo w oryginale albo robi je narzędzie), z uzasadnieniem. `worklist.py` stawia takie zadania na końcu, ze statusem
+  `known-mod`/`known-tool` i powodem w karcie. Na razie: beczki QA305 z dwóch światów, pusta głowa listy plansz końcowych
+  (plansze działają: `comcheck dlg scene FINALBOARDS`, 10 plansz z kwestiami Marvina), Otis areny i pasek bossa w innym
+  świecie przebiegu, `RestoreNpcNames` przy wczytaniu świata.
+- `comcheck test ikarus`: 5 PASS, `comcheck fix all`: 7 PASS. `dlgall`: ok 5876, issues 92, cond-unsolved 25.
+
 ## Stosowanie patcha na czystym repozytorium
 
 ```powershell

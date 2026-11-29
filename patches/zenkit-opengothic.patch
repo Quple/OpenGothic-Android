@@ -283,10 +283,37 @@ index f40ae33..e200d92 100644
  		return DaedalusInstruction::decode(_m_text.get());
  	}
 diff --git a/src/DaedalusVm.cc b/src/DaedalusVm.cc
-index 0b4420e..1325c08 100644
+index 0b4420e..55902d7 100644
 --- a/src/DaedalusVm.cc
 +++ b/src/DaedalusVm.cc
-@@ -118,6 +118,46 @@ namespace zenkit {
+@@ -105,11 +105,21 @@ namespace zenkit {
+ 
+ 	void DaedalusVm::unsafe_call(DaedalusSymbol const* sym) {
+ 		push_call(sym);
+-		jump(sym->address());
+-
+-		// execute until an op_return is reached
+-		while (exec())
+-			;
++		auto const depth = _m_call_stack.size();
++		try {
++			jump(sym->address());
++
++			// execute until an op_return is reached
++			while (exec())
++				;
++		} catch (...) {
++			// OpenGothic: an exception leaves the frames of this call and of the functions that it called (BL) on the call
++			// stack; they would stay under every later call (a frame function of LeGo that failed once: FOREACHHNDL <
++			// _FF_HOOK under all the dialogs) and the stack would grow
++			while (_m_call_stack.size() >= depth)
++				pop_call();
++			throw;
++		}
+ 
+ 		pop_call();
+ 	}
+@@ -118,6 +128,46 @@ namespace zenkit {
  		this->jump(address);
  	}
  
@@ -333,7 +360,7 @@ index 0b4420e..1325c08 100644
  	std::shared_ptr<DaedalusInstance> DaedalusVm::unsafe_get_gi() {
  		return _m_instance;
  	}
-@@ -232,12 +272,33 @@ namespace zenkit {
+@@ -232,12 +282,33 @@ namespace zenkit {
  				return false;
  			case DaedalusOpcode::BL: {
  				// Check if the function is overridden and if it is, call the resulting external.
@@ -370,7 +397,29 @@ index 0b4420e..1325c08 100644
  					// The stack is left intact.
  					guard.inhibit();
  				} else {
-@@ -330,7 +391,7 @@ namespace zenkit {
+@@ -271,7 +342,20 @@ namespace zenkit {
+ 				}
+ 
+ 				push_call(sym);
+-				cb->second(*this);
++				try {
++					cb->second(*this);
++				} catch (...) {
++					// OpenGothic: the frame of the external goes away with its exception. Left there, the RSR of the
++					// script that called it would pop it instead of its own frame and return to the BE again, and a
++					// frame would stay on the call stack (Hlp_IsValidNpc of a wrong instance in ClearSlowdownSpell).
++					// The arguments that the external has not popped go too, the guard pushes the return value.
++					auto const call = _m_call_stack.back();
++					_m_call_stack.pop_back();
++					if (_m_stack_ptr > call.stack_ptr) _m_stack_ptr = call.stack_ptr;
++					_m_pc = call.program_counter;
++					_m_instance = call.context;
++					throw;
++				}
+ 				pop_call();
+ 
+ 				// The stack is left intact.
+@@ -330,7 +414,7 @@ namespace zenkit {
  					auto result = ref->get_int(idx, context.get()) + value;
  					ref->set_int(result, idx, context.get());
  				} else if (ref->is_member()) {
@@ -379,7 +428,7 @@ index 0b4420e..1325c08 100644
  				}
  
  				break;
-@@ -348,7 +409,7 @@ namespace zenkit {
+@@ -348,7 +432,7 @@ namespace zenkit {
  					auto result = ref->get_int(idx, context.get()) - value;
  					ref->set_int(result, idx, context.get());
  				} else if (ref->is_member()) {
@@ -388,7 +437,7 @@ index 0b4420e..1325c08 100644
  				}
  				break;
  			}
-@@ -365,7 +426,7 @@ namespace zenkit {
+@@ -365,7 +449,7 @@ namespace zenkit {
  					auto result = ref->get_int(idx, context.get()) * value;
  					ref->set_int(result, idx, context.get());
  				} else if (ref->is_member()) {
@@ -397,7 +446,7 @@ index 0b4420e..1325c08 100644
  				}
  
  				break;
-@@ -387,7 +448,7 @@ namespace zenkit {
+@@ -387,7 +471,7 @@ namespace zenkit {
  					auto result = ref->get_int(idx, context.get()) / value;
  					ref->set_int(result, idx, context.get());
  				} else if (ref->is_member()) {
@@ -406,7 +455,7 @@ index 0b4420e..1325c08 100644
  				}
  
  				break;
-@@ -548,8 +609,9 @@ namespace zenkit {
+@@ -548,8 +632,9 @@ namespace zenkit {
  		// Move function arguments further back, since we're currently at the call instruction and the
  		// arguments for the next call have already been pushed.
  		_m_stack_ptr -= params.size();
@@ -418,7 +467,7 @@ index 0b4420e..1325c08 100644
  		}
  
  		for (auto& l : locals) {
-@@ -656,7 +718,13 @@ namespace zenkit {
+@@ -656,7 +741,13 @@ namespace zenkit {
  			throw DaedalusVmException {"stack overflow"};
  		}
  
@@ -433,7 +482,7 @@ index 0b4420e..1325c08 100644
  	}
  
  	void DaedalusVm::push_string(std::string_view value) {
-@@ -699,6 +767,13 @@ namespace zenkit {
+@@ -699,6 +790,13 @@ namespace zenkit {
  			return std::get<int32_t>(v.value);
  		}
  
@@ -447,7 +496,7 @@ index 0b4420e..1325c08 100644
  		throw DaedalusVmException {"tried to pop_int but frame does not contain a int."};
  	}
  
-@@ -787,7 +862,7 @@ namespace zenkit {
+@@ -787,7 +885,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {s};
  			}
  
@@ -456,7 +505,7 @@ index 0b4420e..1325c08 100644
  			return empty;
  		}
  
-@@ -1070,7 +1145,7 @@ namespace zenkit {
+@@ -1070,7 +1168,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {sym};
  			}
  
@@ -465,7 +514,7 @@ index 0b4420e..1325c08 100644
  			return 0;
  		}
  
-@@ -1090,7 +1165,7 @@ namespace zenkit {
+@@ -1090,7 +1188,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {sym};
  			}
  
@@ -474,7 +523,7 @@ index 0b4420e..1325c08 100644
  			return 0;
  		}
  
-@@ -1109,7 +1184,7 @@ namespace zenkit {
+@@ -1109,7 +1207,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_int(value, index, context.get());
  		} else if (ref->is_member()) {
@@ -483,7 +532,7 @@ index 0b4420e..1325c08 100644
  		}
  	}
  
-@@ -1125,7 +1200,7 @@ namespace zenkit {
+@@ -1125,7 +1223,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_float(value, index, context.get());
  		} else if (ref->is_member()) {
@@ -492,7 +541,7 @@ index 0b4420e..1325c08 100644
  		}
  	}
  
-@@ -1141,7 +1216,7 @@ namespace zenkit {
+@@ -1141,7 +1239,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_string(value, index, context.get());
  		} else if (ref->is_member()) {

@@ -62,6 +62,34 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
+KNOWN_FILE = HERE / 'known-gaps.json'
+
+
+def read_known(path=KNOWN_FILE):
+    """The records that were checked and are not gaps of the layer (known-gaps.json): the mod or the tool"""
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding='utf-8')).get('known', [])
+
+
+def known_reason(g, known):
+    """The entry of known-gaps.json that explains a record of the game, or None"""
+    stack = g.get('stack') or []
+    for k in known:
+        if k.get('kind') != g.get('kind'):
+            continue
+        if 'address' in k and parse_int(k['address']) != parse_int(g.get('address')):
+            continue
+        if 'name' in k and k['name'] not in (g.get('name') or ''):
+            continue
+        if 'top' in k and (not stack or stack[0] != k['top']):
+            continue
+        if 'stack' in k and k['stack'] not in stack:
+            continue
+        return k
+    return None
+
+
 def read_gaps(paths):
     """The records of the game: ikarus-gaps.json (with counts) or the IKGAP lines of log.txt (the first time of each)"""
     out = {}
@@ -207,6 +235,7 @@ def main():
     functions = {r['function']: r for r in read_csv(args.audit / 'functions.csv')}
     missing = read_csv(args.audit / 'missing-functions.csv')
     gaps = read_gaps(args.gaps)
+    known = read_known()
 
     # the classes that already have handlers, and where: an example for a new one
     handled_by_class = collections.defaultdict(set)
@@ -274,7 +303,13 @@ def main():
         # every hit came while the tool of the dialogs ran a choice that the dialog no longer offered (GapLog context):
         # not a gap of the game, at the end of the list
         t['tool'] = bool(t['runtime']) and all(g.get('contextCount', 0) >= g.get('count', 1) for g in t['runtime'])
-        t['priority'] = (-1 if t['tool'] else 3 if t['kind'] == 'crash' else 2 if t['kind'] == 'check' else 1 if hits else 0, hits,
+        # checked by hand: the mod does the same in the original, or the tool makes it (known-gaps.json); a task that also
+        # has records of another kind stays where it is
+        reasons = [known_reason(g, known) for g in t['runtime']]
+        t['known'] = reasons[0] if reasons and all(reasons) and not t['callers'] and not t['sites'] else None
+        if t['known']:
+            t['statuses'].add('known-' + t['known'].get('why', 'mod'))
+        t['priority'] = (-2 if t['known'] else -1 if t['tool'] else 3 if t['kind'] == 'crash' else 2 if t['kind'] == 'check' else 1 if hits else 0, hits,
                          len(t['story']) > 0, t['reach'], t['static_call_sites'])
 
     ordered = sorted(tasks.values(), key=lambda t: t['priority'], reverse=True)
@@ -330,6 +365,9 @@ def render(t, db, dat, args, handled_by_class, functions):
                  f"reach it {t['reach']}, records of the game {t['hits']}.")
     if t.get('handler'):
         lines.append(f"Current handler: `{t['handler']}`.")
+    if t.get('known'):
+        lines += ['', f"**Checked, not a gap of the layer ({t['known'].get('why', 'mod')}):** {t['known']['reason']} "
+                  '(tools/ikarus/known-gaps.json)']
     if t.get('tool'):
         ctx = next((g.get('context') for g in t['runtime'] if g.get('context')), '')
         lines += ['', f"**Probably not a gap of the game:** every record came while {ctx or 'the tool of the dialogs ran a choice that the dialog no longer offered'}. "
