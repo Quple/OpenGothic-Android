@@ -401,6 +401,20 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
   return QuickSpeed;
   }
 
+/// NB fix 300: the times of the quick attack are the ticks of the world; a loaded save (or another world) starts the count of the
+/// ticks again, and a time kept from before it was far ahead - QUICK did nothing for as long (the log 32af2d7d: "swing at 17188").
+/// None of them can lie far in the future, so a time that does is dropped
+void PlayerControl::nbQuickTimesSane(uint64_t now) {
+  if(quickSwingAt>now+1000)
+    quickSwingAt = 0;
+  if(pendingReset>now+5000)
+    pendingReset = 0;
+  if(quickUntil>now+2*QuickTime+1000) {
+    quickUntil = 0;
+    Npc::nbQuickSpeed = 1.f;
+    }
+  }
+
 void PlayerControl::quickAttack() {
   // NB fix 96, 98: QUICK of the touch screen - the forward blows of the sword button, faster and reset after each hit
   auto w  = Gothic::inst().world();
@@ -408,6 +422,7 @@ void PlayerControl::quickAttack() {
   if(pl==nullptr)
     return;
   const auto ws = pl->weaponState();
+  nbQuickTimesSane(w->tickCount());   // NB fix 300
   // NB fix 293 (diagnostics): what the tap finds - the quick attack of the sword stopped working until the next start
   Tempest::Log::i("[ctx] quick attack: tap, weapon state ",int(ws)," pending ",int(quickPending)," active ",int(quickActive),
                   " until ",int(quickUntil!=0)," attack anim ",int(pl->isAttackAnim())," prehit ",int(pl->isPrehit()),
@@ -777,6 +792,7 @@ bool PlayerControl::tickMove(uint64_t dt) {
 void PlayerControl::implMove(uint64_t dt) {
   auto  w         = Gothic::inst().world();
   Npc&  pl        = *w->player();
+  nbQuickTimesSane(w->tickCount());
   float rot       = pl.rotation();
   float rotY      = pl.rotationY();
   // 100 / 200 according to some sources, yet my mesures are 90/180

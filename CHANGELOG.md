@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **300**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **301**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **299** – „Błysk”: czerwone okno „stof: no conversion” i crash po skoku – czar nie jest pociskiem, pusty parametr efektu FOV nie rzuca wyjątku – ✅
-2. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – ✅
-3. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
-4. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
-5. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
+1. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+2. **299** – „Błysk”: czerwone okno „stof: no conversion” i crash po skoku – czar nie jest pociskiem, pusty parametr efektu FOV nie rzuca wyjątku – ✅
+3. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – ✅
+4. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+5. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 300. QUICK przestaje działać po wczytaniu zapisu – 🧪 (29.11.2026)
+- **Pliki:** `common/game/playercontrol.cpp/.h` (`nbQuickTimesSane`).
+- **Zgłoszenie (log 32af2d7d):** znów zacina się przycisk szybkiego ataku (do 293 – diagnostyka).
+- **Z logu (293 się przydał):** po drugim wczytaniu zapisu w tej samej sesji (linia „Loading the save-game”) każde dotknięcie QUICK pokazuje `pending 1 active 0 … swing at 17188`, `17033`, `16880`… – czyli `quickSwingAt` leży 17 s w przyszłości i maleje razem z czasem; cios nie startuje, dopóki ten czas nie minie. Przed wczytaniem tam stało normalnie (`swing at -43 … 200`).
+- **Przyczyna:** czasy szybkiego ataku (`quickSwingAt`, `pendingReset`, `quickUntil`) to tiki świata; wczytany zapis zaczyna liczenie tików od nowa (mniejszą wartością), a `PlayerControl` żyje dalej ze starymi, dużymi czasami z poprzedniej gry. Po restarcie aplikacji wszystko wraca do 0 – stąd „po wyjściu z gry działa”.
+- **Zmiana:** `nbQuickTimesSane` przy każdym ticku ruchu i dotknięciu QUICK zeruje czas, który leży dalej w przyszłości, niż może (`quickSwingAt` > 1 s, `pendingReset` > 5 s, `quickUntil` > 5 s); przy `quickUntil` także prędkość wraca na ×1.
+- **Do sprawdzenia:** wczytać zapis (też drugi raz w jednej sesji) i od razu bić QUICK-iem – cios startuje od pierwszego dotknięcia. Logger z 293 zostaje.
 - **Test (data):** czeka.
 
 ### 299. Błysk: czerwone okno i crash po skoku – ✅ (29.11.2026)

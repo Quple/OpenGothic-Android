@@ -28,6 +28,7 @@ class PlayerControl final {
     static inline std::atomic<bool> quickCombo{false};
     static inline std::atomic<bool> partialFocus{false};   // NB fix 194: the setting "Partial focus"
     void  quickAttack();   // NB fix 96: QUICK of the touch screen
+    void  nbQuickTimesSane(uint64_t now);   // NB fix 300
     bool  nbReleaseStuckMove(bool forward, bool back);   // NB fix 133
     std::string nbInputDebug() const;                     // NB fix 134
     uint64_t       pendingReset = 0;   // NB fix 95: W of the quick attack - the reset of the position after the blow
