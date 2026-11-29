@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – 🧪
+1. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
 2. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
 3. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
 4. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 313. Nowe krwawienie od broni bohatera – 🧪 (29.11.2026)
+### 313. Nowe krwawienie od broni bohatera – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbBleedOnHit`, `NbState::Dot::bleed`, `nbDotTick`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/ui/dialogmenu.cpp` (`printScreen`: linia wyśrodkowana w poziomie jest podmieniana, nie dodawana co klatkę)
 - **Zgłoszenie (29.11):** krwawienie od broni nie działało (liczy je plugin); arkusz „NOWE KRWAWIENIE” z zasadami od użytkownika.
 - **Poprawka:** po trafieniu bohatera bronią białą losuje się krwawienie jako obrażenia w czasie (typ 4, napis „-N” na środku ekranu po lewej).
@@ -297,7 +297,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Rany sumują się** (potwierdzone z PC): każda wylosowana rana tyka osobno od razu i każdy tick pokazuje się na środku ekranu; nowa nie zastępuje poprzedniej (limit 40 ran na jednym wrogu). Pierwsza wersja zastępowała ranę nową.
 - **Założenia (arkusz nie precyzuje):** „prędkość tick” skraca odstęp 1 s o tyle procent; druga rana to wzmocniona wersja pierwszej (też wchodzi na sumę); rodzaj broni po nazwie instancji i fladze (włócznia/halabarda) oraz wymaganiach (duale, szpady).
 - **Do sprawdzenia:** na kukle po kilku ciosach przy poziomie logów 2 widać `bleeding: wound … ticks … damage …` i ubywanie życia po lewej „Krwawienie”; tarcza zmniejsza szansę.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** potwierdzone przez użytkownika: krwawienie działa, wartości zgadzają się ze wzorem (Krwiożerca na kukle: 6 ticków po 107, druga rana 5 po 139; Cord −20% przez obronę), rany sumują się, ticki na środku ekranu. Duża siła krwawienia wynika ze statystyk bohatera (szansa 65%).
 
 ### 310–312. Skalowanie i premie broni bohatera (rapier, szabla i reszta) – 🧪 (29.11.2026)
 - **Pliki:** `common/game/damagecalculator.cpp` (`swordDamage`), `common/game/gamescript.cpp/.h` (`nbWeaponFx`, `nbWieldBonusTick`, `NbMoveset::wieldBonusOf`), `common/game/nbiteminfo.h` (`bonusTexts`).
