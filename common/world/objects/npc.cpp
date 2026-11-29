@@ -4064,6 +4064,12 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
     case AI_Teleport: {
       setPosition (act.point->position() );
       setDirection(act.point->direction());
+      // NB fix 284: the free point of the old place is let go: Wld_IsFPAvailable found it again (the current point of the
+      // character) and the character walked back to it from the new place (Hoshkar after the teleport: towards the cliff)
+      if(currentFp!=nullptr && currentFp!=act.point && qDistTo(currentFp)>300.f*300.f) {
+        currentFp     = nullptr;
+        currentFpLock = FpLock();
+        }
       if(isPlayer()) {
         updateTransform();
         Gothic::inst().camera()->reset(this);

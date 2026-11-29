@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **284**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **285**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się, a on odchodził – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – 🧪
-2. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
-3. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
-4. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
-5. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+1. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
+2. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
+3. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
+4. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
+5. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
 
 ---
 
@@ -285,7 +285,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 283. Hoshkar: druga rozmowa po teleporcie – 🧪 (29.11.2026)
+### 284. Hoshkar po teleporcie: nie idzie w stronę urwiska – 🧪 (29.11.2026)
+- **Pliki:** `common/world/objects/npc.cpp`.
+- **Zgłoszenie (po 283):** rozmowa działa; po teleporcie Hoshkar idzie w stronę urwiska, a po zagadaniu wraca na właściwe miejsce.
+- **Z logu:** po `AI_Teleport` jego stan `ZS_STAND_DEMENTOR` (`Wld_IsFPAvailable(self, "STAND")` → `AI_GotoFP`) idzie do `FP_STAND_KALOM_01`; log „STUCK 5 s” i „blocked … from FP_STAND_KALOM_01”. Po rozmowie stan startuje od nowa i `AI_GotoWP` prowadzi go do `WP_TLP_HOSHKAR`.
+- **Przyczyna:** `World::findFreePoint(npc, …)` najpierw sprawdza bieżący punkt postaci (`currentFp`). Teleport zmieniał tylko pozycję, więc Hoshkar nadal „stał” na punkcie swobodnym ze starego miejsca (`STAND`) i szedł do niego z nowego, kilkanaście metrów dalej.
+- **Zmiana:** `AI_Teleport` zwalnia bieżący punkt swobodny, jeśli jest dalej niż 3 m od miejsca, w które postać trafiła.
+- **Do sprawdzenia:** po pierwszej rozmowie i teleporcie Hoshkar stoi na swoim miejscu, nie idzie nigdzie; druga rozmowa działa jak w 283. Zmiana dotyczy każdej postaci po `AI_Teleport` (też towarzyszy i bossów).
+- **Test (data):** czeka.
+
+### 283. Hoshkar: druga rozmowa po teleporcie – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
 - **Zgłoszenie:** po rozmowie z Hoshkarem (Świątynia Śniącego, po zabiciu Gor Boby) urywa się fokus i Hoshkar gdzieś idzie, zamiast stać i czekać na dialog.
 - **Z logu:** pierwsza rozmowa (`PC_PsionicQuest_TemplateDialog_203`) działa; skrypt teleportuje Hoshkara do `WP_TLP_HOSHKAR` i bohatera do `WP_TPL_PCHERO` (`RX_HoshkarTeleportedDone` = 1). Druga, ważna rozmowa „Gdzie my jesteśmy?” (`_204`) ma warunek `RX_HoshkarTeleportedDone` i `Npc_GetDistToWP(hero, "WP_TLP_HOSHKAR") <= 800`. U nas każda próba rozmowy dawała „choices 0, important 0”, dialog zamykał się od razu, Hoshkar wracał do `ZS_STAND_DEMENTOR` (StandUp, GoToWP/FP) i szedł – stąd urwany fokus.
