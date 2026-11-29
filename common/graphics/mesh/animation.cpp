@@ -229,10 +229,10 @@ Animation::Sequence::Sequence(const zenkit::MdsAnimation& hdr, std::string_view 
   layer = p.layer;
 
   data->fpsRate   = p.fps;
-  // NB fix 308: the rolls of the acrobatics (HUMANS_ACROBATIC: T_*RUNSTRAFEL/R) travel 394 cm here, twice as far as on the PC -
-  // the root movement is scaled by NB_ROLL_DIST (197 cm), the speed of the animation is unchanged
+  // NB fix 308: the rolls of the acrobatics (HUMANS_ACROBATIC: T_*RUNSTRAFEL/R) travel 394 cm here, too far for the PC -
+  // the root movement is scaled by NB_ROLL_DIST (275 cm), the speed of the animation is unchanged
   {
-    static constexpr float NB_ROLL_DIST = 0.5f;
+    static constexpr float NB_ROLL_DIST = 275.f/394.f;
     std::string up(fname);
     for(auto& c:up)
       c = char(std::toupper(static_cast<unsigned char>(c)));
