@@ -44,6 +44,8 @@ class DialogMenu : public Tempest::Widget {
 #endif
 
     void print      (std::string_view msg);
+    void printRed   (std::string_view msg);   // NB fix 296
+    void implPrint  (std::string_view msg, bool red);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
     void drawMsg    (Tempest::Painter& p, int offsetY);
 
@@ -108,7 +110,7 @@ class DialogMenu : public Tempest::Widget {
       };
 
     enum {
-      MAX_PRINT = 3,
+      MAX_PRINT = 4,
       ANIM_TIME = 200,
       QUEUE_WAIT_MAX = 10000,
       };

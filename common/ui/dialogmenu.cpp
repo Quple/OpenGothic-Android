@@ -367,7 +367,11 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   update();
   }
 
-void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
+void DialogMenu::drawMsg(Tempest::Painter& p, int /*offsetY*/) {
+  // NB fix 296: the messages of the game and of New Balance as the entries of the journal of the plugin: on the left, under
+  // them (27-31% of the height), yellow, the red ones (AI_PrintRed) in red; the oldest on top
+  const int x = int(float(w())*0.02f);
+  int       y = int(float(h())*0.36f);
   for(size_t i=0;i<MAX_PRINT;++i){
     auto& sc  = printMsg[i];
     if(sc.font==nullptr)
@@ -375,12 +379,20 @@ void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
 
     auto& fnt = *sc.font;
     auto  sz  = fnt.textSize(sc.txt);
-    int   x   = (w()-sz.w)/2;
-    fnt.drawText(p, x, offsetY + int(i*2+1)*sz.h, sc.txt);
+    fnt.drawText(p, x, y, sc.txt);
+    y += sz.h + sz.h/4;
     }
   }
 
 void DialogMenu::print(std::string_view msg) {
+  implPrint(msg,false);
+  }
+
+void DialogMenu::printRed(std::string_view msg) {
+  implPrint(msg,true);
+  }
+
+void DialogMenu::implPrint(std::string_view msg, bool red) {
   if(msg.empty())
     return;
 
@@ -391,7 +403,7 @@ void DialogMenu::print(std::string_view msg) {
   remPrint=1500;
   PScreen& e=printMsg[MAX_PRINT-1];
   e.txt  = msg;
-  e.font = &Resources::font(scale);
+  e.font = &Resources::font("FONT_OLD_20_WHITE.TGA", red ? Resources::FontType::Red : Resources::FontType::Yellow, scale);   // NB fix 296
   e.time = remPrint;
   e.x    = -1;
   e.y    = -1;

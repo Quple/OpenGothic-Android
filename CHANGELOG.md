@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **296**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **297**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – 🧪
-2. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
-3. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
-4. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
-5. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – ✅
+1. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – 🧪
+2. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – 🧪
+3. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
+4. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
+5. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 296. Komunikaty po lewej, żółte (czerwone dla ostrzeżeń) – 🧪 (29.11.2026)
+- **Pliki:** `common/ui/dialogmenu.cpp/.h` (`implPrint`, `printRed`, `drawMsg`), `common/gothic.h` (sygnał `onPrintRed`), `common/mainwindow.cpp`, `common/game/gamescript.cpp`.
+- **Zgłoszenie:** komunikat szału bossa (295) wyświetlał się na środku u góry z krzaczkami („wpadÅ, w szaÅ…”); wszystkie komunikaty mają wyglądać jak wpisy o zadaniach (poprawki 9, 19, 45): po lewej, żółte, czerwone dla ostrzeżeń.
+- **Zmiana:** wszystkie komunikaty idące przez `onPrint` (`AI_Print*`, `PrintScreen` skryptów, komunikaty silnika) rysowane są po lewej (2% szerokości, od 36% wysokości, pod wpisami o zadaniach), żółtą czcionką, jedna pod drugą (do 4 naraz, każda ok. 1,5 s, najstarsza u góry). `AI_PrintRed`, `AI_PrintBottomRed` i komunikat szału bossa – czerwone (`onPrintRed`).
+- **Krzaczki:** tekst szału był literałem UTF-8 przekazanym czcionce gry (bajty CP1250); teraz przechodzi przez `Scripting::utf8ToGame`.
+- **Do sprawdzenia:** komunikaty skryptów (np. zdobyte doświadczenie, przedmioty, umiejętności) po lewej na żółto, czytelne polskie znaki, nie nachodzą na wpis o zadaniu; szał bossa – czerwony, bez krzaczków; `AI_PrintRed` czerwony.
 - **Test (data):** czeka.
 
 ### 295. Szał bossa: komunikat bez fraz podpowiedzi – 🧪 (29.11.2026)

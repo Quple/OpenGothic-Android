@@ -274,6 +274,7 @@ void MainWindow::setupUi() {
 
   Gothic::inst().onPrintScreen .bind(&dialogs,&DialogMenu::printScreen);
   Gothic::inst().onPrint       .bind(&dialogs,&DialogMenu::print);
+  Gothic::inst().onPrintRed    .bind(&dialogs,&DialogMenu::printRed);   // NB fix 296
 
   Gothic::inst().onIntroChapter.bind(&chapter, &ChapterScreen::show);
   Gothic::inst().onShowDocument.bind(this,&MainWindow::showDocument);

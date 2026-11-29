@@ -1,4 +1,5 @@
 #include "gamescript.h"
+#include "scripting/modutil.h"
 #include "utils/fileext.h"
 #include "utils/nbcalls.h"
 
@@ -1930,7 +1931,7 @@ void GameScript::initCommon() {
     bindNb("RX_PRINTP",              [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
     // the messages of NB on the screen (the plugin draws them; bound only if they are externals in GOTHIC.DAT)
     bindNb("AI_PRINT",               [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
-    bindNb("AI_PRINTRED",            [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
+    bindNb("AI_PRINTRED",            [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrintRed(std::string(msg).c_str()); });   // NB fix 296
     bindNb("AI_PRINTBONUS",          [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
     bindNb("AI_FASTPRINTSKILLCRAFT", [this](std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
     bindNb("AI_NOTICEPRINT",         [this](int32_t, int32_t, std::string_view msg) { nbPrintLog(vm,msg); Gothic::inst().onPrint(std::string(msg).c_str()); });
@@ -1948,7 +1949,7 @@ void GameScript::initCommon() {
     bindNb("AI_FASTPRINT_2",    [nbPrint](std::string_view msg, int32_t, int32_t) { nbPrint(msg); });
     bindNb("AI_PRINTEXP",       [nbPrint](std::string_view msg) { nbPrint(msg); });
     bindNb("AI_PRINTMIDDLE",    [nbPrint](std::string_view msg) { nbPrint(msg); });
-    bindNb("AI_PRINTBOTTOMRED", [nbPrint](std::string_view msg) { nbPrint(msg); });
+    bindNb("AI_PRINTBOTTOMRED", [this](std::string_view msg) { nbPrintLog(vm,msg); if(!msg.empty()) Gothic::inst().onPrintRed(std::string(msg).c_str()); });   // NB fix 296
     bindNb("AI_PRINTBONUSITEM", [nbPrint](std::string_view msg) { nbPrint(msg); });
     bindNb("AI_PRINTBONUSLONG", [nbPrint](std::string_view msg) { nbPrint(msg); });
     bindNb("PRINTWINC",         [nbPrint](std::string_view msg) { nbPrint(msg); });
@@ -11740,7 +11741,7 @@ void GameScript::nbOnDamage(Npc& target, Npc& attacker) {
         // NB fix 295: the warning of the rage - the script prints it only with the hint phrases (RX_EnableHintPhrases, set by
         // the start dialog of Xardas; a save from another start has 0), the PC shows it: here once when the speed rises
         if(target.nbSpeed>before && before<=1.f && gs.nbIntVar("RX_ENABLEHINTPHRASES")==0)
-          Gothic::inst().onPrint("Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!");
+          Gothic::inst().onPrintRed(Scripting::utf8ToGame("Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!").c_str());   // NB fix 296: the bytes of the game, not UTF-8
         if(hp*100<=mx*30 && (now>=at || target.nbSpeed!=before)) {
           at = now+2000;
           nbCtx("boss tactics: ",target.displayName()," life ",hp,"/",mx," (",mx>0 ? hp*100/mx : 0,"%) hard bosses ",

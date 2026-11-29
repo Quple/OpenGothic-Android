@@ -203,6 +203,7 @@ class Gothic final {
 
     Tempest::Signal<void(std::string_view,int,int,int,const GthFont&)>  onPrintScreen;
     Tempest::Signal<void(std::string_view)>                             onPrint;
+    Tempest::Signal<void(std::string_view)>                             onPrintRed;   // NB fix 296: the same, in red
     Tempest::Signal<void(std::string_view)>                             onVideo;
 
     Tempest::Signal<void(const ChapterScreen::Show&)>                   onIntroChapter;
