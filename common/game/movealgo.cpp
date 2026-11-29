@@ -404,6 +404,20 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       onMoveFailed(dp,info,dt);
       return false;
       }
+    // NB fix 307: the landing roll of the hero's jump (acrobatics) is a move on the ground. The root of the roll lifts the
+    // hero over the ground for a moment, and that was taken for a fall: S_FALLDN and a second roll (T_FALLDN_2_STAND)
+    if(gValid && !swim && !dive && !dead && npc.isPlayer() && dY<150.f && npc.nbInLanding()) {
+      npc.tryMove(Tempest::Vec3(0,-dY,0));
+      clearSpeed();
+      setState(Run);
+      static uint64_t lastLog = 0;
+      const uint64_t now = npc.world().tickCount();
+      if(now>lastLog+1000) {
+        lastLog = now;
+        Tempest::Log::i("[hero] acro: the landing roll stays on the ground (above it ",int(dY)," cm)");
+        }
+      return true;
+      }
     if(!swim && !dive && !dead) {
       // fall animations
       const float h0 = falldownHeight();

@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **307**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **308**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **306** – akrobatyka: logger przewrotów i skoku (`[hero] acro:`) – ile razy startuje przewrót, jak po sobie idą animacje; bez zmiany zachowania – 🧪
-2. **305** – akrobatyka: jedno naciśnięcie kroku w bok (A/D, strzałki) to jeden przewrót, jak na PC; trzymany klawisz nie startuje drugiego – 🧪
-3. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
-4. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
-5. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+1. **307** – skok z akrobatyką: lądowanie od razu przewrotem do stania, bez „spadania” i drugiego przewrotu; logger przewrotów dłuższy o czasy i dystans – 🧪
+2. **306** – akrobatyka: logger przewrotów i skoku (`[hero] acro:`) – ile razy startuje przewrót, jak po sobie idą animacje; bez zmiany zachowania – 🧪
+3. **305** – akrobatyka: jedno naciśnięcie kroku w bok (A/D, strzałki) to jeden przewrót, jak na PC; trzymany klawisz nie startuje drugiego – 🧪
+4. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
+5. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
 
 ---
 
@@ -283,6 +283,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 307. Skok z akrobatyką – lądowanie przewrotem bez „spadania” – 🧪 (29.11.2026)
+- **Pliki:** `common/graphics/mesh/pose.cpp` (`isJumpAnim`), `common/game/movealgo.cpp`, `common/world/objects/npc.cpp/.h` (`nbInLanding`), `common/game/gamescript.cpp` (logger).
+- **Zgłoszenie (nagranie + log 74fd1e43, 29.11):** po skoku bohater powinien od razu przetoczyć się do pozycji stojącej; w porcie najpierw „spada”, dopiero potem się przetacza.
+- **Z logu (306):** każdy skok: `T_STAND_2_JUMP` → `S_JUMP` → `T_JUMP_2_STAND` (lądowanie, przewrót) → **`S_FALLDN`** (bs=10, air=1) → **`T_FALLDN_2_STAND`** (drugi przewrót). Czyli po lądowaniu gra wchodzi w stan upadku i robi drugi przewrót. Na PC jest tylko pierwszy.
+- **Przyczyna:** przewrót lądowania (`T_JUMP_2_STAND`, przejście z `BS_JUMP`) był brany za start skoku (`isJumpAnim` → stan `Jump`, po nim `InAir`), a jego ruch podnosił bohatera nad ziemię na chwilę, co `MoveAlgo` brał za upadek (`S_FALLDN`).
+- **Poprawka:** (1) `T_JUMP_2_STAND` i `T_JUMP_2_RUN*` nie są już „skokiem w górę” (`isJumpAnim`); (2) bohater w przewrocie lądowania (i do 0,5 s po nim), nad ziemią o mniej niż 1,5 m, zostaje na ziemi (`Run`, bez animacji upadku); w logu `the landing roll stays on the ground`.
+- **Przewrót w bok (305/306):** log pokazał jeden start przewrotu na dotknięcie (`ROLL #1…#8`, każdy po `key pressed`), więc powtórka animacji to nie to. Logger zapisuje teraz czas startu (`t=`), koniec przewrotu (`ROLL #N ended after … ms, moved … cm`), żeby porównać długość i dystans z PC (animacja ma 21 klatek, 0,84 s).
+- **Do sprawdzenia:** skok w przód – po lądowaniu jeden przewrót do stania, w logu bez `S_FALLDN`/`T_FALLDN_2_STAND`; zwykły skok z wysokości i spadanie z krawędzi bez zmian (nadal upadek); krok w bok – log z czasem i dystansem.
 - **Test (data):** czeka.
 
 ### 306. Akrobatyka – logger przewrotów i skoku – 🧪 (29.11.2026)

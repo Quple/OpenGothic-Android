@@ -403,6 +403,8 @@ struct NbState {
   int                                         heroRolls      = 0;   // how many rolls (side steps) have started
   uint32_t                                    heroStrafeEl   = 0;   // the elapsed time of the side step of the last tick
   bool                                        heroInStrafe   = false;
+  uint64_t                                    heroRollAt     = 0;
+  Tempest::Vec3                               heroRollPos    = {};
   const void*                                 varWorld = nullptr;
   uint64_t                                    varLearnUntil = 0;
   uint64_t                                    varNext = 0;
@@ -10911,7 +10913,14 @@ void GameScript::nbHeroWatchTick() {
     // a roll starts when a side step appears, or its time starts again (the same step played once more)
     if(strafe && (!st.heroInStrafe || strafeEl+50<st.heroStrafeEl)) {
       ++st.heroRolls;
-      Log::i("[hero] acro: ROLL #",st.heroRolls," started (",cur,")");
+      st.heroRollAt  = now;
+      st.heroRollPos = hero->position();
+      Log::i("[hero] acro: ROLL #",st.heroRolls," started (",cur,") t=",now);
+      }
+    if(!strafe && st.heroInStrafe) {
+      const auto d = hero->position()-st.heroRollPos;
+      Log::i("[hero] acro: ROLL #",st.heroRolls," ended after ",int(now-st.heroRollAt)," ms, moved ",
+             int(std::sqrt(d.x*d.x+d.z*d.z))," cm, layers now: ",cur);
       }
     st.heroInStrafe = strafe;
     st.heroStrafeEl = strafe ? strafeEl : 0;
@@ -10927,7 +10936,7 @@ void GameScript::nbHeroWatchTick() {
             el += " "+std::to_string(l.elapsed);
         Log::i("[hero] acro: ",cur," (elapsed ms",el,") bs=",int(hero->bodyStateMasked()),
                " air=",int(hero->isInAir())," falling=",int(hero->isFalling())," jumpAnim=",int(hero->isJumpAnim()),
-               " pos.y=",int(hero->position().y));
+               " pos.y=",int(hero->position().y)," t=",now);
         }
       }
     st.heroAcro = cur;

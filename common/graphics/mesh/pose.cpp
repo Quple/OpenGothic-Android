@@ -808,6 +808,10 @@ bool Pose::isJumpAnim() const {
   for(auto& i:lay) {
     if(i.bs!=BS_JUMP || i.seq->animCls!=Animation::Transition)
       continue;
+    // NB fix 307: the landing of a jump (T_JUMP_2_STAND, T_JUMP_2_RUNL - with the acrobatics a roll to the stand) is not a
+    // lift-off: the character is already on the ground, the roll is a move on the ground
+    if(i.seq->name.rfind("T_JUMP_2_STAND",0)==0 || i.seq->name.rfind("T_JUMP_2_RUN",0)==0)
+      continue;
     return true;
     }
   return false;

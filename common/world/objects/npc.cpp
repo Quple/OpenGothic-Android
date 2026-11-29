@@ -1203,6 +1203,16 @@ bool Npc::nbInSideStep() const {
   return false;
   }
 
+/// NB fix 307: the landing of a jump (T_JUMP_2_STAND / T_JUMP_2_RUN*) is playing, or it ended less than 0.5 s ago
+bool Npc::nbInLanding() const {
+  static uint64_t until = 0;   // only the hero (the one who calls it) is asked, see MoveAlgo
+  const uint64_t now = owner.tickCount();
+  const auto& pose = visual.pose();
+  if(pose.isInAnim("T_JUMP_2_STAND") || pose.isInAnim("T_JUMP_2_RUNL") || pose.isInAnim("T_JUMP_2_RUNR"))
+    until = now+500;
+  return now<until;
+  }
+
 bool Npc::hasOverlay(const Skeleton* sk) const {
   return visual.hasOverlay(sk);
   }
