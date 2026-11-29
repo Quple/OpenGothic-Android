@@ -2,34 +2,56 @@
  "about": "Records of the game that were checked and are not gaps of the layer: the mod does the same in the original engine, or the tool of the dialogs makes them. worklist.py puts a task whose every record matches an entry at the end of the list, with the reason. An entry matches by kind, the address (unmapped) or a part of the name (log, script), and the first function of the stack. Remove an entry when its reason is no longer true.",
  "known": [
   {
-   "kind": "unmapped", "address": "0x00000194", "top": "QA305_TAKEBARREL_APPLY",
+   "kind": "unmapped",
+   "address": "0x00000194",
+   "top": "QA305_TAKEBARREL_APPLY",
    "why": "mod",
    "reason": "QA305_TakeBarrel_Apply reads MOVERSTATE of QA305_MOVER_BARREL_01..10 every frame. _01-_08 are movers of ARCHOLOS_MAINLAND.ZEN, _09 and _10 of ARCHOLOS_SEWERS.ZEN (checked in KM_Worlds.mod, 29.11): in either world MEM_SearchVobByName finds no vob for some of them and the script reads the field of a null pointer. The original engine reads 0 there as the layer does."
   },
   {
-   "kind": "unmapped", "address": "0x00000000", "top": "VIEW_SETTEXTURE", "stack": "STARTFINALBOARDS",
+   "kind": "unmapped",
+   "address": "0x00000000",
+   "top": "VIEW_SETTEXTURE",
+   "stack": "STARTFINALBOARDS",
    "why": "mod",
    "reason": "The final boards: FinalBoards makes the list with List_Create(0) (a head with no data) and StartFinalBoards takes List_Get(list, CurrentFinalBoardIndex) from 0. List_Get of LeGo counts from 1, so the indices 0 and 1 both give the head: the first two boards have no data in the original too. The rest of the boards run (comcheck dlg scene FINALBOARDS, 29.11: 10 boards with the lines of Marvin)."
   },
   {
-   "kind": "unmapped", "address": "0x00000014", "top": "STARTFINALBOARDS",
+   "kind": "unmapped",
+   "address": "0x00000014",
+   "top": "STARTFINALBOARDS",
    "why": "mod",
    "reason": "The same empty head of FinalBoardsList as VIEW_SETTEXTURE < STARTFINALBOARDS: FinalBoardData.funcID of a null board."
   },
   {
-   "kind": "log", "name": "without an instance set (in QN_OTISFIGHT_CLEARSLOWDOWNSPELL)",
+   "kind": "log",
+   "name": "without an instance set (in QN_OTISFIGHT_CLEARSLOWDOWNSPELL)",
    "why": "tool",
    "reason": "Q306_OtisFight_ClearSlowdownSpell checks Otis of the arena (PIR_13050_OTIS_ARENA) every frame while Q306_STATE is 5. The dialogs of the fight set the state, and the run of all the dialogs then goes to the other worlds, where Otis is not. In the game the fight is in the arena of the mainland."
   },
   {
-   "kind": "log", "name": "without an instance set (in BAR_SETVALUE)",
+   "kind": "log",
+   "name": "without an instance set (in BAR_SETVALUE)",
    "why": "tool",
    "reason": "The bar of the health of a boss (BossUI_FF) of a fight that a dialog of the mainland started goes on in the next world of the run of all the dialogs, where the boss is not (the first record comes with the load of ARCHOLOS_VOLFZACKE)."
   },
   {
-   "kind": "log", "name": "without an instance set (in RESTORENPCNAMES)",
+   "kind": "log",
+   "name": "without an instance set (in RESTORENPCNAMES)",
    "why": "mod",
    "reason": "RestoreNpcNames (INIT_FEATURES_ALWAYS, every load of a world) sets the names of characters of every world; the ones of the other worlds have no instance there. The original reads 0 and writes nothing, the same as ZenKit."
+  },
+  {
+   "kind": "unmapped",
+   "stack": "PC_COOKINGMEALS_AMOUNT1",
+   "why": "tool",
+   "reason": "PC_ITFO_MeatAndBread calls PC_CookingMeals_CheckAmountChoices: without the ingredients it sets COOKINGMEALS_INSTANCE to -1 and offers no amount. The tool still runs the choice PC_CookingMeals_Amount1 that it had queued (marked in the result: 'the choice ... ran although the dialog no longer offered it'), and PC_CraftRecipeItems reads the recipe -1. The player has no such choice then. The other 57 meals run ok."
+  },
+  {
+   "kind": "unmapped",
+   "top": "SQ416_PARTYCUTSCENEENABLE_RAMSEYPARTY_APPLY",
+   "why": "tool",
+   "reason": "The frame function of the party scene of SQ416 keeps the pointers of movers of ARCHOLOS_MAINLAND; the run of all the dialogs goes to ARCHOLOS_VOLFZACKE during the scene and the old pointers point nowhere (the records come right after the load of that world). In the game the scene ends in the mainland."
   }
  ]
 }
