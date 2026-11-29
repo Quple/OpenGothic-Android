@@ -721,6 +721,7 @@ void Controls::down(int id, float x, float y, uint64_t now) {
   Finger f;
   f.startX = f.x = x;
   f.startY = f.y = y;
+  f.downAt = now;   // NB fix 298
   for(size_t i=0; i<layout.size(); ++i) {
     if(layout[i].visible && layout[i].enabled && layout[i].rect.contains(x,y)) {
       f.button = int(i);
@@ -962,6 +963,14 @@ void Controls::up(int id, float x, float y) {
        std::hypot(x-f.startX,y-f.startY)>slop)
       return;
     activate(button);
+    return;
+    }
+
+  // NB fix 298: a short tap on the empty place of the game (the right part is the camera, the left the joystick) - the game
+  // takes two of them in a row as the place of the blink
+  if(current==Mode::Game && (f.camera || f.joystick) && !keyboard && !settingsOpen && !f.cancelled &&
+     std::hypot(x-f.startX,y-f.startY)<=slop && lastTick>=f.downAt && lastTick-f.downAt<=350) {
+    events.push_back({Event::WorldTap,Key::Enter,x,y});
     return;
     }
 

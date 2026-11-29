@@ -264,6 +264,12 @@ struct NbState {
   std::unordered_map<Npc*,uint64_t>           blinkLogged;           // NB fix 248: the last log of teleport_eligible
   std::unordered_map<Npc*,std::pair<uint64_t,int>> heroHits;         // NB fix 253: boss on a summon - the blows of the hero (since ms, count)
   uint64_t                                    blinkNext = 0;         // NB fix 189: the teleports of the mages, every 0.5 s
+  // NB fix 298: the blink of the hero
+  Tempest::Vec3                               heroBlinkAim;          //   the place that a double tap chose
+  uint64_t                                    heroBlinkAimAt = 0;
+  Tempest::Vec3                               heroBlinkDst;          //   where the jump goes (planned at the start of the cast)
+  uint64_t                                    heroBlinkDstAt = 0;
+  uint64_t                                    heroBlinkNext  = 0;    //   the earliest time of the next jump
   std::unordered_map<const Npc*,std::pair<int32_t,int32_t>> blinkCount; //   seen / not seen counters
   // NB fix 190: the teleport goes on during an animation of the mage (the special attack 11 of the plugin)
   struct BlinkJob {
@@ -5425,6 +5431,19 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
   }
 
 int GameScript::invokeMana(Npc &npc, Npc* target, int mana) {
+  // NB fix 298: Spell_ProcessMana of New Balance does not know the Blink (the plugin handled it): its own logic of the spell
+  // (the price) and the plan of the jump; the cooldown of 2 s from the description of the rune
+  if(npc.isPlayer()) {
+    if(auto* a = npc.activeWeapon(); a!=nullptr && a->isSpellOrRune() && nbIsBlinkSpell(a->spellId())) {
+      if(!nbHeroBlinkPlan(npc))
+        return SpellCode::SPL_SENDSTOP;
+      if(auto* logic = vm.find_symbol_by_name("Spell_Logic_Blink")) {
+        ScopeVar self (*vm.global_self(),  npc.handlePtr());
+        ScopeVar other(*vm.global_other(), target != nullptr ? target->handlePtr() : nullptr);
+        return vm.call_function<int>(logic,mana);
+        }
+      }
+    }
   auto fn = vm.find_symbol_by_name("Spell_ProcessMana");
   if(fn==nullptr)
     return SpellCode::SPL_SENDSTOP;
@@ -11961,6 +11980,119 @@ void GameScript::nbBossTick() {
 
   nbRavenGhostsTick();   // NB fix 265
   nbLikerhTick();        // NB fix 269
+  }
+
+/// NB fix 298: is the spell the Blink (SPL_BLINK)
+bool GameScript::nbIsBlinkSpell(int32_t splId) {
+  const int32_t id = nbIntVar("SPL_BLINK");
+  return id>0 && id==splId;
+  }
+
+/// NB fix 298: the hero holds the rune or the scroll of the Blink in his hand
+bool GameScript::nbHeroHasBlink() {
+  auto* hero = world().player();
+  if(hero==nullptr || hero->weaponState()!=WeaponState::Mage)
+    return false;
+  auto* a = hero->activeWeapon();
+  return a!=nullptr && a->isSpellOrRune() && nbIsBlinkSpell(a->spellId());
+  }
+
+/// NB fix 298: the ray of the double tap (from the point of the near plane along the view): the first thing it meets, or
+/// a far point on it, is the place that the hero wants to go to
+void GameScript::nbBlinkAim(const Tempest::Vec3& from, const Tempest::Vec3& dir) {
+  auto* phys = world().physic();
+  if(phys==nullptr)
+    return;
+  auto& st = nbStates[this];
+  const float len = 8000.f;
+  const auto  to  = from+dir*len;
+  auto hit = phys->ray(from,to);
+  st.heroBlinkAim   = hit.hasCol ? hit.v : to;
+  st.heroBlinkAimAt = tickCount();
+  }
+
+/// NB fix 298: the place of the jump: toward the chosen place (a double tap in the last 5 s) or straight ahead, at most 15 m,
+/// on the ground with room for the body, the way not blocked; the nearest one that fits when the chosen place does not.
+/// False: the jump is not possible now (the cooldown, no place) - the cast is refused
+bool GameScript::nbHeroBlinkPlan(Npc& hero) {
+  auto* phys = world().physic();
+  if(phys==nullptr)
+    return false;
+  auto& st = nbStates[this];
+  const uint64_t now = tickCount();
+  if(now<st.heroBlinkNext) {
+    const int left = int((st.heroBlinkNext-now+999)/1000);
+    Gothic::inst().onPrintRed(Scripting::utf8ToGame("Czas odnowienia: "+std::to_string(left)+" s").c_str());
+    return false;
+    }
+
+  constexpr float maxRange = 1500.f;
+  const Tempest::Vec3 hp = hero.position();
+  Tempest::Vec3 dir;
+  float want = maxRange;
+  bool  aimed = false;
+  if(st.heroBlinkAimAt!=0 && now-st.heroBlinkAimAt<5000) {
+    dir   = st.heroBlinkAim-hp;
+    dir.y = 0;
+    if(dir.length()>=50.f) {
+      want  = std::min(dir.length(),maxRange);
+      aimed = true;
+      }
+    }
+  if(!aimed) {
+    const float a = hero.rotationRad();
+    dir  = Tempest::Vec3(std::cos(a),0,std::sin(a));
+    want = maxRange;
+    }
+  dir.y = 0;
+  dir = dir/std::max(dir.length(),1.f);
+
+  const float aimY = st.heroBlinkAim.y;
+  for(float r=want; r>=200.f; r-=100.f) {
+    const Tempest::Vec3 p = hp+dir*r;
+    const float top = std::max(hp.y,aimed ? aimY : hp.y)+250.f;
+    auto land = phys->landRay(Tempest::Vec3(p.x,top,p.z),top-hp.y+700.f);
+    if(!land.hasCol)
+      continue;
+    const bool nearAim = aimed && r>=want-100.f && std::abs(land.v.y-aimY)<=350.f;
+    if(!nearAim && std::abs(land.v.y-hp.y)>350.f)
+      continue;
+    const Tempest::Vec3 dst = land.v;
+    if(phys->ray(dst+Tempest::Vec3(0,40,0),dst+Tempest::Vec3(0,190,0)).hasCol)
+      continue;
+    // the way at the height of the chest, not through a wall
+    if(phys->ray(hp+Tempest::Vec3(0,120,0),dst+Tempest::Vec3(0,120,0)).hasCol)
+      continue;
+    st.heroBlinkDst   = dst;
+    st.heroBlinkDstAt = now;
+    return true;
+    }
+  Gothic::inst().onPrintRed(Scripting::utf8ToGame("Nie można się tam przenieść").c_str());
+  return false;
+  }
+
+/// NB fix 298: the end of the cast of the Blink: the effect of the teleport at the old and the new place, the hero stands there
+void GameScript::nbHeroBlinkGo(Npc& hero) {
+  auto& st  = nbStates[this];
+  const uint64_t now = tickCount();
+  if(st.heroBlinkDstAt==0 || now-st.heroBlinkDstAt>6000)
+    return;   // no plan (the cast was not started by the logic)
+  const auto dst = st.heroBlinkDst;
+  const auto old = hero.position();
+  st.heroBlinkDstAt = 0;
+  st.heroBlinkAimAt = 0;
+  st.heroBlinkNext  = now+2000;
+  for(auto* name:{"SPELLFX_TELEPORT_RING","SPELLFX_TELEPORT_CAST"}) {
+    if(const VisualFx* fx = Gothic::inst().loadVisualFx(name)) {
+      for(auto& at:{dst,old}) {
+        Effect e(*fx,world(),at);
+        e.setActive(true);
+        world().runEffect(std::move(e));
+        }
+      }
+    }
+  hero.setPosition(dst);
+  nbCtx("blink: the hero jumps ",int((dst-old).length())," cm");
   }
 
 /// NB fix 269: the phases of Li'Kerh, the Spectral Guardian (GHOST_LIKER2). The script only starts a phase (AIVRX_NPC_BOSS_STAGE_1 =

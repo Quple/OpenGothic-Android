@@ -222,6 +222,14 @@ class GameScript final {
     bool             nbIsSummon(const Npc& npc);
     void             nbRavenGhostsTick();   // NB fix 265
     void             nbLikerhTick();        // NB fix 269
+    /// NB fix 298: the rune / scroll of the Blink (SPL_BLINK) of the hero: the plugin did it natively, here a double tap on the
+    /// screen chooses the place (nbBlinkAim), the cast (Spell_Logic_Blink) plans the jump and checks the time between two
+    /// jumps, the end of the cast makes it (nbHeroBlinkGo)
+    bool             nbHeroHasBlink();
+    void             nbBlinkAim(const Tempest::Vec3& from, const Tempest::Vec3& dir);
+    bool             nbHeroBlinkPlan(Npc& hero);
+    void             nbHeroBlinkGo(Npc& hero);
+    bool             nbIsBlinkSpell(int32_t splId);
     void             nbLikerhVolleyTick();  // NB fix 269
     void             nbAiRecorderTick(uint64_t dt);   // NB fix 288: nbcalls.cfg "AI"
     bool             nbBossFightOn();   // NB fix 244: the music of a boss plays (RX_MusicBoss)

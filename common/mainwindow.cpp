@@ -2311,6 +2311,45 @@ void MainWindow::setupMobileControls() {
     camera->onRotateMouse(PointF(dy,-dx));
     player.onRotateMouse(-dx,-dy);
     };
+  // NB fix 298: the Blink (the rune or the scroll in the hand): two quick taps on an empty place of the screen - the hero jumps
+  // there (at most 15 m, on the ground that is free)
+  androidControls.worldTap = [this](float x, float y) {
+    static uint64_t lastAt = 0;
+    static float    lastX = 0, lastY = 0;
+    auto* world  = Gothic::inst().world();
+    auto* camera = Gothic::inst().camera();
+    if(world==nullptr || camera==nullptr || mobileContext()!=Mobile::Mode::Game || camera->isCutscene() ||
+       Gothic::inst().isPause() || dialogs.isActive() || !world->script().nbHeroHasBlink()) {
+      lastAt = 0;
+      return;
+      }
+    const uint64_t now = Application::tickCount();
+    const float    gap = std::max(40.f,float(h())*0.08f);
+    if(lastAt==0 || now-lastAt>450 || std::hypot(x-lastX,y-lastY)>gap) {
+      lastAt = now;   // the first tap
+      lastX  = x;
+      lastY  = y;
+      return;
+      }
+    lastAt = 0;
+
+    // the ray of the point: the near and the far point of the view-projection, the screen y goes down
+    auto inv = camera->viewProj();
+    inv.inverse();
+    Tempest::Vec3 a(2.f*x/float(w())-1.f, 2.f*y/float(h())-1.f, 0.f);
+    Tempest::Vec3 b(a.x,a.y,0.5f);
+    inv.project(a);
+    inv.project(b);
+    auto dir = b-a;
+    if(dir.length()<0.001f)
+      return;
+    world->script().nbBlinkAim(a,dir/dir.length());
+    if(auto* pl = world->player()) {
+      const auto r = pl->beginCastSpell();
+      if(r==Npc::BC_Invest)
+        pl->endCastSpell(true);
+      }
+    };
   androidControls.menuTouch = [this](float x, float y, int phase) {
     if(modMenu.isActive())
       modMenu.mobileTouch(x,y,phase); else

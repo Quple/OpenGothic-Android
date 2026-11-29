@@ -223,7 +223,7 @@ struct Button {
   };
 
 struct Event {
-  enum Kind { Down, Up, Look, Text, Tap, Scroll, Special, MenuTouch };
+  enum Kind { Down, Up, Look, Text, Tap, Scroll, Special, MenuTouch, WorldTap /* NB fix 298: a tap on the empty place of the game */ };
 
   Kind     kind = Down;
   Key      key  = Key::Enter;
@@ -326,6 +326,7 @@ class Controls {
       float    grabX = 0, grabY = 0;  // where the finger holds the button, from its center
       float    startX = 0, startY = 0;
       float    x = 0, y = 0;
+      uint64_t downAt   = 0;      // NB fix 298
       uint64_t repeatAt = 0;
       uint64_t holdAt   = 0;      // the editor of the HUD: when a held button is hidden or shown
       bool     held     = false;  // it has been hidden or shown by holding

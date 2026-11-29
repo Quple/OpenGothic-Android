@@ -153,6 +153,7 @@ class Controller {
     Hud   hud;
 
     std::function<void(float,float)>     look;
+    std::function<void(float,float)>     worldTap;   // NB fix 298: a tap on the empty place of the game
     std::function<void(float,float,int)> menuTouch;
     std::function<void(float,float)>     menuTap;
     std::function<void(float)>           menuScroll;

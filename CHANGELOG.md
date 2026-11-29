@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **298**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **299**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
-2. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
-3. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
-4. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
-5. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
+1. **298** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m), albo prosto przed siebie przyciskiem QUICK / rzutem czaru – 🧪
+2. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+3. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
+4. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
+5. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
 
 ---
 
@@ -283,6 +283,18 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 298. Runa i zwój „Błysk”: przenosiny po dwukrotnym dotknięciu ekranu – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroBlinkPlan`, `nbHeroBlinkGo`, `nbBlinkAim`, `invokeMana`), `common/world/objects/npc.cpp` (`commitSpell`), `common/mainwindow.cpp` (`androidControls.worldTap`), `common/ui/mobilecontrolsmodel.cpp/.h` (zdarzenie `WorldTap`), `common/utils/androidinput.cpp/.h`.
+- **Zgłoszenie (log 5877d9b7):** runa „Błysk” (`ITRU_BLINK`, czar 133; zwój `ITSC_BLINK`) z zabójcy Lothara nie działa: w logu `spell refused: Błysk (SPL_SENDSTOP, mana 436)`, bohater robi `T_CASTFAIL`. Propozycja użytkownika: po wyjęciu runy dwa razy dotknąć pustego miejsca na ekranie – tam ma być cel.
+- **Przyczyna:** `Spell_ProcessMana` w skryptach NB w ogóle nie zna `SPL_BLINK` (jest tylko `Spell_Logic_Blink`, nigdzie nie wołane) – ten czar obsługiwał natywny kod pluginu (`UNION_ABI.DLL`, ciągi `ItRu_Blink`, `RX_BlockBlink`), a port zwracał `SPL_SENDSTOP`. Zachowania pluginu (dystans, kierunek) nie odczytałem; opis runy: „Pozwala przemieszczać się na krótki dystans…”, odnowienie 2 s, koszt 60 many (zwój 30).
+- **Zmiana:**
+  - **Wybór miejsca:** przy runie/zwoju „Błysk” w ręku dwa szybkie dotknięcia (do 0,45 s, w obrębie ok. 8% wysokości ekranu) pustego miejsca – w lewej części (joystick) lub prawej (kamera) – wyznaczają promień z kamery (`nbBlinkAim`: pierwsze trafienie w teren/obiekt albo punkt 80 m dalej); od razu startuje rzut czaru. Dotknięcia przy innych czarach / w menu / dialogu / na przyciskach nie robią nic.
+  - **Plan skoku (`nbHeroBlinkPlan`, przy starcie rzutu):** w stronę wybranego miejsca (w ciągu 5 s od dwukrotnego dotknięcia) albo – bez wyboru (przycisk QUICK, zwykły rzut czaru) – prosto przed siebie; najwyżej 15 m, na ziemi o różnicy wysokości ≤ 3,5 m (albo przy wybranym punkcie na jego wysokości), z miejscem na ciało (jak teleport magów 190) i wolną drogą na wysokości piersi; gdy cel nie pasuje, najbliższe miejsce co 1 m bliżej. Brak miejsca: czerwony komunikat „Nie można się tam przenieść”, rzut odrzucony (mana nie schodzi). Odnowienie: komunikat „Czas odnowienia: N s”.
+  - **Skok (`nbHeroBlinkGo`, koniec rzutu w `commitSpell`):** po `Spell_Cast_Blink` (cena many, `RX_RuneRoutine`) bohater trafia na miejsce, efekty `SPELLFX_TELEPORT_RING/CAST` w starym i nowym miejscu, następny skok najwcześniej po 2 s. Zwój schodzi jak przy innych zwojach. W logu `[ctx] blink: the hero jumps N cm`.
+- **Nie wiem / do dostrojenia po teście:** dystans 15 m i dokładny wygląd efektu (na PC robi to natywny kod, którego nie badałem); czy kamera nadąża za skokiem; czy dwukrotne dotknięcie w lewej części ekranu nie koliduje z joystickiem.
+- **Do sprawdzenia:** wyjąć runę „Błysk” (zwój też), dotknąć dwa razy szybko wybrane miejsce w zasięgu 15 m – bohater po animacji rzutu stoi tam; dotknięcie ściany/stromego zbocza – ląduje przed nią; QUICK – skok do przodu; drugi skok przed upływem 2 s – komunikat o odnowieniu; zwykłe czary i bieg bez zmian.
 - **Test (data):** czeka.
 
 ### 297. Izulg: animacje broni jednoręcznej – ✅ (29.11.2026)

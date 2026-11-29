@@ -848,6 +848,10 @@ void AndroidInput::Controller::dispatch(Window& window, Mobile::Mode mode, const
       if(mode==Mobile::Mode::Game && look)
         look(input.x,input.y);
       break;
+    case Mobile::Event::WorldTap:
+      if(mode==Mobile::Mode::Game && worldTap)
+        worldTap(input.x,input.y);
+      break;
     case Mobile::Event::Text: {
       // Text input has no key: the character is the key code
       KeyEvent down(input.code,Event::M_NoModifier,Event::KeyDown);

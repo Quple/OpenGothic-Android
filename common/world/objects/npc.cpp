@@ -4853,6 +4853,10 @@ void Npc::commitSpell() {
   if(owner.version().game==2)
     owner.script().invokeSpell(*this,currentTarget,*active);
 
+  // NB fix 298: the Blink of the hero - the jump itself (the plugin did it natively)
+  if(isPlayer() && owner.script().nbIsBlinkSpell(splId))
+    owner.script().nbHeroBlinkGo(*this);
+
   if(active->isSpellShoot()) {
     const int lvl = (castLevel-CS_Emit_0)+1;
     DamageCalculator::Damage dmg={};
