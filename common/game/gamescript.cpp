@@ -310,6 +310,7 @@ struct NbState {
   // AI_OnTick_<instance> that fight, their timer goes every second; built again after a load from aivar[95]
   std::vector<std::weak_ptr<zenkit::INpc>>    bossFight;
   uint64_t                                    nextBossTick  = 0;
+  uint64_t                                    nextIzulgTick = 0;   // NB fix 297
   bool                                        bossFightLoaded = false;
   // NB fix 265: the ghosts of the last phase of Raven that do not come to him
   struct RavenGhost { uint64_t since = 0; float best = 0; };
@@ -11892,6 +11893,24 @@ void GameScript::nbBossTick() {
   if(hero==nullptr)
     return;
 
+  if(tickCount()>=st.nextIzulgTick) {
+    // NB fix 297: Izulg, the Guardian of the Dead (GHOST_UNIQ; no AI_OnTick_ for him, so not in the list of the fights) fights with
+    // the one-handed animations of the humans, as Li'Kerh (280)
+    st.nextIzulgTick = tickCount()+1000;
+    if(auto* izulg = vm.find_symbol_by_name("GHOST_UNIQ"); izulg!=nullptr && izulg->type()==zenkit::DaedalusDataType::INSTANCE)
+      if(Npc* n = world().findNpcByInstance(size_t(izulg->index()))) {
+        n->nbSetBaseFightAnims(true);
+        static bool logged = false;
+        if(!logged) {
+          logged = true;
+          std::string ov;
+          for(auto& o:n->overlayNames())
+            ov += o+" ";
+          nbCtx("izulg: base fight animations on, overlays: ",ov.empty() ? "-" : ov);
+          }
+        }
+    }
+
   if(!st.bossFightLoaded) {
     // after a load: the fights that went on (the timer is in the save)
     st.bossFightLoaded = true;
@@ -11934,10 +11953,6 @@ void GameScript::nbBossTick() {
     auto* fn = nbInstanceFunc("AI_ONTICK_",*npc);
     if(fn==nullptr)
       continue;
-    // NB fix 297: Izulg, the Guardian of the Dead (GHOST_UNIQ) fights with the one-handed animations of the humans, as Li'Kerh (280)
-    if(auto* izulg = vm.find_symbol_by_name("GHOST_UNIQ"))
-      if(izulg->type()==zenkit::DaedalusDataType::INSTANCE && npc->instanceSymbol()==uint32_t(izulg->index()))
-        npc->nbSetBaseFightAnims(true);
     int32_t& timer = npc->handle().aivar[95];
     timer = timer>=300 ? 1 : timer+1;
     int32_t arg = timer;

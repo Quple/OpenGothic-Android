@@ -288,7 +288,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 ### 297. Izulg: animacje broni jednoręcznej – 🧪 (29.11.2026)
 - **Plik:** `common/game/gamescript.cpp` (`nbBossTick`).
 - **Zgłoszenie:** Izulg, Strażnik Umarłych (`GHOST_UNIQ`, szkielet-mag) ma walczyć jak Li'Kerh w Świątyni Śniącego – normalnym zamachem bronią jednoręczną zamiast machania rękami.
-- **Zmiana:** w walce z bossem (co 1 s, razem z tykaniem skryptu `AI_OnTick_`) Izulg dostaje `nbSetBaseFightAnims(true)` – animacje walki bronią (`T_1HATTACK…`, parowanie, uniki, kroki) bierze z animacji bazowych człowieka, jak Li'Kerh (280). Nakładki modelu zostają.
+- **Zmiana:** Izulg dostaje `nbSetBaseFightAnims(true)` – animacje walki bronią (`T_1HATTACK…`, parowanie, uniki, kroki) bierze z animacji bazowych człowieka, jak Li'Kerh (280). Nakładki modelu zostają.
+- **Poprawka tej poprawki (29.11.2026, log b308714e + nbcalls 6e6a7da6):** pierwsza wersja nie działała – ustawiała flagę w pętli walk bossa, a Izulg nie ma skryptu `AI_OnTick_GHOST_UNIQ`, więc nigdy się tam nie znalazł. Teraz flaga jest ustawiana co 1 s niezależnie od listy walk (`nbBossTick`, `nextIzulgTick`); raz w logu `[ctx] izulg: base fight animations on, overlays: …`. Nagrywarka pokazuje, że odtwarza już nazwy `T_1HATTACKL/R`, `T_1HPARADE_0*`, `T_1HJUMPB`, ale z nakładek modelu, nie z animacji człowieka.
 - **Do sprawdzenia:** walka z Izulgiem – zamachy mieczem jak u człowieka, bez dziwnych póz; reszta jego zachowania bez zmian.
 - **Test (data):** czeka.
 
