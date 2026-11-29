@@ -244,7 +244,7 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
     // not with the strength; "Dodat. obr.: A + B% wzgledem zrecznosci" of the description of a weapon is its
     // RX_W_PUREDAMAGE (A) and RX_W_DEXTERITYDAMAGE (B) - added to the whole blow, the protection does not take it
     int nbExtra = 0, nbDexPct = 0, nbPure = 0;
-    bool nbDexWeapon = false;
+    bool nbDexWeapon = false, nbDual = false;
     if(auto* w = nsrc.inventory().activeWeapon()) {
       const auto& wh = w->handle();
       nbDexWeapon = ((uint32_t(wh.hp)>>26) & 1u)!=0;
@@ -261,12 +261,16 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
             reqStr = true;
           }
         nbDexWeapon = reqDex && !reqStr;
+        // the duals (and the assassin's blades) ask for both: they hit with the dexterity and with the half of the strength
+        nbDual = reqDex && reqStr;
         }
       nbPure      = NbItemInfo::weight(uint32_t(wh.symbol_index()),2);   // RX_W_PUREDAMAGE
       nbDexPct    = NbItemInfo::weight(uint32_t(wh.symbol_index()),8);   // RX_W_DEXTERITYDAMAGE
       }
     if(nbDexWeapon)
       str = nsrc.attribute(Attribute::ATR_DEXTERITY);
+    else if(nbDual)
+      str = nsrc.attribute(Attribute::ATR_DEXTERITY) + str/2;
     nbExtra = std::max(nbPure,0) + nsrc.attribute(Attribute::ATR_DEXTERITY)*std::max(nbDexPct,0)/100;
     // NB fix 311: the armor piercing, the damage against orcs / the undead / demons, every 7th blow, the health taken from the
     // blow - of the weapon of the hero (GameScript::nbWeaponFx)
