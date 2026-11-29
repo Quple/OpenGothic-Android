@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – 🧪
+1. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
 2. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
 3. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
 4. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
@@ -285,13 +285,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 297. Izulg: animacje broni jednoręcznej – 🧪 (29.11.2026)
+### 297. Izulg: animacje broni jednoręcznej – ✅ (29.11.2026)
 - **Plik:** `common/game/gamescript.cpp` (`nbBossTick`).
 - **Zgłoszenie:** Izulg, Strażnik Umarłych (`GHOST_UNIQ`, szkielet-mag) ma walczyć jak Li'Kerh w Świątyni Śniącego – normalnym zamachem bronią jednoręczną zamiast machania rękami.
 - **Zmiana:** Izulg dostaje `nbSetBaseFightAnims(true)` – animacje walki bronią (`T_1HATTACK…`, parowanie, uniki, kroki) bierze z animacji bazowych człowieka, jak Li'Kerh (280). Nakładki modelu zostają.
 - **Poprawka tej poprawki (29.11.2026, log b308714e + nbcalls 6e6a7da6):** pierwsza wersja nie działała – ustawiała flagę w pętli walk bossa, a Izulg nie ma skryptu `AI_OnTick_GHOST_UNIQ`, więc nigdy się tam nie znalazł. Teraz flaga jest ustawiana co 1 s niezależnie od listy walk (`nbBossTick`, `nextIzulgTick`); raz w logu `[ctx] izulg: base fight animations on, overlays: …`. Nagrywarka pokazuje, że odtwarza już nazwy `T_1HATTACKL/R`, `T_1HPARADE_0*`, `T_1HJUMPB`, ale z nakładek modelu, nie z animacji człowieka.
 - **Do sprawdzenia:** walka z Izulgiem – zamachy mieczem jak u człowieka, bez dziwnych póz; reszta jego zachowania bez zmian.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** potwierdzone przez użytkownika – Izulg walczy jak Li'Kerh.
 
 ### 296. Komunikaty po lewej, żółte (czerwone dla ostrzeżeń) – ✅ (29.11.2026)
 - **Pliki:** `common/ui/dialogmenu.cpp/.h` (`implPrint`, `printRed`, `drawMsg`), `common/gothic.h` (sygnał `onPrintRed`), `common/mainwindow.cpp`, `common/game/gamescript.cpp`.
