@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **286**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **287**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **285** – piedestały portalu miasta orków: kryształ wkłada się ręcznie (przedmiot mobu sprawdzany przed funkcją warunku) – 🧪
-2. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
-3. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
-4. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
-5. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
+1. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
+2. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
+3. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
+4. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
+5. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 286. Piedestały portalu miasta orków: diagnostyka – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/interactive.cpp`.
+- **Zgłoszenie (po 285):** poprawka nie działa; w logu to samo: pierwsza próba użycia piedestału kończy się „Nie posiadam odpowiedniego przedmiotu:” (bez nazwy) i `T_DONTKNOW`, potem trzy `T_DONTKNOW`, trzęsienie ziemi i `ORCCITY_TWOPORTAL_OPEN` = 1.
+- **Wniosek:** komunikat o braku przedmiotu pochodzi tylko z gałęzi `useWithItem` mobu, więc przedmiot mobu nie jest tym kryształem, który bohater ma w plecaku (albo mob żąda innego przedmiotu); zamiana kolejności z 285 nie wystarczy. Z logu nie widać, jakiego przedmiotu chce mob.
+- **Zmiana (diagnostyka):** przy próbie użycia mobu z przedmiotem lub funkcją warunku log: `[ctx] mob use: "<tag>" scheme=… item="<instancja>" (<ile ma bohater>) cond="<funkcja>" onState="<funkcja>"`; przy braku przedmiotu `[ctx] mob use: the hero misses the item <instancja> (<nazwa>), he has N`. Zmienna `RX_MobsiMissingItemName` (którą w oryginale ustawia wtyczka) dostaje nazwę przedmiotu, więc komunikat pokaże, czego brakuje.
+- **Do sprawdzenia:** podejdź do piedestału i użyj go (zapis sprzed aktywacji); komunikat powinien nazwać brakujący przedmiot; log z liniami `[ctx] mob use`.
 - **Test (data):** czeka.
 
 ### 285. Piedestały portalu miasta orków – 🧪 (29.11.2026)

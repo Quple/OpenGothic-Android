@@ -5268,7 +5268,20 @@ void GameScript::printCannotBuyError(Npc &npc) {
   vm.call_function<void>(id);
   }
 
-void GameScript::printMobMissingItem(Npc &npc) {
+void GameScript::printMobMissingItem(Npc &npc, size_t itemInst) {
+  // NB fix 286: RX_MobsiMissingItemName is written by the plugin: the name of the item that the mob wants (the message
+  // "I do not have the right item: <name>" came without the name)
+  if(itemInst!=size_t(-1)) {
+    auto* isym = vm.find_symbol_by_index(uint32_t(itemInst));
+    std::string nm;
+    if(isym!=nullptr && nbIsItemSymbol(vm,isym))
+      if(auto inst = vm.init_instance<zenkit::IItem>(isym); inst!=nullptr)
+        nm = inst->name;
+    if(auto* var = vm.find_symbol_by_name("RX_MOBSIMISSINGITEMNAME"))
+      var->set_string(nm);
+    nbCtx("mob use: the hero misses the item ",isym!=nullptr ? std::string_view(isym->name()) : std::string_view("?"),
+          " (",nm,"), he has ",npc.itemCount(itemInst));
+    }
   auto id = vm.find_symbol_by_name("player_mob_missing_item");
   if(id==nullptr) {
     if(owner.version().game==1)

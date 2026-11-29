@@ -780,10 +780,14 @@ bool Interactive::checkUseConditions(Npc& npc) {
     // themselves (the pedestals of the portal of the orc city: ORCCITY_PORTAL1_FOCUS_FUNC = Npc_RemoveInvItems of the crystal
     // after it sets its flag): checked after it, the item was gone, the hero said "I do not have the right item" and did not
     // put the crystal in, but the flag was set and the portal opened by itself
+    if(!useWithItem.empty() || !conditionFunc.empty())   // NB fix 286: DIAGNOSTICS: what a mob with an item or a condition wants
+      Tempest::Log::i("[ctx] mob use: \"",tag(),"\" scheme=",schemeName()," item=\"",useWithItem,"\" (",
+                      useWithItem.empty() ? 0 : npc.itemCount(sc.findSymbolIndex(useWithItem)),") cond=\"",conditionFunc,
+                      "\" onState=\"",onStateFunc,"\"");
     if(!useWithItem.empty()) {
       size_t it = sc.findSymbolIndex(useWithItem);
       if(it!=size_t(-1) && npc.itemCount(it)==0) {
-        sc.printMobMissingItem(npc);
+        sc.printMobMissingItem(npc,it);
         return false;
         }
       }
