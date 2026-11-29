@@ -257,11 +257,26 @@ float FightAlgo::baseDistance(const Npc& npc, const Npc& tg,  GameScript &owner)
   return baseTg + baseNpc;
   }
 
+// NB fix 304: on the PC (Union) the hero hits a dragon from a long way off. Extra reach of the hero's blow against any
+// dragon (the guild GIL_DRAGON of the scripts: 52 in NB), in cm - the one number to tune
+static constexpr float NB_DRAGON_HERO_REACH = 400.f;
+
+static bool nbIsDragon(const Npc& n, GameScript& owner) {
+  static int32_t dragon = -2;
+  if(dragon==-2) {
+    dragon = 52;
+    if(auto* sym = owner.findSymbol("GIL_DRAGON"); sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT)
+      dragon = sym->get_int();
+    }
+  return int32_t(n.guild())==dragon;
+  }
+
 float FightAlgo::prefferedAttackDistance(const Npc& npc, const Npc& tg,  GameScript &owner) const {
   auto&  gv      = owner.guildVal();
   float  baseTg  = nbRangeBase(tg, gv);
   float  baseNpc = nbRangeBase(npc,gv);
-  return baseTg + baseNpc + weaponRange(owner,npc);
+  float  bonus   = (npc.isPlayer() && nbIsDragon(tg,owner)) ? NB_DRAGON_HERO_REACH : 0.f;
+  return baseTg + baseNpc + weaponRange(owner,npc) + bonus;
   }
 
 float FightAlgo::prefferedGDistance(const Npc& npc, const Npc& tg, GameScript &owner) const {
