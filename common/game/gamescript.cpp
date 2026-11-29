@@ -6203,10 +6203,14 @@ void GameScript::tick(uint64_t dt) {
                         [this](const NbState::DotLine& l){ return l.until<tickCount(); }),st.dotLines.end());
       while(st.dotLines.size()>6)
         st.dotLines.erase(st.dotLines.begin());
+      int nLeft = 0, nMid = 0;
       for(size_t i=0; i<st.dotLines.size(); ++i) {
         const auto& l = st.dotLines[i];
         const GthFont& f = l.type==104 ? bleed : l.type==8 ? fire : l.type==5 ? poison : l.type==32 ? magic : other;
-        Gothic::inst().onPrintScreen(l.text,2,33+int(i)*3,1,f);
+        if(l.type==104)   // NB fix 313: the ticks of the bleeding in the middle of the screen
+          Gothic::inst().onPrintScreen(l.text,-1,40+(nMid++)*3,1,f);
+        else
+          Gothic::inst().onPrintScreen(l.text,2,33+(nLeft++)*3,1,f);
         }
     }
     }

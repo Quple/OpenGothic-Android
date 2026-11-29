@@ -347,7 +347,9 @@ bool DialogMenu::onStart(Npc &p, Npc &ot, bool important) {
   }
 
 void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const GthFont &font) {
-  if(x>=0 && y>=0) {
+  // NB fix 313: also a line centered in x (x<0) at a fixed y is replaced and not added again - the ticks of the bleeding are
+  // sent every frame
+  if(y>=0) {
     for(auto& sc:pscreen) {
       if(sc.x==x && sc.y==y) {
         sc.txt  = msg;

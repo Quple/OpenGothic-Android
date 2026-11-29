@@ -286,15 +286,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Test (data):** czeka.
 
 ### 313. Nowe krwawienie od broni bohatera – 🧪 (29.11.2026)
-- **Pliki:** `common/game/gamescript.cpp/.h` (`nbBleedOnHit`, `NbState::Dot::bleed`, `nbDotTick`), `common/game/damagecalculator.cpp` (`swordDamage`)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbBleedOnHit`, `NbState::Dot::bleed`, `nbDotTick`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/ui/dialogmenu.cpp` (`printScreen`: linia wyśrodkowana w poziomie jest podmieniana, nie dodawana co klatkę)
 - **Zgłoszenie (29.11):** krwawienie od broni nie działało (liczy je plugin); arkusz „NOWE KRWAWIENIE” z zasadami od użytkownika.
-- **Poprawka:** po trafieniu bohatera bronią białą losuje się krwawienie jako obrażenia w czasie (typ 4, pasek „Krwawienie: -N” po lewej).
+- **Poprawka:** po trafieniu bohatera bronią białą losuje się krwawienie jako obrażenia w czasie (typ 4, napis „-N” na środku ekranu po lewej).
   - **Szansa:** 15% + władanie/2 + maks. wytrzymałość/50 + szansa rodzaju broni (włócznia, halabarda, miecze 10%, topory 20%, szpady 5%, duale 15%); tarcza −25%.
   - **Ticki:** 2 + władanie/18 + dodatkowe rodzaju (włócznia, halabarda, duale 1, topory 2); tick co 1 s, krótszy o „prędkość tick” rodzaju.
   - **Obrażenia ticka:** (obrażenia broni/8 + maks. wytrzymałość/25 + zręczność lub siła/dzielnik rodzaju) × (1 + premia rodzaju) × 1,2 dla broni dwuręcznej; najemnik +20% (+35% po umiejętności `RX_SkillMercBleed`); tarcza −25%; obrona wroga przed cięciem: −5% za każde 30 pkt (maks. −50%), bez odejmowania stałej ochrony.
-  - **Druga rana:** po pierwszej szansa 10% (+5% broń dwuręczna, +5% umiejętność najemnika): zawsze 5 ticków, obrażenia ×1,3, jest osobną raną. Po lewej ekranu każdy tick krwawienia to sama wartość „-N” w kolorze różowym (magia jasnoniebieska, ogień żółty, trucizna zielona).
+  - **Druga rana:** po pierwszej szansa 10% (+5% broń dwuręczna, +5% umiejętność najemnika): zawsze 5 ticków, obrażenia ×1,3, jest osobną raną. Na środku ekranu każdy tick krwawienia to sama wartość „-N” w kolorze różowym, znika po 3 s (magia jasnoniebieska, ogień żółty, trucizna zielona).
   - Maks. wytrzymałość = `ATR_STAMINA_MAX × 10` (pasek wytrzymałości). Nie zrobione: „Zemsta Beliara” (−30%).
-  - **Rany sumują się** (potwierdzone z PC): każda wylosowana rana tyka osobno od razu i każdy tick pokazuje się po lewej; nowa nie zastępuje poprzedniej (limit 40 ran na jednym wrogu). Pierwsza wersja zastępowała ranę nową.
+  - **Rany sumują się** (potwierdzone z PC): każda wylosowana rana tyka osobno od razu i każdy tick pokazuje się na środku ekranu; nowa nie zastępuje poprzedniej (limit 40 ran na jednym wrogu). Pierwsza wersja zastępowała ranę nową.
 - **Założenia (arkusz nie precyzuje):** „prędkość tick” skraca odstęp 1 s o tyle procent; druga rana to wzmocniona wersja pierwszej (też wchodzi na sumę); rodzaj broni po nazwie instancji i fladze (włócznia/halabarda) oraz wymaganiach (duale, szpady).
 - **Do sprawdzenia:** na kukle po kilku ciosach przy poziomie logów 2 widać `bleeding: wound … ticks … damage …` i ubywanie życia po lewej „Krwawienie”; tarcza zmniejsza szansę.
 - **Test (data):** czeka.
