@@ -229,6 +229,16 @@ Animation::Sequence::Sequence(const zenkit::MdsAnimation& hdr, std::string_view 
   layer = p.layer;
 
   data->fpsRate   = p.fps;
+  // NB fix 308: the rolls of the acrobatics (HUMANS_ACROBATIC: T_*RUNSTRAFEL/R) last 21 frames at 25 fps = 0.84 s here, twice
+  // as long as on the PC - they are played NB_ROLL_SPEED times faster (the root moves the same way, in less time)
+  {
+    static constexpr float NB_ROLL_SPEED = 2.f;
+    std::string up(fname);
+    for(auto& c:up)
+      c = char(std::toupper(static_cast<unsigned char>(c)));
+    if(up.rfind("HUMANS_ACROBATIC-T_",0)==0 && up.find("RUNSTRAFE")!=std::string::npos)
+      data->fpsRate *= NB_ROLL_SPEED;
+    }
   data->numFrames = p.frame_count;
   data->nodeIndex = p.node_indices;
   data->samples   = p.samples;
