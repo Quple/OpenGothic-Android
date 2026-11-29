@@ -1,4 +1,6 @@
 #include "renderer.h"
+#include <Tempest/Application>
+#include <iterator>
 
 #include <Tempest/Color>
 #include <Tempest/Fence>
@@ -779,6 +781,21 @@ void Renderer::draw(Tempest::Attachment& result, Encoder<CommandBuffer>& cmd, ui
   wview.postFrameupdate();
   }
 
+// NB fix 309: the brightness of the picture - the choice [NB_OG] worldLight of the page "Ustawienia gry" (the multiplier of
+// the exposure before the tonemapping). The setting is read twice a second, not in every frame.
+static float nbWorldLightMul() {
+  static constexpr float kWorldLight[] = {1.f, 1.5f, 2.f, 2.5f, 3.f, 4.f};
+  static float    cached = 1.f;
+  static uint64_t last   = 0;
+  const uint64_t  now    = Tempest::Application::tickCount();
+  if(last==0 || now-last>500) {
+    last = now;
+    const int i = std::clamp(Gothic::settingsGetI("NB_OG","worldLight"), 0, int(std::size(kWorldLight))-1);
+    cached = kWorldLight[i];
+    }
+  return cached;
+  }
+
 void Renderer::drawTonemapping(Attachment& result, Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   struct Push {
     float brightness = 0;
@@ -793,6 +810,7 @@ void Renderer::drawTonemapping(Attachment& result, Encoder<CommandBuffer>& cmd, 
   p.gamma      = p.gamma/std::max(2.0f*settings.zVidGamma,  0.01f);
 
   static float mul = 0.f;
+  p.mul = nbWorldLightMul();   // NB fix 309
   if(mul>0)
     p.mul = mul;
 
@@ -848,6 +866,7 @@ void Renderer::drawCMAA2(Tempest::Attachment& result, Tempest::Encoder<Tempest::
   p.gamma      = p.gamma/std::max(2.0f*settings.zVidGamma,  0.01f);
 
   static float mul = 0.f;
+  p.mul = nbWorldLightMul();   // NB fix 309
   if(mul>0)
     p.mul = mul;
 

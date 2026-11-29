@@ -161,6 +161,7 @@ inline constexpr Default defaults[] = {
   {"NB_OG", "bNewItems", 1},   // NB fix 121, 122: the marks of the unread documents in the inventory
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
   {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
+  {"NB_OG", "worldLight", 2},      // NB fix 309: the brightness of the picture (the choice: x2), graphics/renderer.cpp
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
   {"NB_OG", "bVobsWithWorld", 1},  // NB fix 147: the objects (trees, fences, rocks) are drawn as far as the land
   };
@@ -207,6 +208,9 @@ inline constexpr Option shown[] = {
   {"OG_ACROBATIC", "MOBILE", "acrobatic", 2, "Akrobatyka (przewrotki na A/D)"},
   // the details
   // NB fix 109: the range of the characters (a slider of the plugin, 3000-7000): drawcommands.cpp, visibility_pass.comp
+  // NB fix 309: the whole picture (the sky, the clouds, the world) brighter than OpenGothic gives - the multiplier of the
+  // exposure before the tonemapping (the index of the choice: graphics/renderer.cpp, kWorldLight)
+  {"OG_WORLD_LIGHT", "NB_OG", "worldLight", 3, "Jasno\x9C\xE6 obrazu", "standardowa|x1,5|x2|x2,5|x3|x4"},
   {"OG_NPC_DISTANCE", "NB_OG", "npcDistance", 3, "Zasi\xEAg rysowania postaci", "bez limitu|30 m|40 m|50 m|60 m|70 m|100 m"},
   // NB fix 146, 147: "Rysowanie świata" - the range of the land and of the objects on it together (trees, fences, rocks,
   // shrines: NB_OG/bVobsWithWorld), the same setting as "Zasięg widzenia" of the options of the game
