@@ -1244,17 +1244,27 @@ void PlayerControl::implMove(uint64_t dt) {
     {
       const int side = ani==Npc::Anim::MoveL ? -1 : (ani==Npc::Anim::MoveR ? 1 : 0);
       if(side==0 || !pl.hasOverlay("HUMANS_ACROBATIC.MDS")) {
+        if(nbRollKey!=0)
+          Tempest::Log::i("[hero] acro: key released (",nbRollKey<0 ? "left" : "right",")");
         nbRollKey  = 0;
         nbRollSeen = false;
         }
       else if(side!=nbRollKey) {
         nbRollKey  = side;   // a new press: the roll starts
         nbRollSeen = false;
+        Tempest::Log::i("[hero] acro: key pressed (",side<0 ? "left" : "right",")");
         }
       else if(pl.nbInSideStep())
         nbRollSeen = true;
-      else if(nbRollSeen)
+      else if(nbRollSeen) {
         ani = Npc::Anim::Idle;   // the roll of this press is over and the key is still held: no second one
+        if(!nbRollBlockLogged) {
+          nbRollBlockLogged = true;
+          Tempest::Log::i("[hero] acro: the key is still held, the next roll is held back");
+          }
+        }
+      if(side==0 || side!=nbRollKey || !nbRollSeen)
+        nbRollBlockLogged = false;
       }
 
     if(ani!=Npc::Anim::NoAnim)

@@ -202,6 +202,7 @@ class PlayerControl final {
     float          padSide        = 0.f;
     bool           diagonalOk     = false;   //!< the walk of this tick may go off the direction of the hero
     int            nbRollKey      = 0;       //!< NB fix 305: the side key of the roll that is held (-1 left, 1 right, 0 none)
+    bool           nbRollBlockLogged = false;
     bool           nbRollSeen     = false;   //!< NB fix 305: the roll of this press has been seen playing
     uint64_t       turnAniSmooth  = 0;
     int            rotationAni    = 0;

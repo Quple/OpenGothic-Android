@@ -397,6 +397,12 @@ struct NbState {
   std::string                                 heroAnim;
   uint64_t                                    heroAnimWindow = 0;
   int                                         heroAnimLines  = 0;
+  std::string                                 heroAcro;          // NB fix 306: the layers of the acrobatics of the hero
+  uint64_t                                    heroAcroWindow = 0;
+  int                                         heroAcroLines  = 0;
+  int                                         heroRolls      = 0;   // how many rolls (side steps) have started
+  uint32_t                                    heroStrafeEl   = 0;   // the elapsed time of the side step of the last tick
+  bool                                        heroInStrafe   = false;
   const void*                                 varWorld = nullptr;
   uint64_t                                    varLearnUntil = 0;
   uint64_t                                    varNext = 0;
@@ -10878,6 +10884,54 @@ void GameScript::nbHeroWatchTick() {
       }
     st.heroAnim = cur;
   }
+
+  // NB fix 306: the acrobatics (the rolls and the jump of Humans_Acrobatic.MDS) - every change of the layers of the hero
+  // with the time of the step, to see how the rolls follow one another (the log of a roll or a jump of the hero)
+  if(hero->hasOverlay("HUMANS_ACROBATIC.MDS")) {
+    std::vector<Pose::LayerInfo> lays;
+    hero->nbAnimLayers(lays);
+    std::string cur;
+    bool        any = false;
+    bool        strafe = false;
+    uint32_t    strafeEl = 0;
+    for(auto& l:lays) {
+      if(l.seq==nullptr)
+        continue;
+      const std::string& n = l.seq->name;
+      if(n.find("STRAFE")!=std::string::npos) {
+        strafe   = true;
+        strafeEl = l.elapsed;
+        }
+      if(n.find("STRAFE")!=std::string::npos || n.find("JUMP")!=std::string::npos || n.find("FALL")!=std::string::npos)
+        any = true;
+      if(!cur.empty())
+        cur += " + ";
+      cur += n;
+      }
+    // a roll starts when a side step appears, or its time starts again (the same step played once more)
+    if(strafe && (!st.heroInStrafe || strafeEl+50<st.heroStrafeEl)) {
+      ++st.heroRolls;
+      Log::i("[hero] acro: ROLL #",st.heroRolls," started (",cur,")");
+      }
+    st.heroInStrafe = strafe;
+    st.heroStrafeEl = strafe ? strafeEl : 0;
+    if(any && cur!=st.heroAcro) {
+      if(now>st.heroAcroWindow+10000) {
+        st.heroAcroWindow = now;
+        st.heroAcroLines  = 0;
+        }
+      if(++st.heroAcroLines<=60) {
+        std::string el;
+        for(auto& l:lays)
+          if(l.seq!=nullptr)
+            el += " "+std::to_string(l.elapsed);
+        Log::i("[hero] acro: ",cur," (elapsed ms",el,") bs=",int(hero->bodyStateMasked()),
+               " air=",int(hero->isInAir())," falling=",int(hero->isFalling())," jumpAnim=",int(hero->isJumpAnim()),
+               " pos.y=",int(hero->position().y));
+        }
+      }
+    st.heroAcro = cur;
+    }
 
   if(now>=st.heroWatchNext) {
     st.heroWatchNext = now+500;
