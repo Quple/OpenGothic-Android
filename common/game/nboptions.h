@@ -160,6 +160,7 @@ inline constexpr Default defaults[] = {
   {"BELIARS_RAGE", "RX_BeliarRage_ShowVisualPos", 1},
   {"NB_OG", "bNewItems", 1},   // NB fix 121, 122: the marks of the unread documents in the inventory
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
+  {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
   {"NB_OG", "bVobsWithWorld", 1},  // NB fix 147: the objects (trees, fences, rocks) are drawn as far as the land
   };
@@ -200,6 +201,8 @@ inline constexpr Option shown[] = {
   {"GAMEPLAY_PARTY_SPRINT", "AST", "bTogglePartySprint", 2},         // NB fix 108: RX_RestoreSprint
   // NB fix 136: the bodies with nothing to take go away (game/gamescript.cpp, nbBodiesTick)
   {"OG_REMOVE_BODIES", "NB_OG", "bRemoveBodies", 2, "Usuwanie pustych cia³"},
+  // NB fix 302: AST/bSkipXardasPyrokarSpeech of the scripts (B_GetTime) reads this one (gamescript.cpp, Menu_ReadInt)
+  {"OG_SKIP_MAGE_SPEECH", "NB_OG", "bSkipMageSpeech", 2, "Pomijaj mow\xEA Xardasa i Pyrokara"},
   // NB fix 108: the acrobatics of the touch screen (NB fix 86) - here instead of the settings of the touch screen
   {"OG_ACROBATIC", "MOBILE", "acrobatic", 2, "Akrobatyka (przewrotki na A/D)"},
   // the details

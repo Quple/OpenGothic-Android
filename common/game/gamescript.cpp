@@ -317,6 +317,8 @@ struct NbState {
   std::vector<std::weak_ptr<zenkit::INpc>>    bossFight;
   uint64_t                                    nextBossTick  = 0;
   uint64_t                                    nextIzulgTick = 0;   // NB fix 297
+  uint64_t                                    nextRitualHint = 0;  // NB fix 302
+  uint64_t                                    ritualHintAt = 0;    // NB fix 302
   bool                                        bossFightLoaded = false;
   // NB fix 265: the ghosts of the last phase of Raven that do not come to him
   struct RavenGhost { uint64_t since = 0; float best = 0; };
@@ -2002,6 +2004,17 @@ void GameScript::initCommon() {
     // the default values of the options of the plugin, as Union writes them into Gothic.ini at the start
     NbOptions::ensureDefaults();
     bindNb("MENU_READINT", [](std::string_view sec, std::string_view key) -> int32_t {
+      // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos was skipped at once (the value
+      // came from an old Gothic.ini): now its own option of the port, off by default
+      if(sec=="AST" && key=="bSkipXardasPyrokarSpeech") {
+        static bool logged = false;
+        if(!logged) {
+          logged = true;
+          Log::i("NB speech: bSkipXardasPyrokarSpeech in the ini = ",Gothic::settingsGetI(sec,key),", the option of the port (NB_OG/bSkipMageSpeech) = ",
+                 Gothic::settingsGetI("NB_OG","bSkipMageSpeech"));
+          }
+        return Gothic::settingsGetI("NB_OG","bSkipMageSpeech");
+        }
       return Gothic::settingsGetI(sec,key);
       });
     bindNb("MENU_WRITEINT", [](std::string_view sec, std::string_view key, int32_t value) {
@@ -11928,6 +11941,22 @@ void GameScript::nbBossTick() {
           nbCtx("izulg: base fight animations on, overlays: ",ov.empty() ? "-" : ov);
           }
         }
+    }
+
+  if(tickCount()>=st.nextRitualHint) {
+    // NB fix 302: the ritual of the Eye of Innos - Vatras refuses to talk for 60 s after DIA_Vatras_Beginn, then the
+    // important dialog DIA_Vatras_AugeGeheilt starts only when the hero is within 5 m of him (B_AssessPlayer, PERC_DIST_DIALOG);
+    // nothing tells it, so a hint when the time is over and the hero stands farther
+    st.nextRitualHint = tickCount()+2000;
+    auto* run = vm.find_symbol_by_name("RITUALINNOSEYERUNS");
+    if(run!=nullptr && run->type()==zenkit::DaedalusDataType::INT && run->get_int()==1 && nbIntVar("KAPITEL")==3) {
+      if(auto* vat = vm.find_symbol_by_name("VLK_439_VATRAS"); vat!=nullptr && vat->type()==zenkit::DaedalusDataType::INSTANCE)
+        if(Npc* n = world().findNpcByInstance(size_t(vat->index())))
+          if(!n->isRefuseTalk() && !n->isDead() && n->qDistTo(*hero)>520.f*520.f && st.ritualHintAt+30000<tickCount()) {
+            st.ritualHintAt = tickCount();
+            Gothic::inst().onPrint(Scripting::utf8ToGame("Rytuał dobiegł końca – podejdź do Vatrasa.").c_str());
+            }
+      }
     }
 
   if(!st.bossFightLoaded) {
