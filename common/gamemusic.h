@@ -39,6 +39,8 @@ class GameMusic final {
     /// NB fix 174: no music while a game is loaded (after a death too): the synthesizer of the music did not keep up with the
     /// thread of the loading and the sound stuttered. As the original, the loading screen is silent
     void      setLoadMute(bool m);
+    /// NB fix 282: the music of the menu (SYS_MENU) is silent: too loud. It ends with the menu
+    void      setMenuMute(bool m);
     void      setMusic(Music m);
     void      setMusic(const zenkit::IMusicTheme &theme, Tags t);
     void      clearZoneMusic();
@@ -57,7 +59,7 @@ class GameMusic final {
     void      setupSettings();
     void      playCurrent();
     void      applyEnabled();
-    bool      isOn() const { return enabled && !scriptMute && !loadMute; }
+    bool      isOn() const { return enabled && !scriptMute && !loadMute && !menuMute; }
 
     static GameMusic* instance;
 
@@ -73,6 +75,7 @@ class GameMusic final {
     bool                 enabled = true;
     bool                 scriptMute = false;   // NB fix 116
     bool                 loadMute   = false;   // NB fix 174
+    bool                 menuMute   = false;   // NB fix 282
     bool                 playing    = true;    // the music really plays (enabled and not muted)
     int                  lastMusicSetting = -1;
     bool                 zoneMusicActive = true;

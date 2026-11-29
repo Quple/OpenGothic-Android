@@ -890,6 +890,13 @@ void GameMusic::setLoadMute(bool m) {
   applyEnabled();
   }
 
+void GameMusic::setMenuMute(bool m) {
+  if(menuMute==m)
+    return;
+  menuMute = m;
+  applyEnabled();
+  }
+
 void GameMusic::applyEnabled() {
   const bool on    = isOn();
   const bool wasOn = playing;

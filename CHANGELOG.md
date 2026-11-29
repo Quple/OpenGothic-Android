@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **282**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **283**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – 🧪
-2. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
-3. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
-4. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
-5. **266** – szybki atak (QUICK) szpadą/rapierem: tempo ×1,3 zamiast ×3,45 – ✅
+1. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
+2. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – 🧪
+3. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
+4. **268** – diagnostyka: łucznik-potwór (np. „Przeklęty szkielet łucznik”) nie strzela do bohatera – log decyzji o wyborze łuku – 🧪
+5. **267** – szybki atak (QUICK) halabardą: tempo ×1,3 (była ×2,3 jak broń orków) – 🧪
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 282. Muzyka menu wyciszona – 🧪 (29.11.2026)
+- **Pliki:** `common/gamemusic.cpp`, `common/gamemusic.h`, `common/ui/gamemenu.cpp`, `common/mainwindow.cpp`.
+- **Zgłoszenie:** muzyka w menu jest za głośna i drażni.
+- **Zmiana:** `GameMusic::setMenuMute` – gdy menu zażąda motywu `SYS_MENU` (menu główne i menu w grze), muzyka jest wyciszona (jak wyciszenie 116 i 174), aż menu się zamknie (`MainWindow::tick` zdejmuje wyciszenie, gdy `rootMenu` nie jest aktywne). Inna muzyka, efekty i muzyka gry bez zmian.
+- **Do sprawdzenia:** w menu głównym i w menu w grze (Esc) cisza zamiast muzyki; po powrocie do gry muzyka wraca; dźwięki klikania w menu nadal grają.
 - **Test (data):** czeka.
 
 ### 281. Kule ognia Li'Kerha 4 × mniejsze – 🧪 (29.11.2026)

@@ -2429,11 +2429,14 @@ void GameMenu::processMusicTheme() {
     if(auto theme = music["SYS_MENU"]) {
       GameMusic::inst().clearTrackOverride();
       GameMusic::inst().setMusic(*theme,GameMusic::mkTags(GameMusic::Std,GameMusic::Day));
+      GameMusic::inst().setMenuMute(true);   // NB fix 282
       }
     return;
     }
-  if(menu->music_theme=="SYS_MENU")
+  if(menu->music_theme=="SYS_MENU") {
     GameMusic::inst().clearTrackOverride();
+    GameMusic::inst().setMenuMute(true);   // NB fix 282: the music of the menu is silent
+    }
   if(auto theme = music[menu->music_theme])
     GameMusic::inst().setMusic(*theme,GameMusic::mkTags(GameMusic::Std,GameMusic::Day));
   }

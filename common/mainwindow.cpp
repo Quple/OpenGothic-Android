@@ -1566,6 +1566,9 @@ uint64_t MainWindow::tick() {
     return 0;
   lastTick  = time;
 
+  if(!rootMenu.isActive())
+    GameMusic::inst().setMenuMute(false);   // NB fix 282: the silence of the menu music ends with the menu
+
   auto st = Gothic::inst().checkLoading();
   if(st==Gothic::LoadState::Finalize || st==Gothic::LoadState::FailedLoad || st==Gothic::LoadState::FailedSave) {
     const std::string failure = Gothic::inst().loadError();
