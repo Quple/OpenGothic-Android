@@ -55,6 +55,7 @@ class Animation final {
       uint32_t                                    firstFrame=0;
       uint32_t                                    lastFrame =0;
       float                                       fpsRate   =60.f;
+      float                                       moveScale =1.f; // NB 308: scale of the root movement (acrobatic rolls)
       uint32_t                                    numFrames =0;
 
       std::vector<zenkit::MdsSoundEffectGround>   gfx;

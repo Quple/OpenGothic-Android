@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **308** – przewrót w bok z akrobatyką trwa o połowę krócej (0,84 s → 0,42 s) – 🧪
+1. **308** – przewrót w bok z akrobatyką przesuwa o połowę krócej (394 → 197 cm), czas bez zmian – 🧪
 2. **307** – skok z akrobatyką: lądowanie od razu przewrotem do stania, bez „spadania” i drugiego przewrotu; logger przewrotów dłuższy o czasy i dystans – 🧪
 3. **306** – akrobatyka: logger przewrotów i skoku (`[hero] acro:`) – ile razy startuje przewrót, jak po sobie idą animacje; bez zmiany zachowania – 🧪
 4. **305** – akrobatyka: jedno naciśnięcie kroku w bok (A/D, strzałki) to jeden przewrót, jak na PC; trzymany klawisz nie startuje drugiego – 🧪
@@ -285,12 +285,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 308. Przewrót w bok z akrobatyką – dwa razy szybciej – 🧪 (29.11.2026)
-- **Plik:** `common/graphics/mesh/animation.cpp` (`Sequence`, stała `NB_ROLL_SPEED`).
-- **Zgłoszenie:** bohater „turla się dwa razy”, na PC raz; propozycja: czas przewrotu podzielić na 2.
-- **Z logu (306, 559e5dd9):** jeden start przewrotu na dotknięcie (bez powtórek), `T_1HRUNSTRAFEL` trwa 845–859 ms (21 klatek po 25 na s = 0,84 s) i przesuwa bohatera o 394 cm (tyle ma korzeń w samej animacji: od +110 do −283 cm).
-- **Poprawka:** animacje `HUMANS_ACROBATIC-T_*RUNSTRAFEL/R` (przewroty w bok, wszystkie tryby broni) grane 2× szybciej: ok. 0,42 s. Dystans bez zmian (394 cm w krótszym czasie); zmiana tylko tych animacji, krok w bok bez akrobatyki i skok bez zmian.
-- **Do sprawdzenia:** przewrót w bok trwa o połowę krócej (w logu `ROLL #N ended after ~420 ms`); jeśli bohater leci za daleko – dystans do ustawienia osobno (pół: ~200 cm).
+### 308. Przewrót w bok z akrobatyką – dystans o połowę krótszy – 🧪 (29.11.2026)
+- **Pliki:** `common/graphics/mesh/animation.cpp/.h` (`Sequence::speed`, `AnimData::moveScale`, stała `NB_ROLL_DIST`).
+- **Zgłoszenie:** bohater „turla się dwa razy”, na PC raz; wniosek z testu: za daleko, trzeba skrócić **odległość** (nie czas).
+- **Z logu (306, 559e5dd9):** jeden start przewrotu na dotknięcie (bez powtórek), `T_1HRUNSTRAFEL` trwa 845–859 ms i przesuwa bohatera o 394 cm (tyle ma korzeń w samej animacji).
+- **Poprawka:** ruch korzenia animacji `HUMANS_ACROBATIC-T_*RUNSTRAFEL/R` (przewroty w bok, wszystkie tryby broni) mnożony przez 0,5: ok. **197 cm**. Czas animacji bez zmian (0,84 s) – pierwsza wersja (2× szybciej) została wycofana. Krok w bok bez akrobatyki i skok bez zmian.
+- **Do sprawdzenia:** przewrót w bok przesuwa o ok. 2 m (w logu `ROLL #N ended … moved ~197 cm`).
 - **Test (data):** czeka.
 
 ### 307. Skok z akrobatyką – lądowanie przewrotem bez „spadania” – 🧪 (29.11.2026)

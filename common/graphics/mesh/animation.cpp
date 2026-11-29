@@ -229,15 +229,15 @@ Animation::Sequence::Sequence(const zenkit::MdsAnimation& hdr, std::string_view 
   layer = p.layer;
 
   data->fpsRate   = p.fps;
-  // NB fix 308: the rolls of the acrobatics (HUMANS_ACROBATIC: T_*RUNSTRAFEL/R) last 21 frames at 25 fps = 0.84 s here, twice
-  // as long as on the PC - they are played NB_ROLL_SPEED times faster (the root moves the same way, in less time)
+  // NB fix 308: the rolls of the acrobatics (HUMANS_ACROBATIC: T_*RUNSTRAFEL/R) travel 394 cm here, twice as far as on the PC -
+  // the root movement is scaled by NB_ROLL_DIST (197 cm), the speed of the animation is unchanged
   {
-    static constexpr float NB_ROLL_SPEED = 2.f;
+    static constexpr float NB_ROLL_DIST = 0.5f;
     std::string up(fname);
     for(auto& c:up)
       c = char(std::toupper(static_cast<unsigned char>(c)));
     if(up.rfind("HUMANS_ACROBATIC-T_",0)==0 && up.find("RUNSTRAFE")!=std::string::npos)
-      data->fpsRate *= NB_ROLL_SPEED;
+      data->moveScale = NB_ROLL_DIST;
     }
   data->numFrames = p.frame_count;
   data->nodeIndex = p.node_indices;
@@ -529,7 +529,7 @@ void Animation::Sequence::processEvent(const zenkit::MdsEventTag& e, Animation::
 
 Tempest::Vec3 Animation::Sequence::speed(uint64_t at, uint64_t dt) const {
   auto a = translateXZ(at), b=translateXZ(at+dt); // note: at-dt vs at is more correct probably
-  Tempest::Vec3 f = b-a;
+  Tempest::Vec3 f = (b-a)*data->moveScale;
 
   if(reverse)
     return -f;
