@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **310**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **311**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
-2. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
-3. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
-4. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
-5. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+1. **310** – skalowanie broni zręcznościowych (rapier, szabla): bija zręcznością zamiast siły, plus „dodatkowe obrażenia” z opisu broni (czyste + % zręczności) – 🧪
+2. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
+3. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
+4. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
+5. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 310. Skalowanie broni zręcznościowych (rapier, szabla) – 🧪 (29.11.2026)
+- **Plik:** `common/game/damagecalculator.cpp` (`swordDamage`).
+- **Zgłoszenie (29.11):** rapier wymaga zręczności, a obrażenia rosną od siły.
+- **Przyczyna:** port liczył każdy cios w walce wręcz jako siła + obrażenia broni. Na PC robi to wtyczka (natywnie): skrypty NB tylko oznaczają bronie – bit `BIT_ITEM_DEX_SWORD` (bit 26 w `C_Item.hp`, `SetItemVarTrue`) i wagi `RX_SetWeightValue`: `RX_W_PUREDAMAGE` (2) i `RX_W_DEXTERITYDAMAGE` (8). Opis broni „Dodat. obr.: 40 + 12% względem zręczności” to właśnie te dwie wagi. Port wag w ogóle nie używał przy ciosie.
+- **Poprawka:** (1) broń zręcznościowa (rapier, szabla, kama…) bije **zręcznością zamiast siły**; (2) do ciosu dochodzą „dodatkowe obrażenia” = czyste obrażenia + (procent × zręczność / 100), dla każdej broni, która je ma; ochrona celu ich nie zmniejsza. W logu `DMG2:  NB weapon: dex weapon=… base=… pure=… dex%=… extra=…`.
+- **Czego jeszcze nie ma:** przebicie pancerza (%), premie na nieumarłych, orków, duchy i demony, odnawianie życia z ciosu (pozostałe wagi `RX_W_*`) – wtyczka robi to natywnie, wzoru nie widać w skryptach.
+- **Założenie do sprawdzenia:** dokładny wzór PC jest tylko wywnioskowany z opisów broni (zręczność zamiast siły, dodatek jako suma). Do kalibracji potrzebny jeden cios z PC rapierem na znanym przeciwniku (staty bohatera, broń, obrażenia, ochrona celu) i ten sam w porcie (log `DMG2`).
 - **Test (data):** czeka.
 
 ### 309. Jasność obrazu – ustawienie w „Ustawieniach gry” – ✅ (29.11.2026)

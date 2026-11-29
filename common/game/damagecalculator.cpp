@@ -6,6 +6,7 @@
 #include "world/world.h"
 #include "world/bullet.h"
 #include "gothic.h"
+#include "game/nbiteminfo.h"
 
 #include <Tempest/Log>
 
@@ -238,6 +239,21 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
         ++kinds;
         dmgSum += std::max(src.damage[i],0);
         }
+    // NB fix 310: the scaling of the weapons of New Balance (on the PC it is done by the plugin, the scripts only mark the
+    // weapons): a weapon of dexterity (rapier, sabre: BIT_ITEM_DEX_SWORD, bit 26 of C_Item.hp) hits with the dexterity,
+    // not with the strength; "Dodat. obr.: A + B% wzgledem zrecznosci" of the description of a weapon is its
+    // RX_W_PUREDAMAGE (A) and RX_W_DEXTERITYDAMAGE (B) - added to the whole blow, the protection does not take it
+    int nbExtra = 0, nbDexPct = 0, nbPure = 0;
+    bool nbDexWeapon = false;
+    if(auto* w = nsrc.inventory().activeWeapon()) {
+      const auto& wh = w->handle();
+      nbDexWeapon = ((uint32_t(wh.hp)>>26) & 1u)!=0;
+      nbPure      = NbItemInfo::weight(uint32_t(wh.symbol_index()),2);   // RX_W_PUREDAMAGE
+      nbDexPct    = NbItemInfo::weight(uint32_t(wh.symbol_index()),8);   // RX_W_DEXTERITYDAMAGE
+      }
+    if(nbDexWeapon)
+      str = nsrc.attribute(Attribute::ATR_DEXTERITY);
+    nbExtra = std::max(nbPure,0) + nsrc.attribute(Attribute::ATR_DEXTERITY)*std::max(nbDexPct,0)/100;
     for(unsigned int i=0; i<zenkit::DamageType::NUM; ++i) {
       if((dtype & (1<<i))==0)
         continue;
@@ -254,6 +270,12 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
         value += vd;
         invincible = false;
         }
+      }
+
+    if(!invincible && nbExtra>0) {
+      value += nbExtra;
+      if(NbLog::level()>=NbLog::Full || nbDexWeapon)
+        Tempest::Log::d("DMG2:  NB weapon: dex weapon=",int(nbDexWeapon)," base=",str," pure=",nbPure," dex%=",nbDexPct," extra=",nbExtra);
       }
 
     // NB fix 208: the magic damage of a magic weapon of the hero (a staff, a magic blade)
