@@ -248,6 +248,20 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
     if(auto* w = nsrc.inventory().activeWeapon()) {
       const auto& wh = w->handle();
       nbDexWeapon = ((uint32_t(wh.hp)>>26) & 1u)!=0;
+      // NB fix 310: the rapiers (BIT_ITEM_PIERCE_DAMAGE), the spears and the like have no such bit - a weapon that asks only
+      // for dexterity (no strength) is a weapon of dexterity as well (Krwiozerca, Krwiopijca, the rapiers of the chief...)
+      if(!nbDexWeapon) {
+        bool reqDex = false, reqStr = false;
+        for(size_t k=0; k<zenkit::IItem::condition_count; ++k) {
+          if(wh.cond_value[k]<=0)
+            continue;
+          if(wh.cond_atr[k]==int32_t(Attribute::ATR_DEXTERITY))
+            reqDex = true;
+          if(wh.cond_atr[k]==int32_t(Attribute::ATR_STRENGTH))
+            reqStr = true;
+          }
+        nbDexWeapon = reqDex && !reqStr;
+        }
       nbPure      = NbItemInfo::weight(uint32_t(wh.symbol_index()),2);   // RX_W_PUREDAMAGE
       nbDexPct    = NbItemInfo::weight(uint32_t(wh.symbol_index()),8);   // RX_W_DEXTERITYDAMAGE
       }
