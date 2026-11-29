@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – 🧪
+1. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
 2. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
 3. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
 4. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
@@ -285,12 +285,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 289. Piedestały portalu miasta orków: dotyk nie wyzwala funkcji – 🧪 (29.11.2026)
+### 289. Piedestały portalu miasta orków: dotyk nie wyzwala funkcji – ✅ (29.11.2026)
 - **Plik:** `common/world/triggers/abstracttrigger.cpp`.
 - **Zgłoszenie:** kryształy w piedestałach miasta orków (Dolina Cieni) aktywują się same przy podejściu, a w grze mają być wkładane ręcznie.
 - **Przyczyna (log ccac80b6):** `[ctx] trigger script: "ORC_PORTAL2_FOCUSTRIGGER" -> ORCCITY_PORTAL2_FOCUS_FUNC (event 5, …)` – event 5 to dotyk. Wyzwalacz (`oCTriggerScript`) odpalał funkcję, gdy bohater dotknął jego pola, bez użycia piedestału. Funkcja nie sprawdza przedmiotu, tylko ustawia flagę i zabiera kryształ.
 - **Zmiana:** `oCTriggerScript` o nazwie z `FOCUSTRIGGER` ignoruje dotyk postaci i obiektów (`onIntersect`, `Cb::onCollide`). Zostaje wywołanie z mobu (`ORC_PORTAL_FOCUSTRIGGERLIST*`), czyli po włożeniu kryształu.
-- **Test (data):** czeka – zapis z obydwoma kryształami w ekwipunku, przed aktywacją piedestałów.
+- **Test (29.11.2026):** ✅ kryształy wkłada się ręcznie, kryształ leży na piedestale, po drugim po ok. 2 s otwiera się krata do Doliny Cieni.
 
 ### 288. Rejestrator AI w `nbcalls.cfg` – 🧪 (29.11.2026)
 - **Pliki:** `common/utils/nbcalls.cpp`, `common/utils/nbcalls.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/game/gamescript.cpp`, `common/game/gamescript.h`.
