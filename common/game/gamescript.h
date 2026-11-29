@@ -274,7 +274,7 @@ class GameScript final {
     void             nbShotsTick(uint64_t dt);                 // NB fix 157: the projectiles of the monsters
     void             nbShoot(Npc& src, Npc& dst, const VisualFx& vfx, int32_t damage, int32_t damageType);
     void             nbShootDir(Npc& src, const Tempest::Vec3& from, const Tempest::Vec3& dir, float range,
-                                const VisualFx& vfx, int32_t damage, int32_t damageType);   // NB fix 192
+                                const VisualFx& vfx, int32_t damage, int32_t damageType, float sizeMul=1.f);   // NB fix 192, 281
     void             nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType);
     void             nbDotTick();                              // NB fix 106: the damage over time
     void             nbOnDamage(Npc& target, Npc& attacker);   // NB fix 82, 83: RX_OnDamage - the music of the bosses, the knock down

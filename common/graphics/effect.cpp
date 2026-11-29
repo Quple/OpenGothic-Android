@@ -79,6 +79,8 @@ void Effect::setupPfx(World& owner) {
     pfx.setMeshEmitter(objectMesh,nullptr);
   pfx.setActive(active);
   pfx.setLooped(looped);
+  if(pfxScale!=1.f)
+    pfx.setSizeScale(pfxScale);
   }
 
 void Effect::setupSfx(World& owner) {
@@ -201,6 +203,13 @@ void Effect::setOrigin(Npc* npc) {
   gfx.setOrigin(npc);
   syncAttachesSingle(pos);
   setupCollision(npc->world());
+  }
+
+void Effect::setSizeScale(float s) {
+  if(next!=nullptr)
+    next->setSizeScale(s);
+  pfxScale = s;
+  pfx.setSizeScale(s);
   }
 
 void Effect::setObjMatrix(const Tempest::Matrix4x4& mt) {

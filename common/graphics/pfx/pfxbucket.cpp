@@ -128,6 +128,7 @@ PfxBucket::Block& PfxBucket::getBlock(ImplEmitter &e) {
     auto& p = block[e.block];
     p.pos   = e.pos;
     }
+  block[e.block].sizeMul = e.sizeMul;
   return block[e.block];
   }
 
@@ -140,6 +141,7 @@ size_t PfxBucket::allocEmitter() {
     auto& b = impl[i];
     if(b.st==S_Free) {
       b.st = S_Inactive;
+      b.sizeMul = 1.f;
       return i;
       }
     }
@@ -574,8 +576,8 @@ void PfxBucket::buildSsbo() {
       const float clA   = (std::min(a, 0.1f)/0.1f)*visAlphaStart*(1.f-a) + (std::min(1.f-a, 0.1f)/0.1f)*visAlphaEnd*a;
 
       const float scale = 1.f*(1.f-a) + a*visSizeEndScale;
-      const float szX   = visSizeStart.x*scale;
-      const float szY   = visSizeStart.y*scale;
+      const float szX   = visSizeStart.x*scale*p.sizeMul;
+      const float szY   = visSizeStart.y*scale*p.sizeMul;
       const float szZ   = 0.1f*((szX+szY)*0.5f);
 
       struct Color {

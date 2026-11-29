@@ -148,6 +148,18 @@ void PfxEmitter::setLooped(bool loop) {
     v.next->setLooped(loop);
   }
 
+void PfxEmitter::setSizeScale(float s) {
+  if(bucket==nullptr)
+    return;
+  std::lock_guard<std::recursive_mutex> guard(bucket->parent.sync);
+  auto& v = bucket->get(id);
+  v.sizeMul = s;
+  if(v.block!=size_t(-1))
+    bucket->getBlock(*this).sizeMul = s;
+  if(v.next!=nullptr)
+    v.next->setSizeScale(s);
+  }
+
 void PfxEmitter::setMesh(const MeshObjects::Mesh* mesh, const Pose* pose) {
   setMeshEmitter((mesh!=nullptr) ? mesh->toMeshEmitter() : nullptr,pose);
   }

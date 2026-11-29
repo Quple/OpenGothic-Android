@@ -33,6 +33,7 @@ class PfxEmitter {
     void     setActive(bool act);
     bool     isActive() const;
     void     setLooped(bool loop);
+    void     setSizeScale(float s);   // NB fix 281: smaller or bigger particles
     void     setMesh(const MeshObjects::Mesh* mesh, const Pose* pose);
     void     setMeshEmitter(const PfxEmitterMesh* mesh, const Pose* pose);
 

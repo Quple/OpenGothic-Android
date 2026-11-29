@@ -9934,7 +9934,7 @@ void GameScript::nbImarahEnd(Npc& npc, int32_t cooldown, bool resetTimer) {
   }
 
 void GameScript::nbShootDir(Npc& src, const Tempest::Vec3& from, const Tempest::Vec3& dir, float range,
-                            const VisualFx& vfx, int32_t damage, int32_t damageType) {
+                            const VisualFx& vfx, int32_t damage, int32_t damageType, float sizeMul) {
   auto& st = nbStates[this];
   NbState::Shot sh;
   sh.vfx    = &vfx;
@@ -9951,6 +9951,8 @@ void GameScript::nbShootDir(Npc& src, const Tempest::Vec3& from, const Tempest::
   sh.left   = range;
   sh.until  = tickCount()+uint64_t(sh.left/sh.speed)+500;
   sh.fx     = Effect(vfx,world(),sh.pos,SpellFxKey::Cast);
+  if(sizeMul!=1.f)
+    sh.fx.setSizeScale(sizeMul);
   sh.fx.setActive(true);
   sh.fx.setLooped(true);
   st.shots.push_back(std::move(sh));
@@ -12079,7 +12081,7 @@ void GameScript::nbLikerhVolleyTick() {
   if(len<10.f)
     return;
   const int32_t dmg = std::max(1,25*std::max(100,nbIntVar("RX_MONSTERPOWER"))/100);
-  nbShootDir(*boss,at,dir/len,len+300.f,*fx,dmg,8);   // DAM_FIRE
+  nbShootDir(*boss,at,dir/len,len+300.f,*fx,dmg,8,0.25f);   // DAM_FIRE; NB fix 281: a quarter of the size of the fire bolt of the rune (as on PC)
   if(st.likerhLeft==0)
     nbCtx("likerh: a volley of fire bolts from ",holes ? "the holes " : "the ring ",st.likerhGroup," (",holes ? from.size() : size_t(0)," holes found, ",len," cm), ",dmg," damage each");
   }

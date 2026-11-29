@@ -38,6 +38,7 @@ class PfxBucket {
       const Pose*           pose = nullptr;
 
       uint64_t      waitforNext = 0;
+      float         sizeMul     = 1.f;   // NB fix 281: the size of the particles of this emitter
       std::unique_ptr<PfxEmitter> next;
       };
 
@@ -94,6 +95,7 @@ class PfxBucket {
       size_t        count     = 0;
 
       Tempest::Vec3 pos       = {};
+      float         sizeMul   = 1.f;
       };
 
     struct Trail final {

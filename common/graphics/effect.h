@@ -33,6 +33,7 @@ class Effect final {
 
     void     setActive(bool e);
     void     setLooped(bool l);
+    void     setSizeScale(float s);   // NB fix 281: the size of the particles
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);
@@ -94,6 +95,7 @@ class Effect final {
     bool                  active    = false;
     bool                  looped    = false;
     bool                  noPhysics = false;
+    float                 pfxScale  = 1.f;
 
     // The spell without a projectile (Whirlwind, Swarm) flies from the hand of the caster to the target
     bool                  flight       = false;
