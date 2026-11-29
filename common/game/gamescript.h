@@ -90,6 +90,8 @@ class GameScript final {
     /// Ikarus and LeGo (see game/compatibility): the events of the game that the libraries hook in the original engine.
     /// All of them do nothing when the mod does not use the libraries.
     bool         hasDma() const { return dma!=nullptr; }
+    /// the sampling profiler (utils/profiler.h) gets the program counter of the VM and the functions of the scripts
+    void         profilerAttach();
     void         dmaChangeLevel(bool begin);
     void         dmaSave(Serialize& fout);
     void         dmaBeforeSave();

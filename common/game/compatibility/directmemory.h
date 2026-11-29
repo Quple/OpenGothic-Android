@@ -4,6 +4,7 @@
 
 #include "game/gamescript.h"
 
+#include <array>
 #include <map>
 #include <functional>
 #include <unordered_map>
@@ -357,6 +358,11 @@ class DirectMemory {
     // winapi
     void        setupWinapiFunctions();
     void        setupUtilityFunctions();
+    /// the hot functions of LeGo answered here (the hash tables of PermMem), each one only when its bytecode is the known one
+    void        setupNativeLeGo(const std::array<uint32_t,256>& crcTable);
+    /// the opcodes of a function of the scripts and the names of the functions it calls ("pushv movi bl:_^ ..."), to see that
+    /// a function that is answered natively is the one of LeGo and not a version that a mod has changed
+    std::string bytecodeShape(const zenkit::DaedalusSymbol& fn);
     void        setupHookEngine();
     void        setupzCParserFunctions();
     void        setupInitFileFunctions();

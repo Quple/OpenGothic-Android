@@ -17,6 +17,7 @@
 #if defined(__IOS__) || defined(__ANDROID__)
 #include "utils/installdetect.h"
 #include <filesystem>
+#include <chrono>
 #include <cstdlib>
 #endif
 
@@ -98,8 +99,22 @@ int main(int argc,const char** argv) {
       GameLog::push(mode==Tempest::Log::Error ? GameLog::Error : mode==Tempest::Log::Debug ? GameLog::Debug : GameLog::Info, text);
       logFile.write(text,std::strlen(text));
       logFile.write("\n",1);
+#if defined(__ANDROID__)
       if(mode==Tempest::Log::Error)
         logFile.flush();
+#else
+      // an error goes to the disk at once, but not more often than four times a second: the scripts of a mod can write
+      // thousands of them (a run of all the dialogs of CoM: up to 20% of the time in FlushFileBuffers). A crash writes the
+      // rest first (CrashLog::setLogFlush below).
+      if(mode==Tempest::Log::Error) {
+        static auto last = std::chrono::steady_clock::time_point();
+        const auto  now  = std::chrono::steady_clock::now();
+        if(now-last>=std::chrono::milliseconds(250)) {
+          last = now;
+          logFile.flush();
+          }
+        }
+#endif
 #if defined(__ANDROID__)
       // the engine reports a pipeline before the driver compiles it: if the driver takes the process down, the line is the last one
       if(mode==Tempest::Log::Debug) {
@@ -109,6 +124,7 @@ int main(int argc,const char** argv) {
         }
 #endif
       });
+    CrashLog::setLogFlush([](){ logFile.flush(); });
     }
   catch(...) {
     // the log is kept in the memory anyway, for the menu of the developer

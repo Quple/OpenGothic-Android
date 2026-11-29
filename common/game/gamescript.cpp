@@ -20,6 +20,7 @@
 #include "commandline.h"
 #include "gothic.h"
 #include "game/dialogtest.h"
+#include "utils/profiler.h"
 
 using namespace Tempest;
 
@@ -4119,4 +4120,13 @@ DialogTest& GameScript::dialogTest() {
 bool GameScript::doesNpcKnowInfo(const zenkit::INpc& npc, size_t infoInstance) const {
   auto id = std::make_pair(vm.find_symbol_by_instance(npc)->index(),infoInstance);
   return dlgKnownInfos.find(id)!=dlgKnownInfos.end();
+  }
+
+void GameScript::profilerAttach() {
+  std::vector<std::pair<uint32_t,std::string>> fn;
+  for(auto& s:vm.symbols()) {
+    if(s.type()==zenkit::DaedalusDataType::FUNCTION && s.is_const() && !s.is_external() && !s.is_member())
+      fn.emplace_back(s.address(),s.name());
+    }
+  Profiler::setScript(vm.pc_address(),std::move(fn));
   }

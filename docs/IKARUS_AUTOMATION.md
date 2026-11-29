@@ -53,7 +53,7 @@ Mod:
 $g = 'C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana'
 python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini                        # tylko statycznie
 python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 30; comcheck test ikarus; comcheck fix all; wait 5" --timeout 300
-python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 30; dlgall; waitfor Done: 900; wait 5" --timeout 1000 --out build-ikarus/com-dialogs   # wszystkie 6145 dialogów, ok. 3 min (PC, Ryzen 7 5800X3D); po crashu: "wait 30; dlgall resume; waitfor Done: ..."
+python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 30; dlgall; waitfor Done: 900; wait 5" --timeout 1000 --out build-ikarus/com-dialogs   # wszystkie 6145 dialogów, ok. 2,6 min (laptop, Ryzen 5 5600H, 29.11); po crashu: "wait 30; dlgall resume; waitfor Done: ..."
 # log z telefonu:
 python tools/ikarus/worklist.py --audit build-ikarus/TheChroniclesOfMyrtana/audit --dat build-ikarus/TheChroniclesOfMyrtana/GOTHIC.DAT --gaps <log.txt> --out build-ikarus/phone
 ```
@@ -223,6 +223,38 @@ Plan dalszej pracy, stan i polecenia dla agenta: **`docs/PLAN_0_100.md`**. Krót
    spoza swojego świata”.
 9. `Mem32::implAlloc` (pierwszy pasujący wolny blok) dalej przegląda bloki liniowo; przy obecnej liczbie alokacji to nie
    jest wąskie gardło.
+
+## Postęp 29.11 na laptopie: wydajność `dlgall`
+
+Pełny przebieg `dlgall` (6145 dialogów) na laptopie (Ryzen 5 5600H): **156,9 s**, bez crasha (5587 ok, 280 issues,
+151 cond-unsolved, 106 cond-false, 21 skipped; świat na końcu `ARCHOLOS_ENDGAME` po `Q602_START`, tak samo przed
+zmianami). Przed zmianami ten sam przebieg po 19 min doszedł do 4000 dialogów (limit `-autoexit`), bo zwalniał z każdym
+dialogiem; na tych 4000 statusy są identyczne co do wiersza. Na początku przebiegu: ok. 1460 dialogów na minutę przed,
+ok. 3660 po.
+Gra liczy skrypty w jednym wątku (główny wątek na 85–90%, reszta procesora stoi), więc przyspieszenie to mniej pracy
+na dialog, nie więcej rdzeni.
+
+- **Profiler.** `profile start` / `profile stop` w `--run` (`common/utils/profiler.*`, Windows x64): próbkuje główny
+  wątek ok. 800 razy na sekundę, `profile.txt` obok `log.txt` ma czas własny i łączny funkcji C++, najgorętsze adresy
+  z linią źródła, najczęstsze stosy oraz **czas funkcji skryptów** (licznik programu VM w próbkach z `DaedalusVm::exec`).
+  Przykład: `--run "wait 20; profile start; dlgall; waitfor Done: 60; profile stop; wait 1"`.
+- `Mem32`: regiony w `std::map` zamiast posortowanego `vector` (każdy `alloc`/`free` LeGo przesuwał pół tablicy:
+  46% czasu w `memmove`) i pamięć podręczna `translate` (4096 slotów po 16 bajtów, czyszczona dla zwalnianego bloku).
+- ZenKit: `instruction_at` dekoduje z bajtów kodu, `inline` w pętli VM (wcześniej seek i wirtualne odczyty, potem
+  zwracanie struktury przez pamięć: ~20% czasu). `pc_address()` dla profilera. Patch: `patches/zenkit-opengothic.patch`.
+- Natywnie, z tymi samymi odczytami i zapisami pamięci: `_HT_Get`, `_HT_Has`, `Hlp_IsValidHandle` (tablice mieszające
+  PermMem), `ASM` (kod maszynowy wywołań silnika), `List_End`. Każda tylko wtedy, gdy jej bajtkod ma znany kształt
+  Ikarus 1.2 / LeGo 2.x (`DirectMemory::bytecodeShape`); inna wersja zostaje w skryptach, log:
+  `DMA: answered natively: ...` albo `DMA: X is not the one of Ikarus/LeGo`.
+- Log: błąd idzie na dysk najwyżej co 250 ms (było: `FlushFileBuffers` po każdej linii, do 20% czasu przy zajętym
+  dysku); crash najpierw zapisuje bufor (`CrashLog::setLogFlush`). Android bez zmian.
+- `dialogtest_progress.txt` i `dialogtest_last.txt` otwarte przez cały przebieg (było: otwieranie i zamykanie dla
+  każdego dialogu). Ustawienia sterowania dotykowego czytane po zmianie ustawień (`Gothic::settingsGeneration`), nie
+  kilkadziesiąt razy na klatkę.
+- W `-background` podczas `dlgall` rysowana jest co 8. klatka (krok gry = klatka = 20 dialogów).
+- Wyniki: te same co przed zmianami w granicach rozrzutu przebiegów. Ten sam build uruchomiony dwa razy różni się
+  w ok. 2 z 2800 dialogów (od ok. 1600. dialogu, np. `DIA_OKTAV_REWARDPRISON`, `DIA_HARRY_BORING`), więc przebieg
+  nie jest w pełni powtarzalny; zmiany dają różnice tego samego rzędu (2–3 wiersze).
 
 ## Stosowanie patcha na czystym repozytorium
 

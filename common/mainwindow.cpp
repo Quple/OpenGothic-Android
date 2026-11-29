@@ -1747,6 +1747,16 @@ void MainWindow::render(){
       errorScreen.report("Exception of the game",e.what());
       }
 
+    if(DialogTest::guardExit && CommandLine::inst().isBackgroundMode()) {
+      // the run of all the dialogs in the background: one step of the game is a frame (20 dialogs), and nobody looks at the
+      // window. Only every 8th step is drawn, the others go on to the next step at once (the drawing and the wait for the GPU
+      // were ~10% of the time of a step).
+      static uint32_t skipped = 0;
+      if(++skipped<8)
+        return;
+      skipped = 0;
+      }
+
     phase = "fence";
     auto& sync = fence[cmdId];
     if(!sync.wait(0)) {

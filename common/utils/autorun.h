@@ -16,7 +16,8 @@
 /// the report then says "timeout".
 ///
 /// Nobody watches the run, so the videos (the intro of the mod at the start) are not played and the lines of the dialogs are
-/// skipped after a moment (as the player does with a key), e.g. the first talk with Jorn in CoM. `skip off` plays them again
+/// skipped after a moment (as the player does with a key), e.g. the first talk with Jorn in CoM. `profile start` and
+/// `profile stop` sample the main thread and write profile.txt (utils/profiler.h). `skip off` plays them again
 /// from that command on, `skip on` skips them again. dlgall (DialogTest) leads its dialogs itself and is not touched.
 ///
 /// The report is autorun-report.json next to log.txt: the result, the commands, the lines of the console of the mods, the

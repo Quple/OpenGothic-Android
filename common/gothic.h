@@ -218,6 +218,8 @@ class Gothic final {
     static std::string_view               modSettingsGetS(std::string_view sec, std::string_view name);
     static int                            settingsGetI(std::string_view sec, std::string_view name);
     static void                           settingsSetI(std::string_view sec, std::string_view name, int val);
+    /// grows with every change of the settings (settingsSet*): what is read from them every frame can be kept until it changes
+    static uint64_t                       settingsGeneration() { return settingsGen; }
     static std::string_view               settingsGetS(std::string_view sec, std::string_view name);
     static void                           settingsSetS(std::string_view sec, std::string_view name, std::string_view val);
     static float                          settingsGetF(std::string_view sec, std::string_view name);
@@ -226,6 +228,7 @@ class Gothic final {
     static void                           flushSettings();
 
   private:
+    static inline uint64_t settingsGen = 1;
     std::vector<float> objectDistanceChoices;
     VersionInfo                             vinfo;
     Options                                 opts;

@@ -203,6 +203,12 @@ void CrashLog::setGpu(std::string_view name) {
   std::strncpy(gpuName,name.data(),sizeof(gpuName)-1);
   }
 
+static void (*logFlush)() = nullptr;
+
+void CrashLog::setLogFlush(void (*fn)()) {
+  logFlush = fn;
+  }
+
 void CrashLog::dumpStack(const char *sig, const char *extGpuLog) {
 #if !defined(__cpp_lib_stacktrace) && defined(__WINDOWS__)
   dbg::symdb          db;
@@ -210,6 +216,8 @@ void CrashLog::dumpStack(const char *sig, const char *extGpuLog) {
 #endif
   if(sig==nullptr)
     sig = "SIGSEGV";
+  if(logFlush!=nullptr)
+    logFlush();   // log.txt as far as it goes, before anything else can fail
 
   std::cout.setf(std::ios::unitbuf);
   std::cout << std::endl << "---crashlog(" <<  sig   << ")---" << std::endl;

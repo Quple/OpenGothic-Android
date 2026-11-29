@@ -1228,20 +1228,35 @@ std::vector<std::string> split(const std::string& s, char sep) {
   }
 }
 
+namespace {
+/// the file of the progress stays open for the run: opened and closed for every dialog it took ~2% of the time of dlgall. Every
+/// line is flushed to the system at once, so a crash of the game does not lose it.
+std::ofstream& progressOut() {
+  static std::ofstream f;
+  return f;
+  }
+}
+
 void DialogTest::reset() {
   results.clear();
   statusOf.clear();
   impl->problems.clear();
+  progressOut().close();
   std::ofstream f(ProgressFile,std::ios::binary|std::ios::trunc);   // empty
   }
 
 void DialogTest::appendProgress(const Result& r) const {
-  std::ofstream f(ProgressFile,std::ios::binary|std::ios::app);
+  auto& f = progressOut();
+  if(!f.is_open()) {
+    f.clear();
+    f.open(ProgressFile,std::ios::binary|std::ios::app);
+    }
   if(!f)
     return;
   f << flat(r.name) << '\t' << flat(r.npc) << '\t' << flat(r.status) << '\t' << int(r.conditionBefore) << '\t' << int(r.conditionAfter) << '\t'
     << int(r.executed) << '\t' << r.outputs << '\t' << r.actions << '\t' << joinList(r.applied) << '\t' << joinList(r.unsolved) << '\t'
     << joinList(r.issues) << '\n';
+  f.flush();
   }
 
 size_t DialogTest::loadProgress() {
@@ -1606,8 +1621,22 @@ void drainAll(GameScript& sc, DialogTest::Result& r) {
 namespace {
 /// what runs now: if the game crashes in a dialog, the file says which one (dialogtest_last.txt, next to log.txt)
 void markCurrent(std::string_view name) {
-  std::ofstream f("dialogtest_last.txt",std::ios::binary|std::ios::trunc);
-  f << name << "\n";
+  // one handle for the run, the name is written over the previous one (the rest of a longer one becomes spaces: the game
+  // reads the first line, modcheck.py strips the text). Opened and closed for every dialog it cost ~1% of the time of dlgall
+  static std::FILE* f      = nullptr;
+  static size_t     length = 0;
+  if(f==nullptr)
+    f = std::fopen("dialogtest_last.txt","wb");
+  if(f==nullptr)
+    return;
+  std::string s(name);
+  s += '\n';
+  if(s.size()<length)
+    s.append(length-s.size(),' ');
+  length = std::max(length,s.size());
+  std::fseek(f,0,SEEK_SET);
+  std::fwrite(s.data(),1,s.size(),f);
+  std::fflush(f);
   }
 }
 

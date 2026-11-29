@@ -12,6 +12,7 @@
 #include "game/compatibility/gaplog.h"
 #include "scripting/modhost.h"
 #include "utils/gamelog.h"
+#include "utils/profiler.h"
 #include "world/world.h"
 #include "commandline.h"
 #include "gothic.h"
@@ -167,6 +168,16 @@ void AutoRun::tick(bool worldReady) {
     Log::i("autorun: the videos and the lines of the dialogs are ",skip ? "skipped" : "played");
     return;
     }
+  if(c=="profile start") {
+    if(auto* w = Gothic::inst().world())
+      w->script().profilerAttach();
+    Profiler::start();
+    return;
+    }
+  if(c=="profile stop") {
+    Profiler::stop();
+    return;
+    }
   if(c=="gaps") {
     Compatibility::GapLog::inst().flush();
     return;
@@ -180,6 +191,8 @@ void AutoRun::tick(bool worldReady) {
 
 void AutoRun::finish(const char* result) {
   finished = true;
+  if(Profiler::running())
+    Profiler::stop();
   writeReport(result);
   Log::i("autorun: ",result,", the report is autorun-report.json");
   Tempest::SystemApi::exit();

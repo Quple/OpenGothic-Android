@@ -872,6 +872,7 @@ int Gothic::settingsGetI(std::string_view sec, std::string_view name) {
 
 void Gothic::settingsSetI(std::string_view sec, std::string_view name, int val) {
   instance->iniFile->set(sec,name,val);
+  ++settingsGen;
   instance->onSettingsChanged();
   }
 
@@ -909,6 +910,7 @@ std::string_view Gothic::settingsGetS(std::string_view sec, std::string_view nam
 
 void Gothic::settingsSetS(std::string_view sec, std::string_view name, std::string_view val) {
   instance->iniFile->set(sec,name,val);
+  ++settingsGen;
   instance->onSettingsChanged();
   }
 
@@ -926,6 +928,7 @@ float Gothic::settingsGetF(std::string_view sec, std::string_view name) {
 
 void Gothic::settingsSetF(std::string_view sec, std::string_view name, float val) {
   instance->iniFile->set(sec,name,val);
+  ++settingsGen;
   instance->onSettingsChanged();
   }
 

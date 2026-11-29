@@ -1,5 +1,64 @@
+diff --git a/include/zenkit/DaedalusScript.hh b/include/zenkit/DaedalusScript.hh
+index 1b55f89..e84c294 100644
+--- a/include/zenkit/DaedalusScript.hh
++++ b/include/zenkit/DaedalusScript.hh
+@@ -6,6 +6,7 @@
+ #include "zenkit/Stream.hh"
+ 
+ #include <cstdint>
++#include <cstring>
+ #include <functional>
+ #include <memory>
+ #include <span>
+@@ -860,7 +861,37 @@ namespace zenkit {
+ 		/// \brief Decodes the instruction at \p address and returns it.
+ 		/// \param address The address of the instruction to decode
+ 		/// \return The instruction.
+-		[[nodiscard]] ZKAPI DaedalusInstruction instruction_at(std::uint32_t address) const;
++		/// OpenGothic: decoded from the bytes of the code here, in the loop of the VM (inline: the instruction stays in the
++		/// registers; returned through the memory from another unit of the compiler, the narrow stores and the wide load of the
++		/// caller cost more than the decoding itself). The end of the code goes to instruction_at_slow.
++		[[nodiscard]] inline DaedalusInstruction instruction_at(std::uint32_t address) const {
++			if (std::uint64_t(address) + 6 > _m_code.size()) return instruction_at_slow(address);
++			auto const* p = _m_code.data() + address;
++			auto u32 = [p]() {
++				std::uint32_t v;
++				std::memcpy(&v, p + 1, sizeof(v));
++				return v;
++			};
++			auto const op = static_cast<DaedalusOpcode>(p[0]);
++			switch (op) {
++			case DaedalusOpcode::BL:
++			case DaedalusOpcode::BZ:
++			case DaedalusOpcode::B:
++				return DaedalusInstruction {op, u32(), 0, 0, 0, 5};
++			case DaedalusOpcode::PUSHI:
++				return DaedalusInstruction {op, 0, 0, std::int32_t(u32()), 0, 5};
++			case DaedalusOpcode::BE:
++			case DaedalusOpcode::PUSHV:
++			case DaedalusOpcode::PUSHVI:
++			case DaedalusOpcode::GMOVI:
++				return DaedalusInstruction {op, 0, u32(), 0, 0, 5};
++			case DaedalusOpcode::PUSHVV:
++				return DaedalusInstruction {op, 0, u32(), 0, p[5], 6};
++			default:
++				return DaedalusInstruction {op, 0, 0, 0, 0, 1};
++			}
++		}
++		[[nodiscard]] ZKAPI DaedalusInstruction instruction_at_slow(std::uint32_t address) const;
+ 
+ 		/// \return The total size of the script.
+ 		[[nodiscard]] ZKAPI std::uint32_t size() const noexcept;
+@@ -956,6 +987,7 @@ namespace zenkit {
+ 		std::unordered_map<std::uint32_t, uint32_t> _m_symbols_by_address;
+ 
+ 		mutable std::unique_ptr<Read> _m_text;
++		std::vector<std::uint8_t> _m_code; // OpenGothic: the same bytes as _m_text, for instruction_at
+ 		std::uint8_t _m_version {0};
+ 	};
+ } // namespace zenkit
 diff --git a/include/zenkit/DaedalusVm.hh b/include/zenkit/DaedalusVm.hh
-index 17a81ee..56762de 100644
+index 17a81ee..bd92c9b 100644
 --- a/include/zenkit/DaedalusVm.hh
 +++ b/include/zenkit/DaedalusVm.hh
 @@ -638,6 +638,10 @@ namespace zenkit {
@@ -13,10 +72,15 @@ index 17a81ee..56762de 100644
  		ZKAPI void unsafe_jump(uint32_t address);
  		ZKAPI std::shared_ptr<DaedalusInstance> unsafe_get_gi();
  		ZKAPI void unsafe_set_gi(std::shared_ptr<DaedalusInstance> i);
-@@ -675,6 +679,11 @@ namespace zenkit {
+@@ -675,6 +679,16 @@ namespace zenkit {
  			return _m_pc;
  		}
  
++		/// \return Where the program counter is kept (OpenGothic: the sampling profiler reads it while the thread is stopped).
++		[[nodiscard]] ZKAPI uint32_t const* pc_address() const noexcept {
++			return &_m_pc;
++		}
++
 +		/// \return The frames of the call stack, the innermost last (OpenGothic: the reports of the compatibility layer).
 +		[[nodiscard]] ZKAPI std::vector<DaedalusCallStackFrame> const& call_stack() const noexcept {
 +			return _m_call_stack;
@@ -138,6 +202,33 @@ index 8797a87..9df9ab4 100644
  		case ObjectType::oCAIVobMove:
  			syn = std::make_shared<AiMove>();
  			break;
+diff --git a/src/DaedalusScript.cc b/src/DaedalusScript.cc
+index f40ae33..e200d92 100644
+--- a/src/DaedalusScript.cc
++++ b/src/DaedalusScript.cc
+@@ -6,6 +6,7 @@
+ #include "Internal.hh"
+ 
+ #include <algorithm>
++#include <cstring>
+ 
+ namespace zenkit {
+ 	DaedalusSymbolNotFound::DaedalusSymbolNotFound(std::string&& sym_name)
+@@ -115,10 +116,13 @@ namespace zenkit {
+ 		std::vector code(text_size, std::byte {});
+ 		r->read(code.data(), text_size);
+ 
++		this->_m_code.resize(text_size);
++		if (text_size > 0) std::memcpy(this->_m_code.data(), code.data(), text_size);
+ 		this->_m_text = Read::from(std::move(code));
+ 	}
+ 
+-	DaedalusInstruction DaedalusScript::instruction_at(std::uint32_t address) const {
++	DaedalusInstruction DaedalusScript::instruction_at_slow(std::uint32_t address) const {
++		// the last bytes of the code (or past them): through the reader, it says what is wrong
+ 		_m_text->seek(address, Whence::BEG);
+ 		return DaedalusInstruction::decode(_m_text.get());
+ 	}
 diff --git a/src/DaedalusVm.cc b/src/DaedalusVm.cc
 index 0b4420e..ee4d7f4 100644
 --- a/src/DaedalusVm.cc
