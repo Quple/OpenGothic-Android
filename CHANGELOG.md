@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **290**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **291**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
-2. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
-3. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
-4. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
-5. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
+1. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
+2. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
+3. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
+4. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
+5. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
 
 ---
 
@@ -284,6 +284,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 290. Rejestrator AI: dane walki – 🧪 (29.11.2026)
+- **Plik:** `common/world/objects/npc.cpp` (`nbAiTraceLine`).
+- **Zgłoszenie:** dwa Argule (`Rage.mds`, pięści) w Dolinie Cieni stały w miejscu w animacji biegu `S_FISTRUNL`, stan `ZS_MM_ATTACK`, cel bohater, i nie atakowały, nawet gdy bohater stał obok (178 cm).
+- **Z `nbcalls.txt`:** pozycje obu stały bez zmian ok. 40 s, kolejka AI pusta, brak celu ruchu; inne potwory w pobliżu (smoczy jaszczuroczłek) walczyły normalnie. Dotychczasowy zapis nie pokazuje, dlaczego walka stoi.
+- **Zmiana:** dla postaci w stanie `*ATTACK*` linia AI ma dodatkowo `fai=` (ostatnia decyzja AI walki, numer `FightAlgo::Action`: 2 ruch, 4–6 atak, 10–11 czekanie), `wr=`/`gr=` (w zasięgu broni / w zasięgu pościgu), `foc=` (kąt ataku), `wall=` (ściana na linii do celu), `fw=` (czeka po akcji), `bd=` (dystans walki), `rng=` (zasięg zmysłów).
+- **Test (data):** czeka – wynik na Argulach z Doliny Cieni.
 
 ### 289. Piedestały portalu miasta orków: dotyk nie wyzwala funkcji – ✅ (29.11.2026)
 - **Plik:** `common/world/triggers/abstracttrigger.cpp`.

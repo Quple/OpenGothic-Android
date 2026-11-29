@@ -5014,6 +5014,21 @@ std::string Npc::nbAiTraceLine(const Npc& hero, std::string& key) const {
   std::string cmn = std::string("st=")+stName+" tgt="+tgt+" body="+std::to_string(int(bodyStateMasked()))+
                     " wpn="+std::to_string(int(weaponState()))+" walk="+std::to_string(int(walkMode()))+
                     " go="+go+" fp="+wp+" air="+std::to_string(int(isInAir()))+" anim="+anim+" q=["+q+"]";
+  // NB fix 290: a fight: the last decision of the fight AI, the ranges, the angle, a wall to the target (the Argul stood
+  // in the run animation for a minute, next to the hero, and did not attack)
+  if(currentTarget!=nullptr && std::string_view(stName).find("ATTACK")!=std::string_view::npos) {
+    auto&       sc  = owner.script();
+    const auto  ray = owner.physic()->ray(collosionCenter(),currentTarget->collosionCenter());
+    const int64_t fw = int64_t(faiWaitTime)-int64_t(owner.tickCount());
+    cmn += " fai="+std::to_string(int(nbLastAct))+
+           " wr="+std::to_string(int(fghAlgo.isInWRange(*this,*currentTarget,sc)))+
+           " gr="+std::to_string(int(fghAlgo.isInGRange(*this,*currentTarget,sc)))+
+           " foc="+std::to_string(int(fghAlgo.isInFocusAngle(*this,*currentTarget,5.f)))+
+           " wall="+std::to_string(int(ray.hasCol))+
+           " fw="+std::to_string(int(fw>0 ? 1 : 0))+
+           " bd="+std::to_string(int(fghAlgo.baseDistance(*this,*currentTarget,sc)))+
+           " rng="+std::to_string(int(hnpc->senses_range));
+    }
   key = cmn;
   char buf[160];
   const auto  p = position();
