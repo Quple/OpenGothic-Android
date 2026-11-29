@@ -285,14 +285,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 304. Smoki – większy zasięg ciosów bohatera – 🧪 (29.11.2026)
+### 304. Smoki – większy zasięg ciosów bohatera – ✅ (29.11.2026)
 - **Pliki:** `common/game/fightalgo.cpp/.h` (`prefferedAttackDistance`, `nbIsDragon`, stała `NB_DRAGON_HERO_REACH`), `common/world/objects/npc.cpp/.h` (`nbDragonInHitReach`), `common/world/worldobjects.cpp` (`testObj`).
 - **Zgłoszenie (zrzut z PC):** na PC bohater zadaje smokom obrażenia z dużej odległości; w porcie trzeba było podejść bliżej.
 - **Ustalenia:** wszystkie smoki to jedna gildia (`GIL_DRAGON` = 52 w NB): `fight_range_base` 300, pięść 300, `G` 400, bez nadpisań dla pojedynczych smoków. Zasięg ciosu bohatera = 300 (smok) + 60 (człowiek) + długość broni (zwykle 100–130) ≈ 4,6–5 m, liczony do bryły kolizji smoka.
 - **Poprawka:** do zasięgu ciosu **bohatera** w smoka dodano 400 cm (`NB_DRAGON_HERO_REACH`). Gildia smoka brana z symbolu `GIL_DRAGON` skryptów. Zasięg smoków wobec bohatera, inne potwory i towarzysze bez zmian.
 - **Focus (zgłoszenie po teście zasięgu):** cios sięgał, ale focus nie łapał smoka, dopóki bohater nie podszedł (focus liczy odległość do środka smoka i zasięg ze skryptów). Teraz bohater z bronią w ręku ma smoka w focusie, gdy ten jest w zasięgu jego ciosu (`FightAlgo::isInAttackRange`, ten sam zasięg +4 m, do bryły kolizji); dotyczy też utrzymania już wybranego celu.
 - **Do sprawdzenia:** z jakiej odległości trafiasz smoka vs PC (zrzut); wartość do zmiany jednym numerem.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** ✅ potwierdzone przez użytkownika („działa jak na PC”).
 
 ### 301–303. Rytuał Oka Innosa w Słonecznym Kręgu – ✅ (29.11.2026)
 - **Pliki:** `common/world/objects/npc.cpp` (`perceptionProcess`, `tickRoutine`), `common/game/gamescript.cpp` (`MENU_READINT`, `B_NPC_DESYNCHRONIZE`, `nbBossTick`), `common/game/nboptions.h`.
