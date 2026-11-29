@@ -2912,6 +2912,15 @@ void DirectMemory::setupInstanceAliases() {
   reg("OCNPC.LEARN_POINTS",    &N::lp);
   reg("OCNPC.BODYSTATEINTERRUPTABLEOVERRIDE",&N::bodystate_interruptable_override);
   reg("OCNPC.NOFOCUS",         &N::no_focus);
+  // zCVob of a character: the map of CoM (SpriteMap_Loop) reads the rotation and the place of the hero on the instance of
+  // Hlp_GetNpc(PC_HERO). The movers are instances of their own (memoryCallback), this binding is for the characters only.
+  try {
+    if(vm.find_symbol_by_name("ZCVOB.TRAFOOBJTOWORLD")!=nullptr)
+      vm.register_member("ZCVOB.TRAFOOBJTOWORLD",&N::compat_trafo);
+    }
+  catch(const std::exception& e) {
+    Log::e("DMA: zCVob.trafoObjToWorld of the characters is not bound: ",e.what());
+    }
 
   using I = zenkit::IItem;
   reg("OCITEM.ID",             &I::id);
