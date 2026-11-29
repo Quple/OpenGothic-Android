@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **285**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **286**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
-2. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
-3. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
-4. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
-5. **269–280** – Li'Kerh, Widmowy Strażnik: fazy bossa – szkielety wstają, jedna seria kul ze ściany na fazę, boss walczy z bliska i nie wiruje – ✅ (kule do dostrojenia)
+1. **285** – piedestały portalu miasta orków: kryształ wkłada się ręcznie (przedmiot mobu sprawdzany przed funkcją warunku) – 🧪
+2. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
+3. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
+4. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
+5. **281** – kule ognia Li'Kerha: cząsteczki 4 × mniejsze (jak na PC) – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 285. Piedestały portalu miasta orków – 🧪 (29.11.2026)
+- **Pliki:** `common/world/objects/interactive.cpp`.
+- **Zgłoszenie:** po kryształach od Ur-Thalla nie da się ich włożyć w piedestał; kryształy „same się aktywują” przy zbliżeniu, portal się otwiera.
+- **Z logu:** próba użycia piedestału (`focus: mob=1`) kończy się „Nie posiadam odpowiedniego przedmiotu:” i `T_DONTKNOW`, a chwilę później `ORCCITY_PORTAL1/2_FOCUS_FUNC_ONETIME` = 1 i `ORCCITY_TWOPORTAL_OPEN` = 1 (trzęsienie ziemi, portal otwarty).
+- **Przyczyna:** funkcja warunku piedestału (`ORCCITY_PORTAL1_FOCUS_FUNC`) ustawia flagę, gra dźwięk i sama zabiera kryształ (`Npc_RemoveInvItems`). `Interactive::checkUseConditions` wywoływał ją przed sprawdzeniem przedmiotu mobu (`useWithItem`), więc przedmiotu już nie było: bohater mówił, że go nie ma, i nie wkładał kryształu, ale flaga zostawała ustawiona i portal otwierał się bez animacji.
+- **Zmiana:** najpierw sprawdzenie przedmiotu mobu, potem funkcja warunku (kolejność jak w oryginale). Dotyczy wszystkich mobów z przedmiotem i funkcją warunku (np. inne piedestały New Balance).
+- **Do sprawdzenia:** w mieście orków podejdź do piedestału z kryształem i użyj go: bohater wkłada kryształ (animacja), kryształ znika z plecaka; po obu piedestałach otwiera się portal. Bez kryształu komunikat o braku przedmiotu i nic się nie aktywuje. Inne obiekty (kuźnia, piec, skrzynie z kluczem) działają jak wcześniej.
 - **Test (data):** czeka.
 
 ### 284. Hoshkar po teleporcie: nie idzie w stronę urwiska – 🧪 (29.11.2026)

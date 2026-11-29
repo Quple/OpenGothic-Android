@@ -776,18 +776,22 @@ bool Interactive::checkUseConditions(Npc& npc) {
       return false;
       }
 
-    if(!conditionFunc.empty()) {
-      const int check = sc.invokeCond(npc,conditionFunc);
-      if(check==0)
-        return false;
-      }
-
+    // NB fix 285: the item of the mob first, then its condition function. The condition functions of New Balance take the item
+    // themselves (the pedestals of the portal of the orc city: ORCCITY_PORTAL1_FOCUS_FUNC = Npc_RemoveInvItems of the crystal
+    // after it sets its flag): checked after it, the item was gone, the hero said "I do not have the right item" and did not
+    // put the crystal in, but the flag was set and the portal opened by itself
     if(!useWithItem.empty()) {
       size_t it = sc.findSymbolIndex(useWithItem);
       if(it!=size_t(-1) && npc.itemCount(it)==0) {
         sc.printMobMissingItem(npc);
         return false;
         }
+      }
+
+    if(!conditionFunc.empty()) {
+      const int check = sc.invokeCond(npc,conditionFunc);
+      if(check==0)
+        return false;
       }
     }
   return true;
