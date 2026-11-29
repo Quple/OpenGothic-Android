@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – 🧪
+1. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
 2. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – 🧪
 3. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
 4. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
@@ -285,14 +285,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 296. Komunikaty po lewej, żółte (czerwone dla ostrzeżeń) – 🧪 (29.11.2026)
+### 296. Komunikaty po lewej, żółte (czerwone dla ostrzeżeń) – ✅ (29.11.2026)
 - **Pliki:** `common/ui/dialogmenu.cpp/.h` (`implPrint`, `printRed`, `drawMsg`), `common/gothic.h` (sygnał `onPrintRed`), `common/mainwindow.cpp`, `common/game/gamescript.cpp`.
 - **Zgłoszenie:** komunikat szału bossa (295) wyświetlał się na środku u góry z krzaczkami („wpadÅ, w szaÅ…”); wszystkie komunikaty mają wyglądać jak wpisy o zadaniach (poprawki 9, 19, 45): po lewej, żółte, czerwone dla ostrzeżeń.
 - **Zmiana:** wszystkie komunikaty idące przez `onPrint` (`AI_Print*`, `PrintScreen` skryptów, komunikaty silnika) rysowane są po lewej (2% szerokości, od 36% wysokości, pod wpisami o zadaniach), żółtą czcionką, jedna pod drugą (do 4 naraz, każda ok. 1,5 s, najstarsza u góry). `AI_PrintRed`, `AI_PrintBottomRed` i komunikat szału bossa – czerwone (`onPrintRed`).
 - **Krzaczki:** tekst szału był literałem UTF-8 przekazanym czcionce gry (bajty CP1250); teraz przechodzi przez `Scripting::utf8ToGame`.
 - **Do sprawdzenia:** komunikaty skryptów (np. zdobyte doświadczenie, przedmioty, umiejętności) po lewej na żółto, czytelne polskie znaki, nie nachodzą na wpis o zadaniu; szał bossa – czerwony, bez krzaczków; `AI_PrintRed` czerwony.
 - **Korekta (29.11.2026, na prośbę użytkownika):** wygląd potwierdzony, ale napis za duży → komunikaty rysowane czcionką `font_old_10` (jak podpis NPC nad głową, np. „Lord Dakkat”) zamiast `font_old_20`.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** potwierdzone przez użytkownika (komunikat szału czerwony, „Doświadczenie + …” żółte, czcionka jak podpis NPC).
 
 ### 295. Szał bossa: komunikat bez fraz podpowiedzi – 🧪 (29.11.2026)
 - **Plik:** `common/game/gamescript.cpp`.
