@@ -11,6 +11,7 @@
 #include "scripting/modhost.h"
 #include "game/gamescript.h"
 #include "gothic.h"
+#include "resources.h"
 #include <Tempest/Log>
 #include "utils/gamelog.h"
 #include "world/objects/npc.h"
@@ -583,7 +584,7 @@ JSValue dlgResult(JSContext* ctx, DialogTest& t, const DialogTest::Result& r) {
   return o;
   }
 
-/// debug.dlgList(filter, skip, max) -> {total, rows: [{name, npc, npcName, description, nr, important, permanent, trade, known, inWorld, status}]}
+/// debug.dlgList(filter, skip, max) -> {total, rows: [{name, npc, npcName, description, nr, important, permanent, trade, known, inWorld, worldHere, status}]}
 JSValue dlgList(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   const DeadlineAfter renew;
   auto* t = dlgTool();
@@ -605,6 +606,7 @@ JSValue dlgList(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     JS_SetPropertyStr(ctx,o,"trade",      JS_NewBool(ctx,r.trade));
     JS_SetPropertyStr(ctx,o,"known",      JS_NewBool(ctx,r.known));
     JS_SetPropertyStr(ctx,o,"inWorld",    JS_NewBool(ctx,r.inWorld));
+    JS_SetPropertyStr(ctx,o,"worldHere",  JS_NewBool(ctx,r.worldHere));
     JS_SetPropertyStr(ctx,o,"status",     JS_NewString(ctx,r.status.c_str()));
     JS_SetPropertyUint32(ctx,arr,i,o);
     }
@@ -712,6 +714,58 @@ JSValue lastCallOther(JSContext* ctx, JSValueConst, int, JSValueConst*) {
 JSValue dlgGuard(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   DialogTest::guardExit = argc>0 && JS_ToBool(ctx,argv[0])>0;
   return JS_TRUE;
+  }
+
+/// debug.dlgGoTo("ARCHOLOS_VOLFZACKE.ZEN", "WAYPOINT"): the run of all the dialogs sends the player to another world (the scripts
+/// cannot do it during the run, see GameSession::changeWorld). Returns false when there is no world or no name
+JSValue dlgGoTo(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  auto* w = world();
+  if(w==nullptr || argc<1)
+    return JS_FALSE;
+  const auto zen   = js::str(ctx,argv[0]);
+  const auto point = argc>1 ? js::str(ctx,argv[1]) : std::string();
+  if(zen.empty())
+    return JS_FALSE;
+  struct Allow {
+    Allow()  { DialogTest::toolChangesWorld = true;  }
+    ~Allow() { DialogTest::toolChangesWorld = false; }
+    } allow;
+  Tempest::Log::i("dlgall: the player goes to ",zen," for the dialogs of that world");
+  w->triggerChangeWorld(zen,point);
+  return JS_TRUE;
+  }
+
+/// debug.dlgPoints("NONE_202_KESSEL_VZ") -> ["VOLFZACK_02 (here)", "VOLFZACK_SWORD_01"]: the way points of the character (his
+/// routine, his Wld_InsertNpc) and whether this world has them, the dialogs of dlgall go to the world that has them
+JSValue dlgPoints(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  JSValue arr = JS_NewArray(ctx);
+  auto*   t   = dlgTool();
+  if(t==nullptr || argc<1)
+    return arr;
+  uint32_t n = 0;
+  for(auto& [p,here]:t->npcPoints(js::str(ctx,argv[0])))
+    JS_SetPropertyUint32(ctx,arr,n++,JS_NewString(ctx,(p+(here ? " (here)" : "")).c_str()));
+  return arr;
+  }
+
+/// debug.dlgWorlds() -> the worlds of the game or of the mod: the names X of the functions STARTUP_X of the scripts that have a file
+/// X.ZEN, in the order of the scripts (["ARCHOLOS_MAINLAND", "ARCHOLOS_VOLFZACKE", ...])
+JSValue dlgWorlds(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  JSValue arr = JS_NewArray(ctx);
+  auto*   w   = world();
+  if(w==nullptr)
+    return arr;
+  auto&    vm = w->script().getVm();
+  uint32_t n  = 0;
+  for(auto& s:vm.symbols()) {
+    if(s.type()!=zenkit::DaedalusDataType::FUNCTION || s.is_member() || s.name().rfind("STARTUP_",0)!=0)
+      continue;
+    const std::string name = s.name().substr(8);
+    if(name.empty() || !Resources::hasFile(name+".ZEN"))
+      continue;
+    JS_SetPropertyUint32(ctx,arr,n++,JS_NewString(ctx,name.c_str()));
+    }
+  return arr;
   }
 
 /// debug.dlgResume() -> the number of results that were read from dialogtest_progress.txt (a run that the game did not finish)
@@ -973,6 +1027,9 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"dlgReset",  dlgReset,0);
   js::fn(ctx,dbg,"dlgResume", dlgResume,0);
   js::fn(ctx,dbg,"dlgGuard",  dlgGuard,1);
+  js::fn(ctx,dbg,"dlgGoTo",   dlgGoTo,2);
+  js::fn(ctx,dbg,"dlgWorlds", dlgWorlds,0);
+  js::fn(ctx,dbg,"dlgPoints", dlgPoints,1);
   js::fn(ctx,dbg,"lastCallOther",lastCallOther,0);
   js::fn(ctx,dbg,"paused",    paused,0);
   js::fn(ctx,dbg,"testError", testError,1);

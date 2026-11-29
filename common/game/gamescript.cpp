@@ -1330,7 +1330,31 @@ void GameScript::exec(const GameScript::DlgChoice &dlg, Npc& player, Npc& npc) {
         ++i;
       }
     }
-  vm.call_function(vm.find_symbol_by_index(dlg.scriptFn));
+  auto* fn = vm.find_symbol_by_index(dlg.scriptFn);
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION) {
+    vm.call_function(fn);   // throws with the reason
+    return;
+    }
+  // The engine calls the function of a choice without arguments. CoM adds choices whose function has a parameter
+  // (RESERVED_FUNC_INT_PAR_INT1_56(int), the trophies of Markus): the original parser pops its empty stack and the
+  // parameter is 0, ZenKit would refuse the call ("not enough arguments") and the dialog would break.
+  auto params = vm.find_parameters_for_function(fn);
+  if(params.empty()) {
+    vm.call_function(fn);
+    return;
+    }
+  for(auto& p:params) {
+    switch(p.type()) {
+      case zenkit::DaedalusDataType::FLOAT:    vm.push_float(0.f);       break;
+      case zenkit::DaedalusDataType::STRING:   vm.push_string("");       break;
+      case zenkit::DaedalusDataType::INSTANCE: vm.push_instance(nullptr); break;
+      default:                                 vm.push_int(0);           break;
+      }
+    }
+  Log::d("the choice ",fn->name()," has ",params.size()," parameter(s): it is called with 0 as the original engine does");
+  vm.unsafe_call(fn);
+  if(fn->has_return())
+    vm.pop_int();
   }
 
 void GameScript::printCannotUseError(Npc& npc, int32_t atr, int32_t nValue) {

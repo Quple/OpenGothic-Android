@@ -80,6 +80,7 @@ MainWindow::MainWindow(Device& device)
 
   Gothic::inst().onStartLoading.bind(this,&MainWindow::onStartLoading);
   Gothic::inst().onWorldLoaded .bind(this,&MainWindow::onWorldLoaded);
+  Gothic::inst().onSessionEnding.bind(this,&MainWindow::onSessionEnding);
   Gothic::inst().onSessionExit .bind(this,&MainWindow::onSessionExit);
 
   Gothic::inst().onVideo       .bind(this,&MainWindow::onVideo);
@@ -1638,6 +1639,14 @@ void MainWindow::onWorldLoaded() {
     pl->multSpeed(1.f);
   lastTick = Application::tickCount();
   player.clearFocus();
+  }
+
+void MainWindow::onSessionEnding() {
+  // called before the session goes away (GameSession::tick): no pointers to its characters and items stay in the menus
+  player   .clearInput();
+  player   .clearFocus();
+  inventory.onWorldChanged();
+  dialogs  .onWorldChanged();
   }
 
 void MainWindow::onSessionExit() {

@@ -14,6 +14,7 @@
 #include "serialize.h"
 #include "camera.h"
 #include "gothic.h"
+#include "dialogtest.h"
 
 using namespace Tempest;
 
@@ -292,6 +293,16 @@ std::unique_ptr<World> GameSession::clearWorld() {
   }
 
 void GameSession::changeWorld(std::string_view world, std::string_view wayPoint) {
+  // The run of all the dialogs (dlgall) stays in one world: an event of the story that the dialogs have prepared (Q602_START
+  // sends the player to ARCHOLOS_ENDGAME) would run the rest of the dialogs in another world, where their characters and vobs
+  // are not. The dialog that asked for it has it in its result.
+  if((DialogTest::active || DialogTest::guardExit) && !DialogTest::toolChangesWorld) {
+    Log::i("The change of the world to ",world," at ",wayPoint," is not done by the dialog test",
+           DialogTest::active ? " (asked by the dialog)" : " (asked between two dialogs)");
+    if(DialogTest::active)
+      DialogTest::worldChangeAsked = std::string(world)+" at "+std::string(wayPoint);
+    return;
+    }
   chWorld.zen = world;
   chWorld.wp  = wayPoint;
   }
@@ -365,6 +376,9 @@ void GameSession::tick(uint64_t dt) {
 
   if(exitSessionFlg) {
     exitSessionFlg = false;
+    // the menus (the dialog, the inventory) forget the characters first, while the world is still there: the end of the
+    // credits of CoM (ExitSession) came during an open dialog and the dialog menu painted a character of the freed world
+    Gothic::inst().onSessionEnding();
     Gothic::inst().clearGame();
     Gothic::inst().onSessionExit();
     return;

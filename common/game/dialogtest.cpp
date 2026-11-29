@@ -223,6 +223,9 @@ int32_t desiredFor(int32_t op, int32_t c) {
 struct DialogTest::Impl final {
   std::unordered_map<uint32_t,uint32_t> fnByAddr;
   bool                                  fnInit = false;
+  // the way points of each character (instance index): of his daily routine and of the Wld_InsertNpc calls that insert him
+  std::unordered_map<uint32_t,std::vector<std::string>> npcPoints;
+  bool                                  pointsInit = false;
   std::map<std::string,std::pair<int,std::string>> problems;   // what the game lacks -> how many dialogs, one example
   };
 
@@ -250,6 +253,84 @@ void initFunctions(Env& e) {
   for(auto& s:e.vm.symbols())
     if(s.type()==DaedalusDataType::FUNCTION && !s.is_external() && !s.is_member() && s.address()!=0 && s.address()!=uint32_t(-1))
       e.impl.fnByAddr.emplace(s.address(),s.index());
+  }
+
+/// The way points of the characters, read once from the bytecode: Wld_InsertNpc(instance, "POINT") anywhere in the scripts, and the
+/// strings of the daily routine that the instance sets (TA_Stand_ArmsCrossed(self, 8, 0, 22, 0, "POINT")). The world of a dialog is the
+/// one that has these points: the characters of CoM come into the world at the steps of the story, they are not there at its start.
+void initNpcPoints(Env& e) {
+  if(e.impl.pointsInit)
+    return;
+  e.impl.pointsInit = true;
+  auto& vm = e.vm;
+  auto stringOf = [&](uint32_t idx) -> std::string {
+    auto* s = vm.find_symbol_by_index(idx);
+    if(s==nullptr || s->type()!=DaedalusDataType::STRING || !s->is_const() || s->count()==0)
+      return {};
+    try { return s->get_string(0); } catch(const std::exception&) { return {}; }
+    };
+  auto add = [&](uint32_t npc, std::string p) {
+    for(auto& c:p)
+      c = char(std::toupper(uint8_t(c)));
+    // the dead point and the empty ones are in every world
+    if(p.empty() || p.rfind("TOT",0)==0)
+      return;
+    auto& v = e.impl.npcPoints[npc];
+    if(std::find(v.begin(),v.end(),p)==v.end())
+      v.push_back(std::move(p));
+    };
+
+  const auto* insert  = vm.find_symbol_by_name("WLD_INSERTNPC");
+  const auto* routine = vm.find_symbol_by_name("C_NPC.DAILY_ROUTINE");
+  const uint32_t size = vm.size();
+  if(insert!=nullptr) {
+    zenkit::DaedalusInstruction p1{}, p2{};
+    for(uint32_t pc=0; pc<size;) {
+      zenkit::DaedalusInstruction ins;
+      try { ins = vm.instruction_at(pc); } catch(const std::exception&) { break; }
+      if(ins.size==0)
+        break;
+      if(ins.op==DaedalusOpcode::BE && ins.symbol==insert->index() && p2.op==DaedalusOpcode::PUSHI && p1.op==DaedalusOpcode::PUSHV)
+        add(uint32_t(p2.immediate),stringOf(p1.symbol));
+      p2 = p1;
+      p1 = ins;
+      pc += ins.size;
+      }
+    }
+  if(routine==nullptr)
+    return;
+  for(auto& s:vm.symbols()) {
+    if(s.type()!=DaedalusDataType::INSTANCE || !s.is_const() || s.address()==0 || s.address()==uint32_t(-1))
+      continue;
+    // the constructor of the instance: pushi F, pushv C_NPC.DAILY_ROUTINE, movvf
+    uint32_t fn = uint32_t(-1);
+    try {
+      zenkit::DaedalusInstruction prev{};
+      uint32_t pc = s.address();
+      for(int n=0; n<2000 && pc<size; ++n) {
+        auto ins = vm.instruction_at(pc);
+        if(ins.op==DaedalusOpcode::PUSHV && ins.symbol==routine->index() && prev.op==DaedalusOpcode::PUSHI)
+          fn = uint32_t(prev.immediate);
+        if(ins.op==DaedalusOpcode::RSR || ins.size==0)
+          break;
+        prev = ins;
+        pc  += ins.size;
+        }
+      auto* rs = fn!=uint32_t(-1) ? vm.find_symbol_by_index(fn) : nullptr;
+      if(rs==nullptr || rs->type()!=DaedalusDataType::FUNCTION || rs->is_external())
+        continue;
+      pc = rs->address();
+      for(int n=0; n<2000 && pc<size; ++n) {
+        auto ins = vm.instruction_at(pc);
+        if(ins.op==DaedalusOpcode::PUSHV)
+          add(s.index(),stringOf(ins.symbol));
+        if(ins.op==DaedalusOpcode::RSR || ins.size==0)
+          break;
+        pc += ins.size;
+        }
+      }
+    catch(const std::exception&) {}
+    }
   }
 
 /// The paths of a function of the scripts: the conditions on the way to each return.
@@ -1318,6 +1399,22 @@ std::string DialogTest::lastStatus(const std::string& info) const {
   return it==statusOf.end() ? std::string() : it->second;
   }
 
+std::vector<std::pair<std::string,bool>> DialogTest::npcPoints(std::string_view npcName) {
+  std::vector<std::pair<std::string,bool>> ret;
+  auto& vm = sc.getVm();
+  auto* w  = Gothic::inst().world();
+  auto* s  = vm.find_symbol_by_name(npcName);
+  if(s==nullptr)
+    return ret;
+  Env env{sc,vm,*impl};
+  initNpcPoints(env);
+  auto it = impl->npcPoints.find(s->index());
+  if(it!=impl->npcPoints.end())
+    for(auto& p:it->second)
+      ret.emplace_back(p,w!=nullptr && w->findPoint(p,false)!=nullptr);
+  return ret;
+  }
+
 std::vector<DialogTest::Row> DialogTest::list(std::string_view filter, size_t skip, size_t max, size_t* total) {
   auto& vm = sc.getVm();
   auto* w  = Gothic::inst().world();
@@ -1356,6 +1453,18 @@ std::vector<DialogTest::Row> DialogTest::list(std::string_view filter, size_t sk
       if(auto* n = w->findNpcByInstance(nsym->index())) {
         r.inWorld = true;
         r.npcName = u8(std::string(n->displayName()));
+        }
+      r.worldHere = r.inWorld;
+      if(!r.worldHere) {
+        Env env{sc,vm,*impl};
+        initNpcPoints(env);
+        auto it = impl->npcPoints.find(nsym->index());
+        if(it!=impl->npcPoints.end())
+          for(auto& p:it->second)
+            if(w->findPoint(p,false)!=nullptr) {
+              r.worldHere = true;
+              break;
+              }
         }
       }
     if(hero!=nullptr)
@@ -1727,6 +1836,7 @@ DialogTest::Result DialogTest::runImpl(std::string_view infoName, bool solve, bo
       }
     } home{npc,hero,npc->position(),hero->position()};
   const uint64_t logFrom = GameLog::serial();
+  DialogTest::worldChangeAsked.clear();
 
   // a trialog of the run before that has not ended would stop this one (LeGo: the trialog is running already)
   if(auto* tr = env.vm.find_symbol_by_name("TRIA_RUNNING")) {
@@ -1820,29 +1930,85 @@ DialogTest::Result DialogTest::runImpl(std::string_view infoName, bool solve, bo
       }
     // The characters that the function of the dialog names (the invited of a trialog, a character that it sends somewhere) come to the
     // player as well, and go back after the dialog: LeGo invites only those who are near the player
-    std::vector<Npc*> named;
-    if(auto* fnSym = symOf(env,uint32_t(info->information))) {
-      try {
-        uint32_t pc = fnSym->address();
-        for(int n=0; n<4000; ++n) {
-          auto ins = env.vm.instruction_at(pc);
-          if(ins.op==DaedalusOpcode::PUSHVI || ins.op==DaedalusOpcode::GMOVI) {
-            auto* s = symOf(env,ins.symbol);
-            if(s!=nullptr && s->type()==DaedalusDataType::INSTANCE) {
-              const std::string nm = upper(s->name());
-              if(nm!="SELF" && nm!="OTHER" && nm!="HERO" && nm!="VICTIM" && nm!="ITEM" && nm.find('.')==std::string::npos) {
-                Npc* extra = w->findNpcByInstance(ins.symbol);
-                if(extra!=nullptr && extra!=npc && extra!=hero && std::find(named.begin(),named.end(),extra)==named.end())
-                  named.push_back(extra);
+    // The functions that the dialog runs are read too: the ones that it calls and the ones that it queues (AI_Function), two steps deep.
+    // A character that they name and that the world does not have yet (a quest inserts him at a step before this dialog: the second
+    // fake farmer of Volker's trap) is inserted next to the player as the character of the dialog is, and goes to TOT after the dialog;
+    // without him the scripts read his fields through no instance (C_NPC.AIVAR in B_ImmediateAttackPlayer).
+    std::vector<Npc*>     named;
+    std::vector<uint32_t> missing;
+    auto isNpcInstance = [&](const DaedalusSymbol& s) {
+      uint32_t p = s.parent();
+      for(int d=0; d<4 && p!=uint32_t(-1); ++d) {
+        auto* ps = symOf(env,p);
+        if(ps==nullptr)
+          return false;
+        if(ps->type()==DaedalusDataType::CLASS)
+          return upper(ps->name())=="C_NPC";
+        p = ps->parent();
+        }
+      return false;
+      };
+    {
+      std::vector<std::pair<uint32_t,int>> fns = {{uint32_t(info->information),0}};
+      std::set<uint32_t>                   seen;
+      for(size_t f=0; f<fns.size() && f<32; ++f) {
+        auto [fnIdx,depth] = fns[f];
+        auto* fnSym = symOf(env,fnIdx);
+        if(fnSym==nullptr || fnSym->type()!=DaedalusDataType::FUNCTION || fnSym->is_external() || !seen.insert(fnIdx).second)
+          continue;
+        try {
+          uint32_t pc = fnSym->address();
+          for(int n=0; n<4000; ++n) {
+            auto ins = env.vm.instruction_at(pc);
+            if(ins.op==DaedalusOpcode::PUSHVI || ins.op==DaedalusOpcode::GMOVI) {
+              auto* s = symOf(env,ins.symbol);
+              if(s!=nullptr && s->type()==DaedalusDataType::INSTANCE) {
+                const std::string nm = upper(s->name());
+                if(nm!="SELF" && nm!="OTHER" && nm!="HERO" && nm!="VICTIM" && nm!="ITEM" && nm.find('.')==std::string::npos) {
+                  Npc* extra = w->findNpcByInstance(ins.symbol);
+                  if(extra!=nullptr && extra!=npc && extra!=hero && std::find(named.begin(),named.end(),extra)==named.end())
+                    named.push_back(extra);
+                  if(extra==nullptr && s->is_const() && isNpcInstance(*s) &&
+                     std::find(missing.begin(),missing.end(),ins.symbol)==missing.end())
+                    missing.push_back(ins.symbol);
+                  }
                 }
               }
+            if(depth<2) {
+              // a call of a function of the scripts, or a function given by its index (AI_Function(self, F), Info_AddChoice)
+              if(ins.op==DaedalusOpcode::BL) {
+                initFunctions(env);
+                auto it = env.impl.fnByAddr.find(ins.address);
+                if(it!=env.impl.fnByAddr.end())
+                  fns.emplace_back(it->second,depth+1);
+                }
+              if(ins.op==DaedalusOpcode::PUSHI && ins.immediate>0)
+                if(auto* fs = symOf(env,uint32_t(ins.immediate)); fs!=nullptr && fs->type()==DaedalusDataType::FUNCTION && fs->address()!=0)
+                  fns.emplace_back(uint32_t(ins.immediate),depth+1);
+              }
+            if(ins.op==DaedalusOpcode::RSR)
+              break;
+            pc += ins.size;
             }
-          if(ins.op==DaedalusOpcode::RSR)
-            break;
-          pc += ins.size;
           }
+        catch(const std::exception&) {}
         }
-      catch(const std::exception&) {}
+    }
+    std::vector<Npc*> inserted;
+    for(auto idx:missing) {
+      if(inserted.size()>=8)
+        break;
+      Npc* extra = nullptr;
+      try {
+        extra = w->addNpc(size_t(idx),hero->position()+Tempest::Vec3(-200.f-float(inserted.size())*60.f,0,150));
+        }
+      catch(const std::exception&) {
+        extra = nullptr;
+        }
+      if(extra==nullptr)
+        continue;
+      inserted.push_back(extra);
+      r.applied.push_back("the character "+symName(env,idx)+" named by the dialog was not in the world: put next to the player");
       }
     std::vector<std::pair<Npc*,Tempest::Vec3>> away;
     int k = 0;
@@ -1856,6 +2022,12 @@ DialogTest::Result DialogTest::runImpl(std::string_view infoName, bool solve, bo
       extra->setPosition(hero->position()+Tempest::Vec3(200.f+float(k)*60.f,0,150));
       r.applied.push_back(std::string(extra->displayName())+" named by the dialog: moved next to the player");
       ++k;
+      }
+    if(!inserted.empty()) {
+      // the inserted characters are not left next to the player (they would fight him or talk to him in the next dialogs)
+      if(auto* tot = w->findPoint("TOT",false))
+        for(auto* extra:inserted)
+          away.emplace_back(extra,tot->position());
       }
     struct Back {
       std::vector<std::pair<Npc*,Tempest::Vec3>>& list;
@@ -1903,6 +2075,10 @@ DialogTest::Result DialogTest::runImpl(std::string_view infoName, bool solve, bo
       }
     }
 
+  if(!DialogTest::worldChangeAsked.empty()) {
+    r.applied.push_back("the dialog sends the player to "+DialogTest::worldChangeAsked+": the test stays in this world");
+    DialogTest::worldChangeAsked.clear();
+    }
   collectLog(r,logFrom,impl->problems);
   countOther(r,impl->problems);
   if(!r.issues.empty() && r.status=="ok")

@@ -279,6 +279,36 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
   `CALL_IntParam`), ~12% ustawianie postaci po `Wld_SetTime` (dialogi spania, `fixNpcPosition`), ~20% same dialogi.
   Dalsze zyski: natywne `CALL__*` (parametry zbierane bez składania kodu x86) i pętle `Anim8`/`foreach` — duże zmiany.
 
+## Postęp 29.11 wieczorem: dialogi w swoich światach (punkty 1 i 2 z „Narzędzie” w `PLAN_0_100.md`)
+
+- **Zmiana świata podczas `dlgall` jest blokowana** (`GameSession::changeWorld`, tak jak `ExitSession`): `Q602_START`
+  nie przenosi już gracza do `ARCHOLOS_ENDGAME` w połowie przebiegu. Dialog, który prosi o zmianę świata, ma to w wyniku
+  („the dialog sends the player to X: the test stays in this world”).
+- **Każdy dialog idzie w świecie swojej postaci.** `debug.dlgWorlds()` daje światy moda (funkcje `STARTUP_X` z plikiem
+  `X.ZEN`), `debug.dlgGoTo(zen)` przenosi gracza (tylko narzędzie, skrypty nie mogą). Świat postaci jest czytany z bajtkodu:
+  punkty jej rutyny dnia i `Wld_InsertNpc(postać, "PUNKT")` (`debug.dlgPoints(npc)` je pokazuje). Kroniki wstawiają
+  większość postaci na etapach fabuły, więc „postać jest w świecie” nie wystarcza. Kolejność: Mainland (5810 dialogów),
+  Volfzacke (143), kopalnia (4), kanały (43), Endgame (82), z powrotem Mainland (63 bez punktów). Po dialogach świata
+  przebieg czeka 5 s czasu gry, żeby rozpoczęte zdarzenia skończyły się w swoim świecie.
+- **Postacie, które dialog wymienia, a których świat jeszcze nie ma** (także w funkcjach, które dialog wywołuje lub
+  kolejkuje przez `AI_Function`, dwa poziomy), są wstawiane obok gracza i po dialogu idą na `TOT` (do 8 na dialog).
+  Zniknęły przez to błędy „AIVAR/WP bez instancji” (54 dialogi, np. druga postać pułapki Volkera).
+- **Błąd gry: koniec sesji przy otwartym dialogu.** Po napisach końcowych (`ExitSession`) menu dialogu rysowało postać
+  ze zwolnionego świata (crash w `Npc::haveOutput`). Teraz menu dialogu i ekwipunku puszczają postacie przed końcem
+  sesji (`Gothic::onSessionEnding`).
+- **Błąd gry: wybór dialogu z parametrem.** Kroniki dodają wybory, których funkcja ma parametr
+  (`RESERVED_FUNC_INT_PAR_INT1_56(int)`, trofea u Markusa). Oryginalny silnik woła je bez argumentów (parametr = 0), ZenKit
+  odmawiał („not enough arguments”) i dialog się przerywał. `GameScript::exec` podaje teraz zera.
+- Wyniki (laptop, `--run "wait 5; dlgall; waitfor Done: 1200; wait 5"`): ok 5587 → 5874, issues 280 → 93,
+  cond-unsolved 151 → 25, cond-false 106 → 132, skipped 21, error 0. Dwa przebiegi tej samej wersji dały te same statusy
+  co do linii; między wersjami różnią się 2 trialogi (`TRIA_Invite`: postać poza zasięgiem), znana niedeterministyczność.
+  Czas: ok. 210 s dialogów (6 wczytań światów), ok. 256 s całość. Worklist: 91 zadań (`build-ikarus/com-stage8`).
+- Co zostało w `worklist`: `memory 0x194` pochodzi teraz z `QA305_TAKEBARREL_APPLY` w Mainland. Beczki `_01`–`_08` są
+  tam movery, ale `_09`/`_10` są w `ARCHOLOS_SEWERS.ZEN`. Skrypt szuka wszystkich dziesięciu, w oryginale odczyt też daje 0.
+  To do rozpoznania w `worklist.py` (vob z innego świata), nie luka warstwy. Podobnie „X without an instance set” w
+  funkcjach inicjalizacji świata (`RESTORENPCNAMES`, `BAR_SETVALUE`), które dotykają postaci innych światów: oryginał daje
+  tam 0 i wpis w zSpy.
+
 ## Stosowanie patcha na czystym repozytorium
 
 ```powershell

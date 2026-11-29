@@ -190,6 +190,8 @@ class Gothic final {
     Tempest::Signal<void(const DocumentMenu::Show&)>                    onShowDocument;
     Tempest::Signal<void()>                                             onWorldLoaded;
     Tempest::Signal<void()>                                             onStartLoading;
+    /// the session is about to go away (ExitSession): the menus let go of its characters and items
+    Tempest::Signal<void()>                                             onSessionEnding;
     Tempest::Signal<void()>                                             onSessionExit;
     Tempest::Signal<void()>                                             onSettingsChanged;
 

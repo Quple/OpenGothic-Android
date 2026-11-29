@@ -35,12 +35,15 @@ class DialogTest final {
       bool        trade     = false;
       bool        known     = false;
       bool        inWorld   = false;
+      bool        worldHere = false;     // the character is in this world, or the points of his routine or of his insertion are
       std::string status;        // of the last run: "", ok, error, no-npc, cond-false, ...
       };
 
     /// The words of the filter must all be in the name of the dialog, of the character or in the description; "status:error" filters by
     /// the last run. The result is sorted by the character.
     std::vector<Row> list(std::string_view filter, size_t skip, size_t max, size_t* total = nullptr);
+    /// The way points of a character (his routine, his Wld_InsertNpc) and whether the world where the player is has each of them
+    std::vector<std::pair<std::string,bool>> npcPoints(std::string_view npc);
 
     /// What the condition of the dialog needs, in words, with what the tool can do about it.
     std::string analyze(std::string_view info);
@@ -84,6 +87,10 @@ class DialogTest final {
     /// true during the run of many dialogs: the scripts that the dialogs have prepared (the event managers of the quests run every frame)
     /// must not end the game or play a video between two dialogs either
     static inline bool guardExit = false;
+    /// the change of the world that the running dialog asked for and the test has not done (GameSession::changeWorld)
+    static inline std::string worldChangeAsked;
+    /// true while the tool itself sends the player to another world (dlgall runs the dialogs of every world in that world)
+    static inline bool toolChangesWorld = false;
     /// the character of the dialog that runs: the scripts ask whether he is in the state of the talk
     static inline Npc*  talkNpc = nullptr;
 
