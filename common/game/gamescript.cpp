@@ -10585,8 +10585,8 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
 /// videos of the PC: the bar fills by ~1.6 x (the damage of a blow / the max life of the target); it does not fall for ~1 s after
 /// a blow, then ~1% of the bar per second. A full bar knocks the character down (T_FALLB_2_FALLENB, ~3 s), the bar starts from
 /// zero. Nothing more on the ground (no extra damage). The big kinds (golems, trolls, orcs, lizardmen, shadow beasts, dragons
-/// and the fire breathing dragon kin) are never knocked down; nor the bosses, the arena fighters, CANT_STAGGER_DOWN, the summons
-/// of the hero. The option: [AST] bGlobalStaggerEnabled (the menu "Ogłuszanie przeciwników")
+/// and the fire breathing dragon kin) are never knocked down; nor the arena fighters, CANT_STAGGER_DOWN, the summons of the hero.
+/// The bosses of the other kinds fall like the others (PC, the user). The option: [AST] bGlobalStaggerEnabled (the menu "Ogłuszanie przeciwników")
 void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(!attacker.isPlayer() || target.isPlayer() || damage<=0 || target.isDead() || target.isUnconscious() || !NbItemInfo::isNb(vm))
     return;
@@ -10596,8 +10596,6 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(nb==nbStates.end())
     return;
   const auto& h = target.handle();
-  if(h.aivar[90]!=0)
-    return;
   if(target.newBalanceGetNpcVar(263) & 256)                    // AIVRX_BITMASK_COMMON_0, CANT_STAGGER_DOWN
     return;
   // the big kinds
@@ -10618,10 +10616,6 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(nbIsSummon(target))
     return;
   // the arena fighters: RX_GetNpcVar(npc, AIVRX_NPC_ISARENAFIGHTER) of the scripts
-  if(auto* fn = vm.find_symbol_by_name("RX_ISBOSS"); fn!=nullptr && fn->type()==zenkit::DaedalusDataType::FUNCTION) {
-    try { if(vm.call_function<int>(fn,target.handlePtr())!=0) return; }
-    catch(const std::exception&) {}
-    }
   const int32_t arena = nbIntVar("AIVRX_NPC_ISARENAFIGHTER");
   if(arena>=0 && target.newBalanceGetNpcVar(arena)!=0)
     return;

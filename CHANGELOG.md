@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, bossowie, arena; przełącznik w ustawieniach – 🧪
+1. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach – 🧪
 2. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
 3. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
 4. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
@@ -291,7 +291,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka:** każdy cios bohatera w walce wręcz nabija wrogowi licznik 0–100%; pełny licznik obala wroga (`T_FALLB_2_FALLENB`, leży ok. 3 s; stwory bez tej animacji potykają się `T_STUMBLE`). Po obaleniu licznik zaczyna od zera, a przez czas leżenia + 1,5 s nic się nie nabija. Na ziemi wróg **nie** dostaje dodatkowych obrażeń. Żadnego paska – tylko mechanika.
   - **Nabijanie (zmierzone z Twoich nagrań):** ≈ 1,6 × (obrażenia ciosu ÷ maks. życie wroga) – np. Skinner (5146 życia) ok. 7–8% na cios, kukła (50000) ok. 1,8%.
   - **Spadek:** brak przez ok. 1 s po ciosie, potem ok. 1% paska na sekundę.
-  - **Nie obala:** golemy, trolle, orkowie (także nieumarli), jaszczuroczłeki (Draconian), cieniostwory, smoki, ogniste warany i smocze chwytacze (zieją ogniem); bossowie (`AIVAR[90]`, `RX_IsBoss`), walczący na arenie, maska `CANT_STAGGER_DOWN`, przywołańcy.
+  - **Nie obala:** golemy, trolle, orkowie (także nieumarli), jaszczuroczłeki (Draconian), cieniostwory, smoki, ogniste warany i smocze chwytacze (zieją ogniem); walczący na arenie (bossowie **też się obalają**, o ile nie są z dużych rodzajów), maska `CANT_STAGGER_DOWN`, przywołańcy.
   - **Przełącznik:** „Ogłuszanie przeciwników” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone).
 - **Założenia (nie zmierzone):** czas leżenia 3 s; spadek 1%/s; które stwory to „pochodne smoka zionące ogniem” (wzięte: ognisty waran, smoczy chwytacz). Dawne losowe przewracanie ludzi (wpis 83) zostaje bez zmian.
 - **Do sprawdzenia:** zwykły wróg (np. bandyta, wilk) po kilku mocnych ciosach przewraca się na ok. 3 s; golem/troll/ork/boss nie; przy poziomie logów 2 w logu `stagger: … knocked down by …`.
