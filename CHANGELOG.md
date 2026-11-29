@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **305**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **306**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
-2. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
-3. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
-4. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
-5. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+1. **305** – akrobatyka: jedno naciśnięcie kroku w bok (A/D, strzałki) to jeden przewrót, jak na PC; trzymany klawisz nie startuje drugiego – 🧪
+2. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
+3. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
+4. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+5. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 305. Akrobatyka – jeden przewrót na jedno naciśnięcie – 🧪 (29.11.2026)
+- **Pliki:** `common/game/playercontrol.cpp/.h` (`implMove`), `common/world/objects/npc.cpp/.h` (`nbInSideStep`).
+- **Zgłoszenie (nagranie 29.11):** bohater turla się dwa razy, na PC raz.
+- **Skrypty NB:** akrobatyka to tylko nakładka `HUMANS_ACROBATIC.MDS` (`RX_ApplyAcrobatic`): krok w bok `T_*RUNSTRAFEL/R` jest przewrotem (ok. 0,85 s) i kończy się przejściem do `S_RUN`. Żadna funkcja pluginu nie steruje przewrotem (`RX_Strafe` jest tylko w amuletach).
+- **Przyczyna (z kodu, nagranie jest za ciemne):** klawisz kroku (A/D, przyciski „< STEP / STEP >”) trzymany do końca przewrotu od razu uruchamiał następny, bo animacja się kończy, a `PlayerControl` co klatkę prosi o krok w bok.
+- **Poprawka:** z nakładką akrobatyki trzymany klawisz kroku uruchamia przewrót raz; kolejny dopiero po puszczeniu klawisza albo po naciśnięciu drugiej strony. Przewrót, który się nie zaczął (np. w trakcie ciosu), nie blokuje klawisza. Bez akrobatyki krok w bok bez zmian.
+- **Do sprawdzenia:** krótkie dotknięcie „STEP” – jeden przewrót; przytrzymanie – też jeden; szybkie dotknięcie lewo/prawo – dwa; w walce z bronią tak samo.
 - **Test (data):** czeka.
 
 ### 304. Smoki – większy zasięg ciosów bohatera – ✅ (29.11.2026)

@@ -1193,6 +1193,16 @@ bool Npc::hasOverlay(std::string_view sk) const {
   return visual.hasOverlay(sk);   // NB fix 172: by the name, nothing is loaded
   }
 
+/// NB fix 305: the side step of the hero (with the acrobatics - the roll) is playing, in any weapon mode
+bool Npc::nbInSideStep() const {
+  static const char* const modes[] = {"","1H","2H","FIST","MAG","BOW","CBOW"};
+  for(const char* m:modes)
+    for(const char* d:{"L","R"})
+      if(visual.pose().isInAnim(std::string("T_")+m+"RUNSTRAFE"+d))
+        return true;
+  return false;
+  }
+
 bool Npc::hasOverlay(const Skeleton* sk) const {
   return visual.hasOverlay(sk);
   }

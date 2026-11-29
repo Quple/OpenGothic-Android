@@ -228,6 +228,7 @@ class Npc final {
     void       setVisual    (std::string_view visual);
     void       setVisual    (const Skeleton*  visual);
     bool       hasOverlay   (std::string_view sk) const;
+    bool       nbInSideStep () const;   // NB fix 305: a side step / roll (T_*RUNSTRAFEL) is playing
     bool       hasOverlay   (const Skeleton*  sk) const;
     void       addOverlay   (std::string_view sk, uint64_t time);
     void       addOverlay   (const Skeleton*  sk, uint64_t time);

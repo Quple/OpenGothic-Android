@@ -1238,6 +1238,25 @@ void PlayerControl::implMove(uint64_t dt) {
       rot = pl.rotation();
       }
 
+    // NB fix 305: the acrobatics of New Balance - one press of a side key is ONE roll (PC). The roll (T_*RUNSTRAFEL) is a
+    // transition that ends in S_RUN, so a key that is still held when it ends started the next roll at once. Now a held
+    // key starts a roll only once: the next one needs a release (or the other side) first
+    {
+      const int side = ani==Npc::Anim::MoveL ? -1 : (ani==Npc::Anim::MoveR ? 1 : 0);
+      if(side==0 || !pl.hasOverlay("HUMANS_ACROBATIC.MDS")) {
+        nbRollKey  = 0;
+        nbRollSeen = false;
+        }
+      else if(side!=nbRollKey) {
+        nbRollKey  = side;   // a new press: the roll starts
+        nbRollSeen = false;
+        }
+      else if(pl.nbInSideStep())
+        nbRollSeen = true;
+      else if(nbRollSeen)
+        ani = Npc::Anim::Idle;   // the roll of this press is over and the key is still held: no second one
+      }
+
     if(ani!=Npc::Anim::NoAnim)
       pl.setAnim(ani);
     diagonalOk = ani==Npc::Anim::Move && !lockFace && !pl.isAttackAnim();
