@@ -783,7 +783,7 @@ bool Interactive::checkUseConditions(Npc& npc) {
     if(!useWithItem.empty() || !conditionFunc.empty())   // NB fix 286: DIAGNOSTICS: what a mob with an item or a condition wants
       Tempest::Log::i("[ctx] mob use: \"",tag(),"\" scheme=",schemeName()," item=\"",useWithItem,"\" (",
                       useWithItem.empty() ? 0 : npc.itemCount(sc.findSymbolIndex(useWithItem)),") cond=\"",conditionFunc,
-                      "\" onState=\"",onStateFunc,"\"");
+                      "\" onState=\"",onStateFunc,"\" trigger=\"",triggerTarget,"\"");
     if(!useWithItem.empty()) {
       size_t it = sc.findSymbolIndex(useWithItem);
       if(it!=size_t(-1) && npc.itemCount(it)==0) {

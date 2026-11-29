@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **287**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **288**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
-2. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
-3. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
-4. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
-5. **282** – muzyka menu (SYS_MENU) zawsze wyciszona (była za głośna) – 🧪
+1. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
+2. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
+3. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
+4. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
+5. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 287. Piedestały portalu miasta orków: skąd flagi – diagnostyka – 🧪 (29.11.2026)
+- **Pliki:** `common/world/triggers/triggerscript.cpp`, `common/world/objects/interactive.cpp`.
+- **Z logu po 286:** piedestały to moby `TOUCHPLATE` z przedmiotem `ItMi_2_OrcPortalStone` (i prawdopodobnie `ItMi_1_…`). Zapis użyty do testu był już po aktywacji drugiego piedestału: bohater miał 0 sztuk `ItMi_2_OrcPortalStone` (komunikat „Nie posiadam odpowiedniego przedmiotu: Magiczny kryształ” jest więc poprawny), a `ORCCITY_PORTAL2_FOCUS_FUNC_ONETIME` był już ustawiony. Po podejściu do pierwszego piedestału flaga `ORCCITY_PORTAL1_FOCUS_FUNC_ONETIME` ustawiła się sama (bez użycia mobu, bez wywołania warunku), potem `ORCCITY_TWOPORTAL_OPEN` = 1 i trzęsienie ziemi.
+- **Wniosek:** funkcje `ORCCITY_PORTALn_FOCUS_FUNC` (ustawiają flagę i zabierają kryształ) uruchamia coś innego niż użycie mobu – najpewniej skrypt wyzwalający (`oCTriggerScript`) w świecie, który reaguje na bohatera w pobliżu płyty. Nie wiadomo jeszcze, czy na PC działa tak samo.
+- **Zmiana (diagnostyka):** w logu `[ctx] trigger script: "<nazwa>" -> <funkcja> (event N, from "<nadawca>")` przy każdym uruchomieniu skryptu wyzwalającego; w wierszu `[ctx] mob use` doszło `trigger="<cel>"` mobu.
+- **Do sprawdzenia:** zapis sprzed aktywacji obu piedestałów; podejdź do piedestału, wyślij log z liniami `[ctx] trigger script` i `[ctx] mob use`. Napisz też, czy na PC kryształy też wskakują same przy podejściu.
 - **Test (data):** czeka.
 
 ### 286. Piedestały portalu miasta orków: diagnostyka – 🧪 (29.11.2026)

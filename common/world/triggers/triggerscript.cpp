@@ -10,7 +10,9 @@ TriggerScript::TriggerScript(Vob* parent, World &world, const zenkit::VTriggerSc
   function = data.function;
   }
 
-void TriggerScript::onTrigger(const TriggerEvent &) {
+void TriggerScript::onTrigger(const TriggerEvent& evt) {
+  // NB fix 287: DIAGNOSTICS: which trigger script runs, who sent it (the pedestals of the portal of the orc city ran by themselves)
+  Tempest::Log::i("[ctx] trigger script: \"",name(),"\" -> ",function," (event ",int(evt.type),", from \"",evt.emitter,"\")");
   try {
     world.script().getVm().call_function(function);
     }
