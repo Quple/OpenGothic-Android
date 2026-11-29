@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **308** – przewrót w bok z akrobatyką przesuwa o połowę krócej (394 → 197 cm), czas bez zmian – 🧪
-2. **307** – skok z akrobatyką: lądowanie od razu przewrotem do stania, bez „spadania” i drugiego przewrotu; logger przewrotów dłuższy o czasy i dystans – 🧪
-3. **306** – akrobatyka: logger przewrotów i skoku (`[hero] acro:`) – ile razy startuje przewrót, jak po sobie idą animacje; bez zmiany zachowania – 🧪
-4. **305** – akrobatyka: jedno naciśnięcie kroku w bok (A/D, strzałki) to jeden przewrót, jak na PC; trzymany klawisz nie startuje drugiego – 🧪
-5. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
+1. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2 m zamiast 4 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – skok ✅, krok w bok 🧪
+2. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
+3. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
+4. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+5. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
 
 ---
 
@@ -285,44 +285,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 308. Przewrót w bok z akrobatyką – dystans o połowę krótszy – 🧪 (29.11.2026)
-- **Pliki:** `common/graphics/mesh/animation.cpp/.h` (`Sequence::speed`, `AnimData::moveScale`, stała `NB_ROLL_DIST`).
-- **Zgłoszenie:** bohater „turla się dwa razy”, na PC raz; wniosek z testu: za daleko, trzeba skrócić **odległość** (nie czas).
-- **Z logu (306, 559e5dd9):** jeden start przewrotu na dotknięcie (bez powtórek), `T_1HRUNSTRAFEL` trwa 845–859 ms i przesuwa bohatera o 394 cm (tyle ma korzeń w samej animacji).
-- **Poprawka:** ruch korzenia animacji `HUMANS_ACROBATIC-T_*RUNSTRAFEL/R` (przewroty w bok, wszystkie tryby broni) mnożony przez 0,5: ok. **197 cm**. Czas animacji bez zmian (0,84 s) – pierwsza wersja (2× szybciej) została wycofana. Krok w bok bez akrobatyki i skok bez zmian.
-- **Do sprawdzenia:** przewrót w bok przesuwa o ok. 2 m (w logu `ROLL #N ended … moved ~197 cm`).
-- **Test (data):** czeka.
-
-### 307. Skok z akrobatyką – lądowanie przewrotem bez „spadania” – 🧪 (29.11.2026)
-- **Pliki:** `common/graphics/mesh/pose.cpp` (`isJumpAnim`), `common/game/movealgo.cpp`, `common/world/objects/npc.cpp/.h` (`nbInLanding`), `common/game/gamescript.cpp` (logger).
-- **Zgłoszenie (nagranie + log 74fd1e43, 29.11):** po skoku bohater powinien od razu przetoczyć się do pozycji stojącej; w porcie najpierw „spada”, dopiero potem się przetacza.
-- **Z logu (306):** każdy skok: `T_STAND_2_JUMP` → `S_JUMP` → `T_JUMP_2_STAND` (lądowanie, przewrót) → **`S_FALLDN`** (bs=10, air=1) → **`T_FALLDN_2_STAND`** (drugi przewrót). Czyli po lądowaniu gra wchodzi w stan upadku i robi drugi przewrót. Na PC jest tylko pierwszy.
-- **Przyczyna:** przewrót lądowania (`T_JUMP_2_STAND`, przejście z `BS_JUMP`) był brany za start skoku (`isJumpAnim` → stan `Jump`, po nim `InAir`), a jego ruch podnosił bohatera nad ziemię na chwilę, co `MoveAlgo` brał za upadek (`S_FALLDN`).
-- **Poprawka:** (1) `T_JUMP_2_STAND` i `T_JUMP_2_RUN*` nie są już „skokiem w górę” (`isJumpAnim`); (2) bohater w przewrocie lądowania (i do 0,5 s po nim), nad ziemią o mniej niż 1,5 m, zostaje na ziemi (`Run`, bez animacji upadku); w logu `the landing roll stays on the ground`.
-- **Przewrót w bok (305/306):** log pokazał jeden start przewrotu na dotknięcie (`ROLL #1…#8`, każdy po `key pressed`), więc powtórka animacji to nie to. Logger zapisuje teraz czas startu (`t=`), koniec przewrotu (`ROLL #N ended after … ms, moved … cm`), żeby porównać długość i dystans z PC (animacja ma 21 klatek, 0,84 s).
-- **Do sprawdzenia:** skok w przód – po lądowaniu jeden przewrót do stania, w logu bez `S_FALLDN`/`T_FALLDN_2_STAND`; zwykły skok z wysokości i spadanie z krawędzi bez zmian (nadal upadek); krok w bok – log z czasem i dystansem.
-- **Test (data):** czeka.
-
-### 306. Akrobatyka – logger przewrotów i skoku – 🧪 (29.11.2026)
-- **Pliki:** `common/game/gamescript.cpp` (`nbBossTick`), `common/game/playercontrol.cpp/.h`.
-- **Zgłoszenie (2 nagrania, 29.11):** po poprawce 305 bohater wciąż turla się dwa razy w bok; przewrót w przód (skok): bohater „spada” i dopiero potem się przetacza, a na PC od razu przetacza się do pozycji stojącej. Z nagrań nie da się policzyć obrotów (mały bohater, skacząca kamera).
-- **Co w kodzie (do potwierdzenia logiem):** przewrót w bok to `T_*RUNSTRAFEL/R` (ok. 0,85 s, dalej `S_RUN`). Skok z akrobatyką ma przejścia `T_STAND_2_JUMP` → `S_JUMP`, lądowanie `T_JUMP_2_STAND` (przewrót), a przy upadku `T_JUMP_2_FALLDN` → `S_FALLDN` → `T_FALLDN_2_STAND`. Port po skoku przechodzi w stan lotu (`MoveAlgo` → `InAir`), więc zamiast lądowania ze skoku może grać upadek.
-- **Logger (z nakładką akrobatyki, bez zmiany zachowania):**
-  - `[hero] acro: key pressed (left/right)` i `key released` – dotknięcie i puszczenie klawisza kroku;
-  - `[hero] acro: ROLL #N started (…)` – każdy start przewrotu (także ten sam krok zagrany drugi raz);
-  - `[hero] acro: <animacje> (elapsed ms …) bs= air= falling= jumpAnim= pos.y=` – każda zmiana animacji kroku, skoku i upadku z czasem;
-  - `the key is still held, the next roll is held back` – blokada z 305 zadziałała.
-- **Jak:** wykonać jeden krok w bok, potem jeden skok w przód (nowa linia pod każdą próbą), wysłać log.
-- **Test (data):** czeka.
-
-### 305. Akrobatyka – jeden przewrót na jedno naciśnięcie – 🧪 (29.11.2026)
-- **Pliki:** `common/game/playercontrol.cpp/.h` (`implMove`), `common/world/objects/npc.cpp/.h` (`nbInSideStep`).
-- **Zgłoszenie (nagranie 29.11):** bohater turla się dwa razy, na PC raz.
-- **Skrypty NB:** akrobatyka to tylko nakładka `HUMANS_ACROBATIC.MDS` (`RX_ApplyAcrobatic`): krok w bok `T_*RUNSTRAFEL/R` jest przewrotem (ok. 0,85 s) i kończy się przejściem do `S_RUN`. Żadna funkcja pluginu nie steruje przewrotem (`RX_Strafe` jest tylko w amuletach).
-- **Przyczyna (z kodu, nagranie jest za ciemne):** klawisz kroku (A/D, przyciski „< STEP / STEP >”) trzymany do końca przewrotu od razu uruchamiał następny, bo animacja się kończy, a `PlayerControl` co klatkę prosi o krok w bok.
-- **Poprawka:** z nakładką akrobatyki trzymany klawisz kroku uruchamia przewrót raz; kolejny dopiero po puszczeniu klawisza albo po naciśnięciu drugiej strony. Przewrót, który się nie zaczął (np. w trakcie ciosu), nie blokuje klawisza. Bez akrobatyki krok w bok bez zmian.
-- **Do sprawdzenia:** krótkie dotknięcie „STEP” – jeden przewrót; przytrzymanie – też jeden; szybkie dotknięcie lewo/prawo – dwa; w walce z bronią tak samo.
-- **Test (data):** czeka.
+### 305–308. Akrobatyka – jeden przewrót w bok i skok z lądowaniem do stania – 🧪 (29.11.2026)
+- **Pliki:** `common/game/playercontrol.cpp/.h` (`implMove`), `common/world/objects/npc.cpp/.h` (`nbInSideStep`, `nbInLanding`), `common/graphics/mesh/pose.cpp` (`isJumpAnim`), `common/game/movealgo.cpp`, `common/graphics/mesh/animation.cpp/.h` (`Sequence::speed`, `AnimData::moveScale`, stała `NB_ROLL_DIST`), `common/game/gamescript.cpp` (logger `[hero] acro:`).
+- **Zgłoszenie (nagrania + logi, 29.11):** bohater z akrobatyką (`HUMANS_ACROBATIC.MDS`, `RX_ApplyAcrobatic`) turla się „dwa razy”, na PC raz; po skoku w przód najpierw „spada”, dopiero potem się przetacza (na PC od razu przewrót do stania).
+- **Skrypty NB:** akrobatyka to tylko nakładka; krok w bok `T_*RUNSTRAFEL/R` jest przewrotem (21 klatek, 0,84 s, dalej `S_RUN`), skok to `T_STAND_2_JUMP` → `S_JUMP` → lądowanie `T_JUMP_2_STAND`. Żadna funkcja pluginu nie steruje przewrotem (`RX_Strafe` tylko w amuletach).
+- **Skok (z logu):** po lądowaniu (`T_JUMP_2_STAND`, przejście z `BS_JUMP`) gra wchodziła w upadek `S_FALLDN` → `T_FALLDN_2_STAND` (drugi przewrót). Przyczyna: przewrót lądowania był brany za start skoku (`isJumpAnim` → `Jump` → `InAir`), a jego ruch na chwilę unosił bohatera nad ziemię. **Poprawka:** `T_JUMP_2_STAND`/`T_JUMP_2_RUN*` nie są „skokiem w górę”; bohater w przewrocie lądowania (i do 0,5 s po nim), nad ziemią o mniej niż 1,5 m, zostaje na ziemi (w logu `the landing roll stays on the ground`). Skok z wysokości i spadanie z krawędzi bez zmian. **Potwierdzone przez Ciebie.**
+- **Krok w bok (z logu):** jeden start przewrotu na dotknięcie (bez powtórek), animacja 845–859 ms, przesuwa o **394 cm** (tyle ma korzeń animacji) – za daleko w porównaniu z PC. **Poprawka:** ruch korzenia przewrotów w bok (wszystkie tryby broni) mnożony przez 0,5 → ok. **197 cm**, czas animacji bez zmian. Próba z przyspieszeniem 2× została wycofana. Dodatkowo: jedno naciśnięcie kroku to jeden przewrót, trzymany klawisz nie uruchamia następnego (do puszczenia klawisza lub drugiej strony); przewrót, który się nie zaczął (np. w trakcie ciosu), nie blokuje klawisza.
+- **Logger (z nakładką akrobatyki, bez zmiany zachowania):** `key pressed/released`, `ROLL #N started`, `ROLL #N ended after … ms, moved … cm`, zmiany animacji kroku/skoku/upadku z czasem, `the key is still held, the next roll is held back`.
+- **Do sprawdzenia:** krok w bok – jeden przewrót, ok. 2 m (log: `moved ~197 cm`); przytrzymanie klawisza – nadal jeden; szybkie lewo/prawo – dwa; skok w przód – jeden przewrót do stania, bez `S_FALLDN`.
+- **Test (data):** skok ✅; krok w bok czeka.
 
 ### 304. Smoki – większy zasięg ciosów bohatera – ✅ (29.11.2026)
 - **Pliki:** `common/game/fightalgo.cpp/.h` (`prefferedAttackDistance`, `nbIsDragon`, stała `NB_DRAGON_HERO_REACH`), `common/world/objects/npc.cpp/.h` (`nbDragonInHitReach`), `common/world/worldobjects.cpp` (`testObj`).
