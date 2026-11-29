@@ -4479,12 +4479,17 @@ void Npc::tickRoutine() {
     // NB fix 249: the loop of the attack state runs every frame on PC (the PC log of Im'Arah: B_SelectSpell every 22 ms in
     // series of 30-137 calls; here every perception time, ~242 ms). The other states keep the perception time
     {
-    static size_t symAttack = size_t(-2), symMmAttack = size_t(-2);
+    static size_t symAttack = size_t(-2), symMmAttack = size_t(-2), symCircle = size_t(-2);
     if(symAttack==size_t(-2)) {
       symAttack   = owner.script().findSymbolIndex("ZS_ATTACK");
       symMmAttack = owner.script().findSymbolIndex("ZS_MM_ATTACK");
+      symCircle   = owner.script().findSymbolIndex("ZS_CIRCLE");
       }
-    const bool attackLoop = aiState.funcIni.isValid() && (aiState.funcIni.ptr==symAttack || aiState.funcIni.ptr==symMmAttack);
+    // NB fix 303: the ritual circle (Eye of Innos) too: ZS_Circle_Loop plays the effect and the animation when
+    // Npc_GetStateTime (s) > Hlp_Random(1000); the plugin's PC runs the loop every frame (~30 draws a second, an effect every
+    // ~7 s), here once per perception time (~1.2 s): an effect every ~40 s, so the ritual looked dead
+    const bool attackLoop = aiState.funcIni.isValid() && (aiState.funcIni.ptr==symAttack || aiState.funcIni.ptr==symMmAttack ||
+                                                          aiState.funcIni.ptr==symCircle);
     aiState.loopNextTime = owner.tickCount() + (attackLoop ? 0 : perceptionTimeClampt());
     }
 

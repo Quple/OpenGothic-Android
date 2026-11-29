@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **303**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **304**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **302** – rytuał Oka Innosa: mowa Xardasa i Pyrokara przed rytuałem nie jest już pomijana z góry (opcja „Pomijaj mowę…”, domyślnie wyłączona); podpowiedź „podejdź do Vatrasa” po 60 s rytuału – 🧪
-2. **301** – rytuał Oka Innosa w Słonecznym Kręgu: Vatras zauważa bohatera w kręgu (do 5 m) bez względu na kierunek patrzenia i przeszkody – ważny dialog „Oko zostało uzdrowione” rusza od razu – 🧪
-3. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
-4. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
-5. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+1. **303** – rytuał Oka Innosa: Xardas, Pyrokar i Vatras robią animacje i efekty co kilka sekund, a nie co ~40 s (pętla stanu kręgu jak na PC – co klatkę) – 🧪
+2. **302** – rytuał Oka Innosa: mowa Xardasa i Pyrokara przed rytuałem nie jest już pomijana z góry (opcja „Pomijaj mowę…”, domyślnie wyłączona); podpowiedź „podejdź do Vatrasa” po 60 s rytuału – 🧪
+3. **301** – rytuał Oka Innosa w Słonecznym Kręgu: Vatras zauważa bohatera w kręgu (do 5 m) bez względu na kierunek patrzenia i przeszkody – ważny dialog „Oko zostało uzdrowione” rusza od razu – 🧪
+4. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+5. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 303. Rytuał Oka Innosa: animacje i światła prawie się nie pojawiają – 🧪 (29.11.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`tickRoutine`, pętla stanu).
+- **Zgłoszenie (zrzuty ekranu):** po wejściu do kręgu przy magach nic się nie dzieje; animacje i światła widać dopiero z oddali.
+- **Przyczyna:** `ZS_Circle_Loop` gra efekt i animację `T_PRACTICEMAGIC5`, gdy `Npc_GetStateTime` (w sekundach) > `Hlp_Random(1000)` – skrypt jest policzony na pętlę wołaną co klatkę (na PC ~30 losowań na sekundę, efekt co ~7 s u każdego maga). Port wołał pętle stanów co czas percepcji (z logów: 0,5–0,9 pętli na sekundę), więc efekt wypadał średnio co ~40 s u każdego maga i łatwo było trafić na długą ciszę; zależność od odległości to w większości przypadek.
+- **Zmiana:** stan `ZS_Circle` (Xardas, Pyrokar, Vatras i pozostali w kręgu) wywołuje pętlę co klatkę, tak jak już robiły to `ZS_Attack` i `ZS_MM_Attack` (poprawka 249).
+- **Do sprawdzenia:** stać w kręgu przy magach – animacje rąk i kolorowe efekty powinny pojawiać się co kilka sekund, także z bliska. Jeśli nadal cisza z bliska, wyślij log (zrzut z odległością).
 - **Test (data):** czeka.
 
 ### 302. Rytuał Oka Innosa: pominięta mowa Xardasa i Pyrokara, brak podpowiedzi – 🧪 (29.11.2026)
