@@ -3018,8 +3018,28 @@ void DirectMemory::setupNativeLeGo(const std::array<uint32_t,256>& crcTable) {
      "65 9 65 32 76 65 60 65 65 bl:_HT_GET 32 32 60 60"},
     {"ASM",
      "65 9 65 9 65 32 76 64:0 bl:ASM_OPEN 65 65 65 65 1 0 8 76 65 bl:MEM_ERROR 60 65 65 bl:MEM_WRITEINT 65 65 19 60"},
+    {"_HT_INSERT",
+     "65 9 65 9 65 9 65 bl:_^ 67 74 64:4 80 65 3 65 bl:HASH 4 65 9 80 65 65 bl:MEM_READINTARRAY 65 9 65 32 76 80 65 65 "
+     "bl:MEM_ARRAYCREATE bl:MEM_WRITEINTARRAY 80 65 65 bl:MEM_READINTARRAY 65 9 65 bl:_^ 67 74 65 64:2 80 65 3 bl:REPEAT 65 65 "
+     "64:2 65 2 bl:MEM_ARRAYREAD 16 76 65 bl:MEM_ERROR 65 65 65 bl:MEM_ARRAYINSERT 65 65 bl:MEM_ARRAYINSERT 64:1 80 65 19 80 "
+     "65 80 65 16 76 64:2 80 65 2 65 9 65 65 64:* bl:MEM_CALL 60"},
+    {"_HT_REMOVE",
+     "65 9 65 9 65 bl:_^ 67 74 64:4 80 65 3 65 bl:HASH 4 65 9 80 65 65 bl:MEM_READINTARRAY 65 9 65 32 76 65 bl:MEM_ERROR 60 "
+     "65 bl:_^ 67 74 65 64:2 80 65 3 bl:REPEAT 65 65 64:2 65 2 bl:MEM_ARRAYREAD 16 76 65 64:1 64:2 65 2 0 "
+     "bl:MEM_ARRAYREMOVEINDEX 65 64:2 65 2 bl:MEM_ARRAYREMOVEINDEX 64:1 80 65 20 60 65 65 bl:MEM_ERROR 60"},
+    {"GET",
+     "65 9 65 bl:HLP_ISVALIDHANDLE 32 76 60 65 65 bl:_HT_GET 65 9 65 76 65 bl:MEM_PTRTOINST 60 65 65 be:INTTOSTRING "
+     "be:CONCATSTRINGS bl:MEM_ERROR 64:* bl:MEMINT_STACKPUSHINST 60"},
+    {"GETPTR",
+     "65 9 65 bl:HLP_ISVALIDHANDLE 32 76 64:0 60 65 65 bl:_HT_GET 60 60"},
+    {"MEM_ARRAYINSERT",
+     "65 9 65 9 65 bl:_^ 67 74 80 65 32 76 64:16 80 65 9 64:4 80 65 2 bl:MEM_ALLOC 80 65 9 75 80 65 80 65 18 76 80 65 "
+     "64:2 2 80 65 9 80 65 64:4 80 65 2 64:4 80 65 2 bl:MEM_REALLOC 80 65 9 80 65 80 65 65 bl:MEM_WRITEINTARRAY 64:1 80 65 19 60"},
+    {"MEM_ARRAYREMOVEINDEX",
+     "65 9 65 9 65 32 76 65 bl:MEM_ERROR 60 65 bl:_^ 67 74 65 80 65 15 76 65 bl:MEM_ERROR 60 64:1 80 65 20 80 65 65 80 65 80 "
+     "65 bl:MEM_READINTARRAY bl:MEM_WRITEINTARRAY 60"},
     {"LIST_END",
-     "65 9 65 32 76 65 bl:_LIST_ERRPTR 64:0 60 65 bl:_^ 67 74 80 65 bl:WHILE 80 65 bl:_^ 67 74 65 64:10426 bl:_@ 60 60"},
+     "65 9 65 32 76 65 bl:_LIST_ERRPTR 64:0 60 65 bl:_^ 67 74 80 65 bl:WHILE 80 65 bl:_^ 67 74 65 64:* bl:_@ 60 60"},
     };
   auto check = [this](const char* name) -> zenkit::DaedalusSymbol* {
     auto* sym = vm.find_symbol_by_name(name);
@@ -3029,9 +3049,21 @@ void DirectMemory::setupNativeLeGo(const std::array<uint32_t,256>& crcTable) {
       if(std::string_view(k.name)!=name)
         continue;
       const auto sh = bytecodeShape(*sym);
-      if(sh==k.shape)
+      // the same tokens; "64:*" is a pushi of any number (the index of a symbol, another one in every mod)
+      std::string_view a = sh, b = k.shape;
+      bool same = true;
+      while(same && (!a.empty() || !b.empty())) {
+        const size_t ea = a.find(' '), eb = b.find(' ');
+        const auto   ta = a.substr(0,ea), tb = b.substr(0,eb);
+        same = ta==tb || (tb=="64:*" && ta.substr(0,3)=="64:");
+        a = ea==std::string_view::npos ? std::string_view() : a.substr(ea+1);
+        b = eb==std::string_view::npos ? std::string_view() : b.substr(eb+1);
+        }
+      if(same)
         return sym;
-      Log::i("DMA: ",name," is not the one of Ikarus/LeGo, it runs in the scripts (",sh,")");
+      Log::i("DMA: ",name," is not the one of Ikarus/LeGo, it runs in the scripts; its bytecode:");
+      for(size_t at=0; at<sh.size(); at+=200)   // a line of the log has a limit
+        Log::i("DMA:   ",std::string_view(sh).substr(at,200));
       return nullptr;
       }
     return nullptr;
@@ -3097,6 +3129,80 @@ void DirectMemory::setupNativeLeGo(const std::array<uint32_t,256>& crcTable) {
         });
       done += " _HT_Has";
       }
+    // _HT_Insert(ptr, val, key): the pair at the end of its bucket and the count of the table + 1. Natively only when the bucket
+    // is there, the key is not in it (MEM_Error), the bucket has room for both (MEM_ArrayInsert grows it) and the table does
+    // not grow (_HT_Resize): all the other cases go to the bytecode before anything is written.
+    auto bucketOf = [this,crcTable](int ptr, int key) -> int32_t {
+      const int32_t buckets = mem32.readInt(ptr32_t(ptr)+4)/4;
+      if(buckets==0)
+        return 0;   // the bytecode says what is wrong
+      uint32_t c = 0xFFFFFFFF;
+      for(int i=0; i<4; ++i)
+        c = crcTable[(c ^ (uint32_t(key)>>(8*i))) & 0xFF] ^ (c >> 8);
+      const int32_t slot = int32_t((c ^ 0xFFFFFFFF) & 0x7FFFFFFF) % buckets;
+      return mem_readint(int(uint32_t(mem32.readInt(ptr32_t(ptr)))+4u*uint32_t(slot)));
+      };
+    if(check("_HT_INSERT")!=nullptr) {
+      vm.override_function_or_bytecode("_HT_Insert",[this,bucketOf](zenkit::DaedalusVm& vm) -> bool {
+        const int32_t key = vm.pop_int();
+        const int32_t val = vm.pop_int();
+        const int32_t ptr = vm.pop_int();
+        const int32_t bucket = ptr!=0 ? bucketOf(ptr,key) : 0;
+        if(bucket!=0) {
+          const uint32_t data     = uint32_t(mem32.readInt(ptr32_t(bucket)));
+          const int32_t  bAlloc   = mem32.readInt(ptr32_t(bucket)+4);
+          const int32_t  bNum     = mem32.readInt(ptr32_t(bucket)+8);
+          const int32_t  tAlloc   = mem32.readInt(ptr32_t(ptr)+4);
+          const int32_t  tNum     = mem32.readInt(ptr32_t(ptr)+8);
+          bool known = false;
+          for(int32_t i=0; i<bNum/2 && !known; ++i)
+            known = mem_readint(int(data+8u*uint32_t(i)))==key;
+          if(data!=0 && !known && bNum+2<=bAlloc && tAlloc!=tNum+1) {
+            mem_writeint(int(data+4u*uint32_t(bNum)),key);     // MEM_ArrayInsert(bucket, key)
+            mem_writeint(bucket+8,bNum+1);
+            mem_writeint(int(data+4u*uint32_t(bNum+1)),val);   // MEM_ArrayInsert(bucket, val)
+            mem_writeint(bucket+8,bNum+2);
+            mem_writeint(ptr+8,tNum+1);                        // arr.numInArray += 1
+            return true;
+            }
+          }
+        vm.push_int(ptr);
+        vm.push_int(val);
+        vm.push_int(key);
+        return false;
+        });
+      done += " _HT_Insert";
+      }
+    // _HT_Remove(ptr, key): the pair out of its bucket (MEM_ArrayRemoveIndex of the value, then of the key: the last elements
+    // go into the gaps) and the count of the table - 1. A key that is not there (MEM_Error) goes to the bytecode.
+    if(check("_HT_REMOVE")!=nullptr) {
+      vm.override_function_or_bytecode("_HT_Remove",[this,bucketOf](zenkit::DaedalusVm& vm) -> bool {
+        const int32_t key = vm.pop_int();
+        const int32_t ptr = vm.pop_int();
+        const int32_t bucket = ptr!=0 ? bucketOf(ptr,key) : 0;
+        if(bucket!=0) {
+          const uint32_t data = uint32_t(mem32.readInt(ptr32_t(bucket)));
+          const int32_t  bNum = mem32.readInt(ptr32_t(bucket)+8);
+          for(int32_t i=0; i<bNum/2; ++i) {
+            if(mem_readint(int(data+8u*uint32_t(i)))!=key)
+              continue;
+            auto removeIndex = [this,bucket,data](int32_t index) {
+              const int32_t n = mem32.readInt(ptr32_t(bucket)+8);
+              mem_writeint(bucket+8,n-1);
+              mem_writeint(int(data+4u*uint32_t(index)),mem_readint(int(data+4u*uint32_t(n-1))));
+              };
+            removeIndex(2*i+1);
+            removeIndex(2*i);
+            mem_writeint(ptr+8,mem32.readInt(ptr32_t(ptr)+8)-1);
+            return true;
+            }
+          }
+        vm.push_int(ptr);
+        vm.push_int(key);
+        return false;
+        });
+      done += " _HT_Remove";
+      }
     // Hlp_IsValidHandle(h): HandlesPointer && _HT_Get(HandlesPointer, h)
     auto* handles = vm.find_symbol_by_name("HANDLESPOINTER");
     if(handles!=nullptr && handles->type()==zenkit::DaedalusDataType::INT && check("HLP_ISVALIDHANDLE")!=nullptr) {
@@ -3157,6 +3263,82 @@ void DirectMemory::setupNativeLeGo(const std::array<uint32_t,256>& crcTable) {
       done += " List_End";
       }
   }
+
+  // get(h) / getPtr(h): the instance / the address of a handle of PermMem. get of a handle that is not valid gives the call
+  // to the bytecode (MEM_Error and the null instance of the scripts).
+  if(htGet!=nullptr) {
+    auto* handles = vm.find_symbol_by_name("HANDLESPOINTER");
+    const bool tableOk = handles!=nullptr && handles->type()==zenkit::DaedalusDataType::INT && check("HLP_ISVALIDHANDLE")!=nullptr;
+    auto handlePtr = [this,htFind,handles](int32_t h) -> int32_t {
+      const int32_t table = handles->get_int();
+      if(table==0)
+        return 0;
+      const ptr32_t at = htFind(table,h);
+      return at==0 ? 0 : mem_readint(int(at+4));
+      };
+    if(tableOk && check("GET")!=nullptr) {
+      vm.override_function_or_bytecode("GET",[this,handlePtr](zenkit::DaedalusVm& vm) -> bool {
+        const int32_t h = vm.pop_int();
+        if(const int32_t p = handlePtr(h); p!=0) {
+          vm.push_instance(mem_ptrtoinst(ptr32_t(p)));   // MEM_PtrToInst
+          return true;
+          }
+        vm.push_int(h);
+        return false;
+        });
+      done += " get";
+      }
+    if(tableOk && check("GETPTR")!=nullptr) {
+      vm.override_function("getPtr",[handlePtr](int h) -> int32_t {
+        return handlePtr(h);
+        });
+      done += " getPtr";
+      }
+  }
+
+  // MEM_ArrayInsert(zCArray, value): the value at the end when there is room; the first allocation and the growth (MEM_Alloc,
+  // MEM_Realloc) go to the bytecode
+  if(check("MEM_ARRAYINSERT")!=nullptr) {
+    vm.override_function_or_bytecode("MEM_ArrayInsert",[this](zenkit::DaedalusVm& vm) -> bool {
+      const int32_t value = vm.pop_int();
+      const int32_t arr   = vm.pop_int();
+      if(arr!=0) {
+        const int32_t data     = mem32.readInt(ptr32_t(arr));
+        const int32_t numAlloc = mem32.readInt(ptr32_t(arr)+4);
+        const int32_t num      = mem32.readInt(ptr32_t(arr)+8);
+        if(data!=0 && num<numAlloc) {
+          mem_writeint(int(uint32_t(data)+4u*uint32_t(num)),value);   // MEM_WriteIntArray
+          mem_writeint(arr+8,num+1);
+          return true;
+          }
+        }
+      vm.push_int(arr);
+      vm.push_int(value);
+      return false;
+      });
+    done += " MEM_ArrayInsert";
+    }
+  // MEM_ArrayRemoveIndex(zCArray, index): the last element goes into the gap; a null array or a bad index (MEM_Error) go to
+  // the bytecode
+  if(check("MEM_ARRAYREMOVEINDEX")!=nullptr) {
+    vm.override_function_or_bytecode("MEM_ArrayRemoveIndex",[this](zenkit::DaedalusVm& vm) -> bool {
+      const int32_t index = vm.pop_int();
+      const int32_t arr   = vm.pop_int();
+      if(arr!=0) {
+        const int32_t num = mem32.readInt(ptr32_t(arr)+8);
+        if(index>=0 && index<num) {
+          mem_writeint(arr+8,num-1);
+          const uint32_t data = uint32_t(mem32.readInt(ptr32_t(arr)));
+          mem_writeint(int(data+4u*uint32_t(index)),mem_readint(int(data+4u*uint32_t(num-1))));
+          return true;
+          }
+        }
+      vm.push_int(arr);
+      vm.push_int(index);
+      return false;
+      });
+    done += " MEM_ArrayRemoveIndex";
+    }
 
   if(!done.empty())
     Log::i("DMA: answered natively:",done);

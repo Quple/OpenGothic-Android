@@ -168,9 +168,9 @@ class Mem32 {
     ptr32_t             allocHint = 0;        // next fit: the search starts at the region of the last block
     /// the regions of the last translates by the address (16 bytes a slot; the nodes of a map do not move): the scripts read
     /// the fields of the same objects and the buckets of the hash tables many times in a row
-    static constexpr uint32_t HitSlots = 4096;
+    static constexpr uint32_t HitSlots = 65536;
     static constexpr uint32_t HitShift = 4;
-    Region*             hitCache[HitSlots] = {};
+    std::vector<Region*> hitCache = std::vector<Region*>(HitSlots,nullptr);
     std::unordered_map<Type, Callback> memMap;
     std::unordered_map<Type, Observer> observers;
 

@@ -53,7 +53,7 @@ Mod:
 $g = 'C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana'
 python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini                        # tylko statycznie
 python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 30; comcheck test ikarus; comcheck fix all; wait 5" --timeout 300
-python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 30; dlgall; waitfor Done: 900; wait 5" --timeout 1000 --out build-ikarus/com-dialogs   # wszystkie 6145 dialogów, ok. 2,6 min (laptop, Ryzen 5 5600H, 29.11); po crashu: "wait 30; dlgall resume; waitfor Done: ..."
+python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --run "wait 5; dlgall; waitfor Done: 900; wait 5" --timeout 1000 --out build-ikarus/com-dialogs   # wszystkie 6145 dialogów, ok. 2,2 min dialogów, ok. 2,9 min całość (laptop, Ryzen 5 5600H, 29.11); po crashu: "wait 5; dlgall resume; waitfor Done: ..."
 # log z telefonu:
 python tools/ikarus/worklist.py --audit build-ikarus/TheChroniclesOfMyrtana/audit --dat build-ikarus/TheChroniclesOfMyrtana/GOTHIC.DAT --gaps <log.txt> --out build-ikarus/phone
 ```
@@ -239,7 +239,7 @@ na dialog, nie więcej rdzeni.
   z linią źródła, najczęstsze stosy oraz **czas funkcji skryptów** (licznik programu VM w próbkach z `DaedalusVm::exec`).
   Przykład: `--run "wait 20; profile start; dlgall; waitfor Done: 60; profile stop; wait 1"`.
 - `Mem32`: regiony w `std::map` zamiast posortowanego `vector` (każdy `alloc`/`free` LeGo przesuwał pół tablicy:
-  46% czasu w `memmove`) i pamięć podręczna `translate` (4096 slotów po 16 bajtów, czyszczona dla zwalnianego bloku).
+  46% czasu w `memmove`) i pamięć podręczna `translate` (slot na 16 bajtów adresu, czyszczona dla zwalnianego bloku).
 - ZenKit: `instruction_at` dekoduje z bajtów kodu, `inline` w pętli VM (wcześniej seek i wirtualne odczyty, potem
   zwracanie struktury przez pamięć: ~20% czasu). `pc_address()` dla profilera. Patch: `patches/zenkit-opengothic.patch`.
 - Natywnie, z tymi samymi odczytami i zapisami pamięci: `_HT_Get`, `_HT_Has`, `Hlp_IsValidHandle` (tablice mieszające
@@ -251,10 +251,33 @@ na dialog, nie więcej rdzeni.
 - `dialogtest_progress.txt` i `dialogtest_last.txt` otwarte przez cały przebieg (było: otwieranie i zamykanie dla
   każdego dialogu). Ustawienia sterowania dotykowego czytane po zmianie ustawień (`Gothic::settingsGeneration`), nie
   kilkadziesiąt razy na klatkę.
-- W `-background` podczas `dlgall` rysowana jest co 8. klatka (krok gry = klatka = 20 dialogów).
+- W `-background` podczas `dlgall` rysowana jest tylko część klatek (krok gry = klatka = 20 dialogów).
 - Wyniki: te same co przed zmianami w granicach rozrzutu przebiegów. Ten sam build uruchomiony dwa razy różni się
   w ok. 2 z 2800 dialogów (od ok. 1600. dialogu, np. `DIA_OKTAV_REWARDPRISON`, `DIA_HARRY_BORING`), więc przebieg
   nie jest w pełni powtarzalny; zmiany dają różnice tego samego rzędu (2–3 wiersze).
+
+### Druga runda (29.11): 156,9 s → 131,5 s dialogów, 227 s → ok. 170 s całość
+
+Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed tą rundą.
+
+- `wait 5` zamiast `wait 30` przed `dlgall`: te same statusy, 25 s krócej.
+- Autorun po pierwszym świecie czeka już tylko na ładowanie: gdy skrypty wyjdą ze świata (`ExitSession`, napisy końcowe
+  Kronik po `dlgall`), komendy idą dalej (było: czekanie do `-autoexit`). Log: `autorun: there is no world any more`.
+- ZenKit `override_function_or_bytecode`: natywna wersja funkcji robi zwykły przypadek, a resztę (błąd, pierwszy
+  przydział, powiększenie tablicy) oddaje bajtkodowi z tymi samymi argumentami, więc rzadkie ścieżki działają jak w
+  skryptach. `bl` szuka symbolu i nadpisania raz (`_m_bl_targets`), `push_reference` dołącza instancję tylko do pól klas.
+- Natywnie (z kontrolą bajtkodu, `64:*` w kształcie to dowolny `pushi`, np. indeks symbolu): `_HT_Insert`, `_HT_Remove`,
+  `get`, `getPtr`, `MEM_ArrayInsert`, `MEM_ArrayRemoveIndex` (razem 11 funkcji).
+- Pad: pusty slot XInput sprawdzany raz na sekundę (było: 4 wyliczenia urządzeń co klatkę, ~10% czasu), w `-autorun`
+  pad nie jest czytany. `-background` + `dlgall`: klatka rysowana 4 razy na sekundę. `Mem32`: 65536 slotów pamięci
+  podręcznej.
+- Sprawdzone i odrzucone: 60 dialogów na krok gry (po 10 min ledwie 2820 dialogów: coś narasta między krokami), 10 na
+  krok (159,8 s i 335 innych statusów, bo więcej czasu świata na dialog), test kolizji postaci kończony na pierwszej
+  (bez zysku). Zostaje 20 na krok.
+- Profil całego przebiegu (`build-ikarus/com-prof/run/profile.txt`): ~60% to funkcje klatkowe LeGo (`_FF_Hook`: Anim8,
+  foreach, napisy) raz na krok, ~13% wywołania silnika przez kod maszynowy Ikarusa (`ASM_*`, `CALLINT_MAKECALL`,
+  `CALL_IntParam`), ~12% ustawianie postaci po `Wld_SetTime` (dialogi spania, `fixNpcPosition`), ~20% same dialogi.
+  Dalsze zyski: natywne `CALL__*` (parametry zbierane bez składania kodu x86) i pętle `Anim8`/`foreach` — duże zmiany.
 
 ## Stosowanie patcha na czystym repozytorium
 

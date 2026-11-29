@@ -83,7 +83,7 @@ AutoRun::AutoRun() {
   Log::i("autorun: ",commands.size()," command(s), the limit ",limitMs/1000," s");
   }
 
-void AutoRun::tick(bool worldReady) {
+void AutoRun::tick(bool hasWorld, bool loading) {
   if(!enabled || finished)
     return;
   const uint64_t now = Application::tickCount();
@@ -92,8 +92,16 @@ void AutoRun::tick(bool worldReady) {
     finish("timeout");
     return;
     }
-  if(!worldReady)
+  // the commands wait for the first world and for every loading; a world that the scripts have left (ExitSession: the
+  // credits of CoM at the end of dlgall) does not stop the run, it waited until -autoexit before
+  if(loading || (!hasWorld && readyTime==0))
     return;
+  if(!hasWorld && !worldGone) {
+    worldGone = true;
+    Log::i("autorun: there is no world any more (ExitSession?), the commands go on");
+    }
+  if(hasWorld)
+    worldGone = false;
   if(readyTime==0) {
     readyTime = now;
     auto& lines = Scripting::ModHost::inst().lines();

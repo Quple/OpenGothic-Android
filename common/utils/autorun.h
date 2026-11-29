@@ -29,8 +29,8 @@ class AutoRun {
     bool active() const { return enabled; }
     /// The videos and the lines of the dialogs are skipped (an unattended run, unless `skip off`)
     bool skipCutscenes() const { return enabled && !finished && skip; }
-    /// From the main loop, every frame; `worldReady`: a world is loaded and nothing is loading
-    void tick(bool worldReady);
+    /// From the main loop, every frame; `hasWorld`: a world is there, `loading`: something is loading
+    void tick(bool hasWorld, bool loading);
 
   private:
     AutoRun();
@@ -50,6 +50,7 @@ class AutoRun {
     uint64_t                 modSerial = 0;
     uint64_t                 cmdSerial = 0;   // the last line of the console before the last command
     uint64_t                 scanSerial = 0;
+    bool                     worldGone = false; // the scripts have left the world (ExitSession, the end of the game)
     std::string              waitText;        // waitfor
     uint64_t                 waitTextUntil = 0;
     std::vector<std::string> done;

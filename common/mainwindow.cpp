@@ -1211,7 +1211,7 @@ uint64_t MainWindow::tick() {
     clearInput();
   Scripting::game::tick();
   if(AutoRun::inst().active())
-    AutoRun::inst().tick(Gothic::inst().world()!=nullptr && Gothic::inst().checkLoading()==Gothic::LoadState::Idle);
+    AutoRun::inst().tick(Gothic::inst().world()!=nullptr, Gothic::inst().checkLoading()!=Gothic::LoadState::Idle);
   if(auto* w = Gothic::inst().world()) {
     // a script (CoM, fistfight) closes the inventory of the player
     if(w->script().dmaTakeInventoryClose() && inventory.isActive())
@@ -1749,12 +1749,13 @@ void MainWindow::render(){
 
     if(DialogTest::guardExit && CommandLine::inst().isBackgroundMode()) {
       // the run of all the dialogs in the background: one step of the game is a frame (20 dialogs), and nobody looks at the
-      // window. Only every 8th step is drawn, the others go on to the next step at once (the drawing and the wait for the GPU
-      // were ~10% of the time of a step).
-      static uint32_t skipped = 0;
-      if(++skipped<8)
+      // window. A frame is drawn four times a second, the other steps go on to the next one at once (the drawing and the
+      // wait for the GPU and the vertical sync took ~13% of the time when every 8th step was drawn).
+      static uint64_t lastDrawn = 0;
+      const  uint64_t now       = Application::tickCount();
+      if(now-lastDrawn<250)
         return;
-      skipped = 0;
+      lastDrawn = now;
       }
 
     phase = "fence";
