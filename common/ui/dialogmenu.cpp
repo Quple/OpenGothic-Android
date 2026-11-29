@@ -403,7 +403,7 @@ void DialogMenu::implPrint(std::string_view msg, bool red) {
   remPrint=1500;
   PScreen& e=printMsg[MAX_PRINT-1];
   e.txt  = msg;
-  e.font = &Resources::font("FONT_OLD_20_WHITE.TGA", red ? Resources::FontType::Red : Resources::FontType::Yellow, scale);   // NB fix 296
+  e.font = &Resources::font("font_old_10_white.tga", red ? Resources::FontType::Red : Resources::FontType::Yellow, scale);   // NB fix 296/297: the size of the name of the NPC
   e.time = remPrint;
   e.x    = -1;
   e.y    = -1;
