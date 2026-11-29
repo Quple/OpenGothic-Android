@@ -333,14 +333,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Potwierdzone:** scenka gra się i da się ją pominąć; po rozmowie z Vatrasem rytuał rusza „pełną parą” (efekty i animacje magów z bliska); „Oko uzdrowione” kończy zadanie.
 - **Test (29.11.2026):** ✅ potwierdzone przez użytkownika.
 
-### 300. QUICK przestaje działać po wczytaniu zapisu – 🧪 (29.11.2026)
+### 300. QUICK przestaje działać po wczytaniu zapisu – ✅ (29.11.2026)
 - **Pliki:** `common/game/playercontrol.cpp/.h` (`nbQuickTimesSane`).
 - **Zgłoszenie (log 32af2d7d):** znów zacina się przycisk szybkiego ataku (do 293 – diagnostyka).
 - **Z logu (293 się przydał):** po drugim wczytaniu zapisu w tej samej sesji (linia „Loading the save-game”) każde dotknięcie QUICK pokazuje `pending 1 active 0 … swing at 17188`, `17033`, `16880`… – czyli `quickSwingAt` leży 17 s w przyszłości i maleje razem z czasem; cios nie startuje, dopóki ten czas nie minie. Przed wczytaniem tam stało normalnie (`swing at -43 … 200`).
 - **Przyczyna:** czasy szybkiego ataku (`quickSwingAt`, `pendingReset`, `quickUntil`) to tiki świata; wczytany zapis zaczyna liczenie tików od nowa (mniejszą wartością), a `PlayerControl` żyje dalej ze starymi, dużymi czasami z poprzedniej gry. Po restarcie aplikacji wszystko wraca do 0 – stąd „po wyjściu z gry działa”.
 - **Zmiana:** `nbQuickTimesSane` przy każdym ticku ruchu i dotknięciu QUICK zeruje czas, który leży dalej w przyszłości, niż może (`quickSwingAt` > 1 s, `pendingReset` > 5 s, `quickUntil` > 5 s); przy `quickUntil` także prędkość wraca na ×1.
 - **Do sprawdzenia:** wczytać zapis (też drugi raz w jednej sesji) i od razu bić QUICK-iem – cios startuje od pierwszego dotknięcia. Logger z 293 zostaje.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** kilka razy wczytany zapis w nowej sesji, QUICK działa bez zacięć (zgłoszenie od Ciebie).
+
 
 ### 298–299. Runa i zwój „Błysk”: przenosiny po dwukrotnym dotknięciu ekranu – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroBlinkPlan`, `nbHeroBlinkGo`, `nbBlinkAim`, `invokeMana`), `common/world/objects/npc.cpp` (`commitSpell`), `common/mainwindow.cpp` (`androidControls.worldTap`), `common/ui/mobilecontrolsmodel.cpp/.h` (zdarzenie `WorldTap`), `common/utils/androidinput.cpp/.h`.
