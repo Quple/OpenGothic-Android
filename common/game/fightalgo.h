@@ -47,6 +47,7 @@ class FightAlgo final {
 
     float  baseDistance           (const Npc &npc, const Npc &tg, GameScript &owner) const;
     float  prefferedAttackDistance(const Npc &npc, const Npc &tg, GameScript &owner) const;
+    static bool nbIsDragon        (const Npc& n, GameScript& owner);   // NB fix 304
     float  prefferedGDistance     (const Npc &npc, const Npc &tg, GameScript &owner) const;
     float  attackFinishDistance   (GameScript &owner) const;
 

@@ -1256,6 +1256,13 @@ static bool checkFlag(Npc& n,WorldObjects::SearchFlg f){
   return true;
   }
 
+template<class T>
+static bool nbDragonReach(T&, const Npc&){ return false; }
+
+static bool nbDragonReach(Npc& n, const Npc& pl){
+  return pl.nbDragonInHitReach(n);
+  }
+
 static bool checkFlag(Interactive& i,WorldObjects::SearchFlg f){
   if(bool(f&WorldObjects::FcOverride) && !i.overrideFocus())
     return false;
@@ -1363,8 +1370,13 @@ bool WorldObjects::testObj(T &src, const Npc &pl, const WorldObjects::SearchOpt 
     return false;
 
   float l = pl.qDistTo(npc);
-  if(l>qmax || l<qmin)
+  if(l<qmin)
     return false;
+  if(l>qmax) {
+    // NB fix 304: a dragon in the reach of the hero's blow is in his focus though it is beyond the range of the scripts
+    if(!nbDragonReach(npc,pl))
+      return false;
+    }
 
   auto pos   = npc.position();
   auto dpos  = pos - pl.position();

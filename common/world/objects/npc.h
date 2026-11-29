@@ -519,6 +519,7 @@ class Npc final {
     void      setRandomAniFreq(std::string_view base, float seconds);
 
     bool      checkGoToNpcdistance(const Npc& other);
+    bool      nbDragonInHitReach(const Npc& dragon) const;   // NB fix 304: the dragon is within the (extended) blow reach of this hero
 
     bool      isAiQueueEmpty() const;
     bool      isAiBusy() const;

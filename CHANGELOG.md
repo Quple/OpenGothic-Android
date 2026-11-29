@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m) – 🧪
+1. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – 🧪
 2. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
 3. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
 4. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
@@ -286,10 +286,11 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Test (data):** czeka.
 
 ### 304. Smoki – większy zasięg ciosów bohatera – 🧪 (29.11.2026)
-- **Plik:** `common/game/fightalgo.cpp` (`prefferedAttackDistance`, stała `NB_DRAGON_HERO_REACH`).
+- **Pliki:** `common/game/fightalgo.cpp/.h` (`prefferedAttackDistance`, `nbIsDragon`, stała `NB_DRAGON_HERO_REACH`), `common/world/objects/npc.cpp/.h` (`nbDragonInHitReach`), `common/world/worldobjects.cpp` (`testObj`).
 - **Zgłoszenie (zrzut z PC):** na PC bohater zadaje smokom obrażenia z dużej odległości; w porcie trzeba było podejść bliżej.
 - **Ustalenia:** wszystkie smoki to jedna gildia (`GIL_DRAGON` = 52 w NB): `fight_range_base` 300, pięść 300, `G` 400, bez nadpisań dla pojedynczych smoków. Zasięg ciosu bohatera = 300 (smok) + 60 (człowiek) + długość broni (zwykle 100–130) ≈ 4,6–5 m, liczony do bryły kolizji smoka.
 - **Poprawka:** do zasięgu ciosu **bohatera** w smoka dodano 400 cm (`NB_DRAGON_HERO_REACH`). Gildia smoka brana z symbolu `GIL_DRAGON` skryptów. Zasięg smoków wobec bohatera, inne potwory i towarzysze bez zmian.
+- **Focus (zgłoszenie po teście zasięgu):** cios sięgał, ale focus nie łapał smoka, dopóki bohater nie podszedł (focus liczy odległość do środka smoka i zasięg ze skryptów). Teraz bohater z bronią w ręku ma smoka w focusie, gdy ten jest w zasięgu jego ciosu (`FightAlgo::isInAttackRange`, ten sam zasięg +4 m, do bryły kolizji); dotyczy też utrzymania już wybranego celu.
 - **Do sprawdzenia:** z jakiej odległości trafiasz smoka vs PC (zrzut); wartość do zmiany jednym numerem.
 - **Test (data):** czeka.
 

@@ -261,7 +261,7 @@ float FightAlgo::baseDistance(const Npc& npc, const Npc& tg,  GameScript &owner)
 // dragon (the guild GIL_DRAGON of the scripts: 52 in NB), in cm - the one number to tune
 static constexpr float NB_DRAGON_HERO_REACH = 400.f;
 
-static bool nbIsDragon(const Npc& n, GameScript& owner) {
+bool FightAlgo::nbIsDragon(const Npc& n, GameScript& owner) {
   static int32_t dragon = -2;
   if(dragon==-2) {
     dragon = 52;

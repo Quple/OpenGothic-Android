@@ -5598,6 +5598,14 @@ bool Npc::checkGoToNpcdistance(const Npc &other) {
   return fghAlgo.isInAttackRange(*this,other,owner.script());
   }
 
+/// NB fix 304: the focus of the armed hero holds a dragon as far as the hero hits it (the same reach as the blow:
+/// FightAlgo::prefferedAttackDistance with the extra reach), not only at the 3 m of the focus of the scripts
+bool Npc::nbDragonInHitReach(const Npc& dragon) const {
+  if(!isPlayer() || weaponState()==WeaponState::NoWeapon || !FightAlgo::nbIsDragon(dragon,owner.script()))
+    return false;
+  return fghAlgo.isInAttackRange(*this,dragon,owner.script());
+  }
+
 size_t Npc::itemCount(size_t id) const {
   return invent.itemCount(id);
   }
