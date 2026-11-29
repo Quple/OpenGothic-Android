@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <exception>
+#include <map>
 
 #include "camera.h"
 #include "game/compatibility/gaplog.h"
@@ -15,6 +16,7 @@
 #include <Tempest/Log>
 #include "utils/gamelog.h"
 #include "world/objects/npc.h"
+#include "world/objects/item.h"
 #include "world/objects/interactive.h"
 #include "world/triggers/movetrigger.h"
 #include "world/waypoint.h"
@@ -748,6 +750,136 @@ JSValue dlgPoints(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return arr;
   }
 
+/// debug.snapshot() -> {key: value}: the state that a save has to keep, to compare before a save and after its load:
+/// the variables of the scripts (not the constants), the world, the hero (place, attributes, items), the journal, the
+/// dialogs that the hero has had, and every character (health, death, guild, AI variables)
+JSValue snapshot(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  const DeadlineAfter renew;   // thousands of values: the time of the script starts again after it
+  JSValue o = JS_NewObject(ctx);
+  auto*   w = world();
+  if(w==nullptr)
+    return o;
+  auto put = [&](const std::string& k, const std::string& v) {
+    JS_SetPropertyStr(ctx,o,k.c_str(),JS_NewString(ctx,v.c_str()));
+    };
+  auto& sc = w->script();
+  auto& vm = sc.getVm();
+  put("world",std::string(w->name()));
+
+  for(auto& sym:vm.symbols()) {
+    if(sym.is_member() || sym.is_const() || sym.name().empty() || sym.name()[0]=='\xFF')
+      continue;
+    const auto t = sym.type();
+    if(t!=zenkit::DaedalusDataType::INT && t!=zenkit::DaedalusDataType::FLOAT && t!=zenkit::DaedalusDataType::STRING)
+      continue;
+    // the local variables of the functions (FUNC.VAR) are not a state of the game
+    if(sym.name().find('.')!=std::string::npos)
+      continue;
+    std::string v;
+    try {
+      for(uint32_t i=0; i<sym.count() && i<256; ++i) {
+        if(i>0)
+          v += ",";
+        if(t==zenkit::DaedalusDataType::INT)
+          v += std::to_string(sym.get_int(uint16_t(i)));
+        else if(t==zenkit::DaedalusDataType::FLOAT)
+          v += std::to_string(sym.get_float(uint16_t(i)));
+        else
+          v += sym.get_string(uint16_t(i));
+        }
+      }
+    catch(const std::exception&) {
+      continue;
+      }
+    put("var:"+sym.name(),v);
+    }
+
+  if(auto* hero = w->player()) {
+    auto p = hero->position();
+    put("hero:place",std::to_string(int(std::lround(p.x/10)))+" "+std::to_string(int(std::lround(p.y/10)))+" "+std::to_string(int(std::lround(p.z/10))));
+    for(int a=0; a<int(ATR_MAX); ++a)
+      put("hero:attribute:"+std::to_string(a),std::to_string(hero->attribute(Attribute(a))));
+    put("hero:level",std::to_string(hero->level()));
+    put("hero:experience",std::to_string(hero->experience()));
+    std::map<std::string,size_t> items;
+    for(auto it=hero->inventory().iterator(Inventory::T_Inventory); it.isValid(); ++it) {
+      auto* is = vm.find_symbol_by_index(uint32_t(it->clsId()));
+      const std::string n = is!=nullptr ? is->name() : std::to_string(it->clsId());
+      items[n] += it.count();
+      if(it.isEquipped())
+        put("hero:equipped:"+n,"1");
+      }
+    for(auto& [n,c]:items)
+      put("hero:item:"+n,std::to_string(c));
+    for(auto& info:sc.infoList()) {
+      auto* isym = vm.find_symbol_by_index(uint32_t(info->symbol_index()));
+      if(isym!=nullptr && sc.npcKnowsInfo(*hero,isym->index()))
+        put("told:"+isym->name(),"1");
+      }
+    }
+
+  auto& ql = sc.questLog();
+  for(size_t i=0; i<ql.questCount(); ++i) {
+    auto& q = ql.quest(i);
+    put("quest:"+q.name,std::to_string(int(q.section))+" "+std::to_string(int(q.status))+" "+std::to_string(q.entry.size()));
+    }
+
+  std::map<std::string,int> seen;
+  for(uint32_t i=0; i<w->npcCount(); ++i) {
+    auto* npc = w->npcById(i);
+    if(npc==nullptr || npc->isPlayer())
+      continue;
+    auto* ns = vm.find_symbol_by_index(npc->instanceSymbol());
+    std::string key = "npc:"+(ns!=nullptr ? ns->name() : std::to_string(npc->instanceSymbol()));
+    if(int n = seen[key]++; n>0)
+      key += "#"+std::to_string(n);
+    auto& h = npc->handle();
+    std::string v = std::to_string(npc->attribute(ATR_HITPOINTS))+"/"+std::to_string(npc->attribute(ATR_HITPOINTSMAX))+
+                    (npc->isDead() ? " dead" : "")+" guild "+std::to_string(h.guild)+" aivar";
+    for(auto a:h.aivar)
+      v += " "+std::to_string(a);
+    put(key,v);
+    }
+  return o;
+  }
+
+/// debug.saveGame("file.sav", "name"): saves the game as the menu does (the save goes on in the background:
+/// debug.loadState() is 0 when it is done). false when there is no game
+JSValue saveGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(world()==nullptr || argc<1)
+    return JS_FALSE;
+  const auto file = js::str(ctx,argv[0]);
+  const auto name = argc>1 ? js::str(ctx,argv[1]) : std::string("autotest");
+  if(file.empty() || file.find_first_of("/\:")!=std::string::npos)
+    return JS_FALSE;   // a file next to the other saves only
+  Gothic::inst().save(file,name);
+  return JS_TRUE;
+  }
+
+/// debug.canSave() -> the game would save now: a world, no dialog, no cutscene, the scripts allow it, nothing is loading
+JSValue canSave(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  auto* w = world();
+  const bool ok = w!=nullptr && !Gothic::inst().isInDialog() && w->currentCs()==nullptr && !w->script().dmaSaveDisabled() &&
+                  Gothic::inst().checkLoading()==Gothic::LoadState::Idle;
+  return JS_NewBool(ctx,ok);
+  }
+
+/// debug.loadGame("file.sav"): loads a save as the menu does
+JSValue loadGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc<1)
+    return JS_FALSE;
+  const auto file = js::str(ctx,argv[0]);
+  if(file.empty() || file.find_first_of("/\:")!=std::string::npos)
+    return JS_FALSE;
+  Gothic::inst().load(file);
+  return JS_TRUE;
+  }
+
+/// debug.loadState() -> 0 idle, 1 loading, 2 saving, 3 finishing, 4 the load failed, 5 the save failed
+JSValue loadState(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  return JS_NewInt32(ctx,int(Gothic::inst().checkLoading()));
+  }
+
 /// debug.dlgWorlds() -> the worlds of the game or of the mod: the names X of the functions STARTUP_X of the scripts that have a file
 /// X.ZEN, in the order of the scripts (["ARCHOLOS_MAINLAND", "ARCHOLOS_VOLFZACKE", ...])
 JSValue dlgWorlds(JSContext* ctx, JSValueConst, int, JSValueConst*) {
@@ -1030,6 +1162,11 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"dlgGoTo",   dlgGoTo,2);
   js::fn(ctx,dbg,"dlgWorlds", dlgWorlds,0);
   js::fn(ctx,dbg,"dlgPoints", dlgPoints,1);
+  js::fn(ctx,dbg,"snapshot",  snapshot,0);
+  js::fn(ctx,dbg,"saveGame",  saveGame,2);
+  js::fn(ctx,dbg,"loadGame",  loadGame,1);
+  js::fn(ctx,dbg,"loadState", loadState,0);
+  js::fn(ctx,dbg,"canSave",   canSave,0);
   js::fn(ctx,dbg,"lastCallOther",lastCallOther,0);
   js::fn(ctx,dbg,"paused",    paused,0);
   js::fn(ctx,dbg,"testError", testError,1);

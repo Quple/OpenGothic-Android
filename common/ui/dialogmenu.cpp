@@ -129,6 +129,22 @@ void DialogMenu::tick(uint64_t dt) {
       }
     }
 
+  // an unattended run: nobody picks a choice. The first one is picked (the story goes on as most players take it); after
+  // AUTORUN_CHOICES picks in one talk the last one, which ends it in most of the menus (DIALOG_ENDE, back)
+  if(AutoRun::inst().skipCutscenes() && !DialogTest::active && !prompt.active && isChoiceMenuActive()) {
+    autoChoiceWait += dt;
+    if(autoChoiceWait>=AUTORUN_LINE_TIME) {
+      autoChoiceWait = 0;
+      const size_t pick = autoChoices<AUTORUN_CHOICES ? 0 : choice.size()-1;
+      ++autoChoices;
+      Log::i("autorun: the choice \"",choice[pick].title,"\" is picked (",pick+1," of ",choice.size(),")");
+      dlgSel = pick;
+      onSelect();
+      }
+    } else {
+    autoChoiceWait = 0;
+    }
+
   if(current.time<=dt){
     current.time = 0;
     if(dlgTrade && !haveToWaitOutput()) {
@@ -444,6 +460,7 @@ void DialogMenu::close() {
   pl=nullptr;
   other=nullptr;
   depth=0;
+  autoChoices=0;
   dlgTrade=false;
   prompt = Prompt();
   current.time=0;

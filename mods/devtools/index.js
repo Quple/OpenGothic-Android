@@ -6,11 +6,22 @@
 const { createPanel } = require("./lib/panel.js");
 const { registerArcholosChecks } = require("./lib/archoloschecks.js");
 const { createTimers } = require("./lib/timers.js");
+const { createSaveCheck } = require("./lib/savecheck.js");
+const { createStoryRun } = require("./lib/storyrun.js");
 
 // the second step of the tests that need some seconds of the game (comtest teleport, ...) is done by the ticks of the game
 const timers = createTimers();
 // (not while the game is paused by the menu: the commands of the queues that a test waits for do not run then)
 if (typeof events !== "undefined") events.on("tick", ({ dt }) => { if (typeof debug === "undefined" || !debug.paused()) timers.advance(dt); });
+
+// savecheck: save, load and compare the state of the game (docs/IKARUS_AUTOMATION.md)
+if (typeof debug !== "undefined" && debug.snapshot) {
+    const saveCheck = createSaveCheck({ debug, console, player });
+    if (typeof events !== "undefined") events.on("tick", () => saveCheck.tick());
+    // storyrun: the main story step by step with the story helpers of the mod
+    const storyRun = createStoryRun({ debug, console, world, player, saveCheck });
+    if (typeof events !== "undefined") events.on("tick", (e) => storyRun.tick(e && e.gameTime));
+}
 
 if (typeof debug !== "undefined")
     registerArcholosChecks({ debug, player, npcs, world, console, screen, later: timers.later });

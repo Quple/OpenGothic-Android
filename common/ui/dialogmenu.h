@@ -110,6 +110,7 @@ class DialogMenu : public Tempest::Widget {
       ANIM_TIME = 200,
       QUEUE_WAIT_MAX = 10000,
       AUTORUN_LINE_TIME = 400,   // -autorun: how long a line of a dialog is shown before it is skipped
+      AUTORUN_CHOICES   = 5,     // -autorun: the picks of the first choice in one talk, then the last one
       };
 
     enum class State : uint8_t {
@@ -194,6 +195,9 @@ class DialogMenu : public Tempest::Widget {
     bool                                showSubtitles       = true;
     bool                                showSubtitlesPlayer = true;
     uint64_t                            choiceAnimTime      = 0;
+    // -autorun: the time that the menu of the choices waits, the picks in this talk
+    uint64_t                            autoChoiceWait      = 0;
+    size_t                              autoChoices         = 0;
     uint64_t                            queueWaitTime       = 0;   // how long the actions of the characters keep the choices back
 
     struct Prompt {
