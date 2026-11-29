@@ -328,14 +328,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** w mieście orków podejdź do piedestału z kryształem i użyj go: bohater wkłada kryształ (animacja), kryształ znika z plecaka; po obu piedestałach otwiera się portal. Bez kryształu komunikat o braku przedmiotu i nic się nie aktywuje. Inne obiekty (kuźnia, piec, skrzynie z kluczem) działają jak wcześniej.
 - **Test (data):** czeka.
 
-### 284. Hoshkar po teleporcie: nie idzie w stronę urwiska – 🧪 (29.11.2026)
+### 284. Hoshkar po teleporcie: nie idzie w stronę urwiska – ✅ (29.11.2026)
 - **Pliki:** `common/world/objects/npc.cpp`.
 - **Zgłoszenie (po 283):** rozmowa działa; po teleporcie Hoshkar idzie w stronę urwiska, a po zagadaniu wraca na właściwe miejsce.
 - **Z logu:** po `AI_Teleport` jego stan `ZS_STAND_DEMENTOR` (`Wld_IsFPAvailable(self, "STAND")` → `AI_GotoFP`) idzie do `FP_STAND_KALOM_01`; log „STUCK 5 s” i „blocked … from FP_STAND_KALOM_01”. Po rozmowie stan startuje od nowa i `AI_GotoWP` prowadzi go do `WP_TLP_HOSHKAR`.
 - **Przyczyna:** `World::findFreePoint(npc, …)` najpierw sprawdza bieżący punkt postaci (`currentFp`). Teleport zmieniał tylko pozycję, więc Hoshkar nadal „stał” na punkcie swobodnym ze starego miejsca (`STAND`) i szedł do niego z nowego, kilkanaście metrów dalej.
 - **Zmiana:** `AI_Teleport` zwalnia bieżący punkt swobodny, jeśli jest dalej niż 3 m od miejsca, w które postać trafiła.
 - **Do sprawdzenia:** po pierwszej rozmowie i teleporcie Hoshkar stoi na swoim miejscu, nie idzie nigdzie; druga rozmowa działa jak w 283. Zmiana dotyczy każdej postaci po `AI_Teleport` (też towarzyszy i bossów).
-- **Test (data):** czeka.
+- **Test (29.11.2026):** ✅ Hoshkar działa.
 
 ### 283. Hoshkar: druga rozmowa po teleporcie – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
@@ -346,12 +346,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** po pierwszej rozmowie z Hoshkarem i teleporcie podejdź i zagadaj: powinna pojawić się rozmowa „Gdzie my jesteśmy?”, Hoshkar stoi i czeka. Jeśli nie – log (Full) z liniami `[ctx] dialog: the important info` i `Npc_GetDistToWP`.
 - **Test (data):** czeka.
 
-### 282. Muzyka menu wyciszona – 🧪 (29.11.2026)
+### 282. Muzyka menu wyciszona – ⏸ (29.11.2026)
 - **Pliki:** `common/gamemusic.cpp`, `common/gamemusic.h`, `common/ui/gamemenu.cpp`, `common/mainwindow.cpp`.
 - **Zgłoszenie:** muzyka w menu jest za głośna i drażni.
 - **Zmiana:** `GameMusic::setMenuMute` – gdy menu zażąda motywu `SYS_MENU` (menu główne i menu w grze), muzyka jest wyciszona (jak wyciszenie 116 i 174), aż menu się zamknie (`MainWindow::tick` zdejmuje wyciszenie, gdy `rootMenu` nie jest aktywne). Inna muzyka, efekty i muzyka gry bez zmian.
 - **Do sprawdzenia:** w menu głównym i w menu w grze (Esc) cisza zamiast muzyki; po powrocie do gry muzyka wraca; dźwięki klikania w menu nadal grają.
-- **Test (data):** czeka.
+- **Test (29.11.2026):** ⏸ muzyka w menu wciąż gra – odłożone na prośbę użytkownika.
 
 ### 281. Kule ognia Li'Kerha 4 × mniejsze – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/graphics/effect.cpp`, `common/graphics/effect.h`, `common/world/objects/pfxemitter.cpp`, `common/world/objects/pfxemitter.h`, `common/graphics/pfx/pfxbucket.cpp`, `common/graphics/pfx/pfxbucket.h`.
