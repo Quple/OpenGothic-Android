@@ -2442,6 +2442,12 @@ bool Npc::implAttack(uint64_t dt) {
           implAniWait(aniTime);
         fghAlgo.consumeAction();
         } else {
+        // NB fix 291: a fighter with fists that stands in the run loop (S_FISTRUNL) after a jump back or a parry has no attack
+        // from the run (no T_FISTATTACKMOVE, the Argul of Rage.mds), and the fight AI chose ATTACK again and again: the
+        // creature ran in place next to the hero for a minute (nbcalls: fai=4 wr=1 wall=0). The run stops, the next attack
+        // is the normal one from the stand (S_FISTATTACK).
+        if(ws==WeaponState::Fist && bs==BS_RUN)
+          stopWalkAnimation();
         implTurnToFai(*currentTarget,dt);
         }
       }

@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **291**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **292**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
-2. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
-3. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
-4. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
-5. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
+1. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – 🧪
+2. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
+3. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
+4. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
+5. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 291. Argul stoi w biegu i nie atakuje – 🧪 (29.11.2026)
+- **Plik:** `common/world/objects/npc.cpp` (`implAttack`).
+- **Zgłoszenie:** dwa Argule (Dolina Cieni) stoją w miejscu i nie atakują.
+- **Z logu (nbcalls z 290 + log):** `fai=4` (decyzja ATTACK, w logu walki „fight ai attack x161”), `wr=1` (w zasięgu broni, 171/410 cm), `gr=1`, `foc=1`, `wall=0`, `fw=0`, kolejka pusta, a „blows given 0”. Animacja `S_FISTRUNL` (pętla biegu) przez cały czas.
+- **Przyczyna:** decyzja ATTACK dla pięści wołała `doAttack`. W pętli biegu szuka animacji `T_FISTATTACKMOVE`, której Argul (`Rage.mds`) najwyraźniej nie ma. `doAttack` zwracało fałsz, nic się nie działo i AI wybierało atak w kółko. Normalny stwór przed atakiem się zatrzymuje (gałąź ruchu), a Argul po uniku/paradzie (`T_FISTRUN_2_FISTRUNL`) został w biegu.
+- **Zmiana:** gdy atak pięściami się nie udał, a postać jest w stanie `BS_RUN`, zatrzymujemy chód (`stopWalkAnimation`). Następny atak jest zwykły, ze stania (`S_FISTATTACK`).
+- **Do sprawdzenia:** Argule z zapisu z Doliny Cieni po chwili uderzają; inne stwory z pięściami (wilk, ścierwojad) walczą jak dotąd.
 - **Test (data):** czeka.
 
 ### 290. Rejestrator AI: dane walki – 🧪 (29.11.2026)
