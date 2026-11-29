@@ -278,7 +278,7 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
           full = str/kinds;
         }
       int vd = std::max(full - prot[i],0);
-      if(src.hitchance[tal]<=critChance)
+      if(std::clamp(int(src.hitchance[tal])+int(script.nbWieldBonus(nsrc,int(tal))),0,100)<=critChance)   // NB fix 312
         vd = (vd-1)/10;
       if(prot[i]>=0) { // Filter immune
         value += vd;

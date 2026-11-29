@@ -317,6 +317,7 @@ struct NbState {
   std::vector<std::weak_ptr<zenkit::INpc>>    bossFight;
   uint64_t                                    nextBossTick  = 0;
   uint64_t                                    nextIzulgTick = 0;   // NB fix 297
+  uint64_t                                    nextWieldTick = 0;   // NB fix 312
   uint64_t                                    nextRitualHint = 0;  // NB fix 302
   uint64_t                                    ritualHintAt = 0;    // NB fix 302
   bool                                        bossFightLoaded = false;
@@ -763,6 +764,14 @@ std::unordered_map<const GameScript*, NbState> nbStates;
 // NB: the hit chances and the fight skills of the NPC (B_SetFightSkills -> RX_ApplyProperOverlaysForNpc, fixes 23 and 30)
 namespace NbMoveset {
 
+  // NB fix 312: "Bonus do wladania: N%" of the weapon in the hands of the hero - added to the hit chance of the talent of the
+  // weapon (1H/2H) for the level of the skill (30 / 60 / 90) and the crits, but not stored in the hit chance itself (the save
+  // keeps the learned value). Index: Talent (1 1H, 2 2H, 3 bow, 4 crossbow)
+  static int32_t wieldBonusOf[5] = {};
+  static int32_t wieldBonus(const Npc& npc, int t) {
+    return npc.isPlayer() && t>=0 && t<5 ? wieldBonusOf[t] : 0;
+    }
+
   // B_SetFightSkills -> RX_ApplyProperOverlaysForNpc (UNION_ABI.DLL 0x10198B20), see the binding
   static void applyFightSkills(Npc& npc, int32_t percent) {
     auto& h = npc.handle();
@@ -786,14 +795,14 @@ namespace NbMoveset {
           npc.addOverlay(sk,0);
       };
     const auto melee = [&](Talent t, const char* st1, const char* st2, const char* st3) {
-      const int hc = h.hitchance[t];
+      const int hc = std::clamp(int(h.hitchance[t])+int(wieldBonus(npc,int(t))),0,100);   // NB fix 312
       if(hc>=90)      apply(t,3,st3);
       else if(hc>=60) apply(t,2,st2);
       else if(hc>=30) apply(t,1,st1);
       else            apply(t,0,nullptr);
       };
     const auto range = [&](Talent t, const char* t1, const char* t2) {
-      const int hc = h.hitchance[t];
+      const int hc = std::clamp(int(h.hitchance[t])+int(wieldBonus(npc,int(t))),0,100);   // NB fix 312
       if(hc>=60)      apply(t,2,t2);
       else if(hc>=30) apply(t,1,t1);
       else            apply(t,0,nullptr);
@@ -5904,6 +5913,7 @@ void GameScript::tick(uint64_t dt) {
   nb->second.summonCallCd -= std::min(nb->second.summonCallCd,dt);
   nbTransformTick(dt);   // NB fix 181
   nbHeroWatchTick();     // NB fix 229
+  nbWieldBonusTick();    // NB fix 312
   if(tickCount()>=nb->second.monsterStatsNext) {
     nb->second.monsterStatsNext = tickCount()+1000;
     nbMonsterStatsTick();   // NB fix 185
@@ -10401,6 +10411,62 @@ int32_t GameScript::nbMagicWeaponDamage(Npc& src, Npc& target) {
           ", skill ",skill," -> ",dmg," magic, protection ",prot," -> +",add);
     }
   return add;
+  }
+
+/// NB fix 312: the hit chance that the hero's weapon adds ("Bonus do wladania: 3%" in its text) - for the crits
+int32_t GameScript::nbWieldBonus(const Npc& npc, int talent) {
+  return NbMoveset::wieldBonus(npc,talent);
+  }
+
+/// NB fix 312: "Bonus do wladania: N%" - the weapon in the hands of the hero adds N points to the hit chance of its talent
+/// (a warrior with 50% of the one-handed skill and a weapon of +10% fights as a master, 60%). On the PC the plugin did it
+/// natively. The bonus counts while the weapon is the equipped melee weapon, the level of the skill and the overlays of the
+/// fighting style are made again when it changes.
+void GameScript::nbWieldBonusTick() {
+  auto nb = nbStates.find(this);
+  auto* hero = world().player();
+  if(nb==nbStates.end() || hero==nullptr || !NbItemInfo::isNb(vm))
+    return;
+  auto& st = nb->second;
+  if(tickCount()<st.nextWieldTick)
+    return;
+  st.nextWieldTick = tickCount()+250;
+
+  int32_t want[5] = {};
+  if(auto* w = hero->currentMeleeWeapon()) {
+    const auto&    h    = w->handle();
+    const uint32_t inst = uint32_t(h.symbol_index());
+    std::string    txt;
+    if(auto b = NbItemInfo::bonusTexts().find(inst); b!=NbItemInfo::bonusTexts().end())
+      txt = b->second;
+    else
+      txt = h.text[3]+" | "+h.text[4];
+    // "Bonus do w?adania: 3%": the letters of the Polish l with a stroke are not used for the search
+    int32_t v = 0;
+    if(auto p = txt.find("adania: "); p!=std::string::npos) {
+      size_t i = p+8;
+      while(i<txt.size() && txt[i]>='0' && txt[i]<='9') {
+        v = v*10 + (txt[i]-'0');
+        ++i;
+        }
+      }
+    want[w->is2H() ? 2 : 1] = std::clamp(v,0,100);
+    }
+
+  bool changed = false;
+  for(int i=0; i<5; ++i)
+    if(want[i]!=NbMoveset::wieldBonusOf[i])
+      changed = true;
+  if(!changed)
+    return;
+  const int32_t was1 = NbMoveset::wieldBonusOf[1], was2 = NbMoveset::wieldBonusOf[2];
+  for(int i=0; i<5; ++i)
+    NbMoveset::wieldBonusOf[i] = want[i];
+  const int h1 = hero->handle().hitchance[1], h2 = hero->handle().hitchance[2];
+  const int s1 = int(hero->talentSkill(TALENT_1H)), s2 = int(hero->talentSkill(TALENT_2H));
+  NbMoveset::applyFightSkills(*hero,0);
+  Log::i("[hero] wield bonus: 1H ",was1,"% -> ",want[1],"% (hit ",h1,", skill ",s1," -> ",int(hero->talentSkill(TALENT_1H)),
+         "), 2H ",was2,"% -> ",want[2],"% (hit ",h2,", skill ",s2," -> ",int(hero->talentSkill(TALENT_2H)),")");
   }
 
 /// NB fix 311: what the melee weapon of the hero adds to a blow. On the PC the Union plugin does it (natively), the scripts only
