@@ -162,6 +162,11 @@ void AutoRun::tick(bool worldReady) {
     scanSerial    = cmdSerial;
     return;
     }
+  if(c=="skip on" || c=="skip off") {
+    skip = (c=="skip on");
+    Log::i("autorun: the videos and the lines of the dialogs are ",skip ? "skipped" : "played");
+    return;
+    }
   if(c=="gaps") {
     Compatibility::GapLog::inst().flush();
     return;

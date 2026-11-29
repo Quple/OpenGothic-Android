@@ -1588,6 +1588,11 @@ void MainWindow::saveGame(std::string_view slot, std::string_view name) {
 void MainWindow::onVideo(std::string_view fname) {
   if(Gothic::inst().isBenchmarkMode())
     return;
+  if(AutoRun::inst().skipCutscenes()) {
+    // an unattended run: nobody watches the intro, and the world goes on under it anyway
+    Log::i("autorun: the video ",fname," is skipped");
+    return;
+    }
   video.pushVideo(fname);
   }
 

@@ -15,6 +15,10 @@
 /// the commands of the mods). After the last command the run ends. -autoexit <seconds> ends it in any case (default 600),
 /// the report then says "timeout".
 ///
+/// Nobody watches the run, so the videos (the intro of the mod at the start) are not played and the lines of the dialogs are
+/// skipped after a moment (as the player does with a key), e.g. the first talk with Jorn in CoM. `skip off` plays them again
+/// from that command on, `skip on` skips them again. dlgall (DialogTest) leads its dialogs itself and is not touched.
+///
 /// The report is autorun-report.json next to log.txt: the result, the commands, the lines of the console of the mods, the
 /// errors of the log and the gaps of the compatibility layer (GapLog); ikarus-gaps.json is written too.
 class AutoRun {
@@ -22,6 +26,8 @@ class AutoRun {
     static AutoRun& inst();
 
     bool active() const { return enabled; }
+    /// The videos and the lines of the dialogs are skipped (an unattended run, unless `skip off`)
+    bool skipCutscenes() const { return enabled && !finished && skip; }
     /// From the main loop, every frame; `worldReady`: a world is loaded and nothing is loading
     void tick(bool worldReady);
 
@@ -32,6 +38,7 @@ class AutoRun {
 
     bool                     enabled   = false;
     bool                     finished  = false;
+    bool                     skip      = true;
     std::vector<std::string> commands;
     size_t                   next      = 0;
     uint64_t                 startTime = 0;   // the start of the program

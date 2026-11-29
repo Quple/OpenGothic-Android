@@ -62,6 +62,11 @@ Wynik: `build-ikarus/<mod>/SUMMARY.md`, `worklist/INDEX.md`, `worklist/tasks/NNN
 `run/log.txt`. Gra działa w `build-ikarus/<mod>/run` (tam `Gothic.ini`, logi, kopia `mods/`). Po zmianie C++ dodaj
 `--fresh`, żeby audyt czytał nowe rejestracje. `--save N` wczytuje zapis zamiast nowej gry.
 
+Przebieg `-autorun` pomija filmy (intro `IntroKm.bik` na starcie Kronik) i przewija kwestie dialogów po 0,4 s, jak gracz
+klawiszem (pierwsza rozmowa z Jornem kończy się sama po ok. 2,5 s). W logu: `autorun: the video ... is skipped`,
+`autorun: the line of <postać> is skipped`. Komenda `skip off` w `--run` przywraca filmy i pełne kwestie od tego miejsca,
+`skip on` znowu je pomija. `dlgall` prowadzi swoje dialogi sam i tego nie dotyczy.
+
 Pętla agenta: weź pierwsze zadanie z `INDEX.md` → zaimplementuj według karty → zbuduj → ten sam `modcheck.py ... --run`
 → zadanie znika z listy, a test w przebiegu przechodzi → commit.
 

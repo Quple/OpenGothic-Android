@@ -109,6 +109,7 @@ class DialogMenu : public Tempest::Widget {
       MAX_PRINT = 3,
       ANIM_TIME = 200,
       QUEUE_WAIT_MAX = 10000,
+      AUTORUN_LINE_TIME = 400,   // -autorun: how long a line of a dialog is shown before it is skipped
       };
 
     enum class State : uint8_t {

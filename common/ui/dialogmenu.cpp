@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cassert>
 
+#include "game/dialogtest.h"
+#include "utils/autorun.h"
 #include "utils/gthfont.h"
 #include "utils/string_frm.h"
 #include "world/objects/npc.h"
@@ -115,6 +117,16 @@ void DialogMenu::tick(uint64_t dt) {
     if(choiceAnimTime<dt)
       choiceAnimTime = 0; else
       choiceAnimTime-=dt;
+    }
+
+  if(current.time>1 && AutoRun::inst().skipCutscenes() && !DialogTest::active) {
+    // an unattended run (-autorun): the line is skipped as with a key, after a moment so that the subtitle can be seen in the window
+    const uint64_t full  = current.msgTime + (dlgAnimation ? ANIM_TIME*2 : 0);
+    const uint64_t shown = full>current.time ? full-current.time : 0;
+    if(shown>=AUTORUN_LINE_TIME) {
+      Log::i("autorun: the line of ",speaker!=nullptr ? speaker->displayName() : std::string_view("?")," is skipped");
+      skipPhrase();
+      }
     }
 
   if(current.time<=dt){
