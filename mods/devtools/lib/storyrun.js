@@ -3,8 +3,9 @@
 // for some seconds (its scenes and events start, the lines are skipped by -autorun); the errors of the log and the gaps of the
 // layer of that time are the result of the step. At the end of a chapter the game is saved and loaded (savecheck).
 //
-//   storyrun [chapter ...] [nosave]     (all the chapters without a number; the steps with a number only, the branches
-//                                        _A/_B and the guild ways ARAXOS/MILITIA are not run)
+//   storyrun [chapter ...] [araxos|militia] [end] [nosave]
+//       all the chapters without a number; the steps with a number only, or with the way of a guild (araxos: the
+//       mercenaries of Araxos, militia: the city guard); end: the ending at the end (final boards, credits)
 //
 // The result: a line "storyrun step <name>: ..." per step, "storyrun: Done ..." at the end (an unattended run waits for it),
 // the file storyrun_report.txt next to log.txt.
@@ -21,15 +22,40 @@ const StackLine = /^\[(start|end) of stacktrace\]|^\[zenkit\] (in |-------|\d+: 
 function createStoryRun({ debug, console, world, player, saveCheck }) {
     let run = null;
 
-    function steps(chapters) {
+    // The steps of the chapters. Without a way: the steps with a number only. With a way of a guild (araxos, militia): the
+    // steps of the chapter 2 of that guild after the common ones (the variant _A where the story forks), and in the chapters
+    // 3..6 the helper that chooses the guild (CHAPTERk_ARAXOS: STORYHELPERMAINSTORYLINE_CHAPTERk_CHOSENGUILD) before the
+    // steps of the chapter. end: the ending at the end (CHAPTER6_STARTCREDITS: the final boards, the credits, ExitSession).
+    function steps(chapters, way, end) {
+        const names = debug.functions("STORYHELPER_MAINSTORYLINE_CHAPTER", 1000);
         const all = [];
-        for (const name of debug.functions("STORYHELPER_MAINSTORYLINE_CHAPTER", 1000)) {
+        for (const name of names) {
             const m = StepPattern.exec(name);
             if (!m) continue;
             const chapter = Number(m[1]), step = Number(m[2]);
             if (chapters.length > 0 && !chapters.includes(chapter)) continue;
-            all.push({ name, chapter, step });
+            // the steps that go to another world of the mod have a helper of their own (CHANGEWORLD): CHAPTER5_13_START
+            // goes to ARCHOLOS_VOLFZACKE (VOLFZACKE_START), CHAPTER6_START is the step 2 of the chapter 6 in ARCHOLOS_ENDGAME
+            const start = chapter === 6 && step === 2 ? "STORYHELPER_MAINSTORYLINE_CHAPTER6_START" : `${name}_START`;
+            all.push({ name: names.includes(start) ? start : name, chapter, step, order: 0 });
         }
+        if (way) {
+            const W = way.toUpperCase();
+            const own = new RegExp("^STORYHELPER_MAINSTORYLINE_CHAPTER2_" + W + "_([0-9]+)(_A)?$");
+            for (const name of names) {
+                const m = own.exec(name);
+                if (!m || (chapters.length > 0 && !chapters.includes(2))) continue;
+                // after the common steps of the chapter 2; the variant _A right after its step
+                all.push({ name, chapter: 2, step: 1000 + Number(m[1]) * 2 + (m[2] ? 1 : 0), order: 0 });
+            }
+            for (let k = 3; k <= 6; ++k) {
+                const name = `STORYHELPER_MAINSTORYLINE_CHAPTER${k}_${W}`;
+                if (!names.includes(name) || (chapters.length > 0 && !chapters.includes(k))) continue;
+                all.push({ name, chapter: k, step: -1, order: 0, quick: true });
+            }
+        }
+        if (end && names.includes("STORYHELPER_MAINSTORYLINE_CHAPTER6_STARTCREDITS"))
+            all.push({ name: "STORYHELPER_MAINSTORYLINE_CHAPTER6_STARTCREDITS", chapter: 7, step: 0, untilEnd: true });
         all.sort((a, b) => a.chapter - b.chapter || a.step - b.step);
         return all;
     }
@@ -73,7 +99,7 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
         run.serial = debug.log(0, 0).last;
         const res = debug.call(s.name, [], undefined);
         run.stepStart = undefined;
-        run.current = { name: s.name, chapter: s.chapter, callOk: !!(res && res.ok), callError: res && !res.ok ? res.error : "" };
+        run.current = { name: s.name, chapter: s.chapter, untilEnd: !!s.untilEnd, quick: !!s.quick, startedAt: Date.now(), callOk: !!(res && res.ok), callError: res && !res.ok ? res.error : "" };
     }
 
     function endStep() {
@@ -91,13 +117,26 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
     function tick(gameTime) {
         if (!run || (saveCheck && saveCheck.running())) return;
         if (debug.loadState() !== 0) return;
+        if (!player.valid && !(run.current && run.current.untilEnd)) return;
         if (run.current) {
+            if (run.current.untilEnd) {
+                // the ending: the final boards and the credits run until the scripts end the session (ExitSession)
+                if (player.valid && Date.now() - run.current.startedAt < 900000) return;
+                const ended = !player.valid;
+                note(`storyrun step ${run.current.name}: ${ended ? "ok, the game has ended (the credits, ExitSession)" : "PROBLEMS, the ending has not ended the game in 15 minutes"}`);
+                run.results.push({ name: run.current.name, ok: ended });
+                run.current = null;
+                run.pos++;
+                if (run.pos >= run.steps.length) finish("Done");
+                return;
+            }
             if (typeof gameTime !== "number" || gameTime < 0) return;
             if (run.stepStart === undefined) { run.stepStart = gameTime; return; }
-            if (gameTime - run.stepStart < StepTime) return;
+            if (gameTime - run.stepStart < (run.current.quick ? 1000 : StepTime)) return;
             endStep();
             const next = run.steps[run.pos];
             const chapterEnds = !next || next.chapter !== run.steps[run.pos - 1].chapter;
+            // the ending follows the save of the chapter 6
             if (chapterEnds && run.save && saveCheck) {
                 const chapter = run.steps[run.pos - 1].chapter;
                 run.saves++;
@@ -114,7 +153,8 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
         if (args[0] === "stop") { finish("Stopped"); return; }
         if (run) { console.log("storyrun: it is running already (storyrun stop)"); return; }
         const chapters = args.filter(a => /^\d+$/.test(a)).map(Number);
-        const list = steps(chapters);
+        const way = args.find(a => /^(araxos|militia)$/i.test(a));
+        const list = steps(chapters, way, args.includes("end"));
         if (list.length === 0) { console.log("storyrun: Done 0 steps: the mod has no story helpers (STORYHELPER_MAINSTORYLINE_CHAPTERk_N)"); return; }
         // the hero does not die in the fights that the steps start
         debug.god(true);

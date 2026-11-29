@@ -359,6 +359,21 @@ python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fre
   archiwach). Zapis po każdym rozdziale: 8970–11547 wartości takich samych, różnice 0–2: `AIV_NPCSTARTEDTALK` i
   `AIV_INVINCIBLE` Riordiana (szedł zagadać bohatera, po wczytaniu podejście do rozmowy znika), `AIV_IDENTIFIER` jednego
   z ośmiu identycznych uchodźców (sortowanie grupy). Bez crasha, bez nowych luk warstwy.
+- **Drogi gildii i zakończenie** (`storyrun araxos end`, `storyrun militia end`): rozdział 2 krokami gildii
+  (`CHAPTER2_ARAXOS_n`/`CHAPTER2_MILITIA_n`, wariant `_A` przy rozwidleniu), w rozdziałach 3–6 pomocnik wyboru gildii
+  (`CHAPTERk_ARAXOS`: `STORYHELPERMAINSTORYLINE_CHAPTERk_CHOSENGUILD`) przed krokami rozdziału, na końcu
+  `CHAPTER6_STARTCREDITS` (plansze końcowe, `OutroKm`, `CreditsKm`, `ExitSession`). Kroki ze zmianą świata mają własnych
+  pomocników: `CHAPTER5_13_START` → `ARCHOLOS_VOLFZACKE` (`VOLFZACKE_START`), `CHAPTER6_START` (krok 2 rozdziału 6) →
+  `ARCHOLOS_ENDGAME` (`Q602_START`); storyrun używa ich zamiast zwykłych kroków.
+- **Araxos (29.11, `build-ikarus/com-way-araxos`, 1585 s, jeszcze bez kroków w innych światach):** 61 kroków, 59 bez
+  błędów (2 błędy modu jak wyżej), 6/6 zapisów PASS, zakończenie do `ExitSession` (plansze: Peacekeeper, Roderich,
+  Lorenzo...).
+- **Milicja (30.11, `build-ikarus/com-way-militia`, 1531 s, z krokami w innych światach):** 60 kroków, przejścia do
+  `ARCHOLOS_VOLFZACKE` (rozdział 5) i `ARCHOLOS_ENDGAME` (rozdział 6) działają, 6/6 zapisów PASS (także w Volfzacke i
+  Endgame), zakończenie do `ExitSession`. Kroki w innych światach mają setki wpisów „without an instance set” i
+  „unable to process trigger”: pomocnik narastająco odtwarza stan Mainland (postacie, drzwi miasta, movery) już w innym
+  świecie, a menedżer zdarzeń (`EVENTSMANAGER_Q*`) czyta postacie Mainland co klatkę. W grze te zmiany dzieją się w
+  Mainland; oryginał też ignoruje wyzwalacze obiektów, których świat nie ma. Nowych luk warstwy: 0.
 - Do obejrzenia w grze: 5 obiektów świata z literówką w nazwie modelu (`NW_HARBOUR_CRATEBROKEN_01.3DSM`,
   `NW_HARBOUR_CRATE_01.3DS ` ze spacją, `NW_NATURE_WATERGRASS_02_100P.3DSS`, `KM_VOB_FLOWERS_08.3DSM`, `FIRE_MEDIUM.pfx`
   jako siatka): OpenGothic ich nie wczytuje, nie wiem, czy oryginał je toleruje.
