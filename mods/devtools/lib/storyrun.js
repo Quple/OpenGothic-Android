@@ -13,6 +13,9 @@
 const StepPattern = /^STORYHELPER_MAINSTORYLINE_CHAPTER(\d+)_(\d+)$/;
 // the time of the world (ms) that a step has for its scenes before the next one
 const StepTime = 15000;
+// lines that the original engine gives as well (zSpy): a character killed by a script has no killer (ZS_DEAD reads OTHER,
+// oCNpc::DoDie sets it to the killer), a model of the mod a byte longer than its section (ZenKit)
+const Benign = [/without an instance set \(in ZS_DEAD\)/, /bytes overflowed in section/];
 const StackLine = /^\[(start|end) of stacktrace\]|^\[zenkit\] (in |-------|\d+: |[A-Z_<][\w<>_]* = )/;
 
 function createStoryRun({ debug, console, world, player, saveCheck }) {
@@ -34,18 +37,19 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
     function logSince(serial) {
         const r = debug.log(serial, 2000);
         const lines = r && r.lines ? r.lines : [];
-        let errors = 0, gaps = 0;
+        let errors = 0, gaps = 0, benign = 0;
         const first = [];
         for (const [level, text] of lines) {
             if (text.startsWith("IKGAP ")) { gaps++; if (first.length < 4) first.push(text.slice(0, 160)); continue; }
             if (level !== 1) continue;
             // the lines of a stack trace belong to the error before them
             if (StackLine.test(text)) continue;
+            if (Benign.some(r => r.test(text))) { benign++; continue; }
             errors++;
             const t = text.slice(0, 160);
             if (first.length < 4 && !first.includes(t)) first.push(t);
         }
-        return { errors, gaps, first, last: r ? r.last : serial };
+        return { errors, gaps, benign, first, last: r ? r.last : serial };
     }
 
     function note(text) {
@@ -78,7 +82,7 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
         const hero = player.valid ? `${Math.round(player.position.x)}/${Math.round(player.position.y)}/${Math.round(player.position.z)}` : "no hero";
         const ok = c.callOk && l.errors === 0 && l.gaps === 0 && player.valid;
         run.results.push({ name: c.name, ok });
-        note(`storyrun step ${c.name}: ${ok ? "ok" : "PROBLEMS"}, world ${world.name()}, hero ${hero}, ${l.errors} errors, ${l.gaps} new gaps` +
+        note(`storyrun step ${c.name}: ${ok ? "ok" : "PROBLEMS"}, world ${world.name()}, hero ${hero}, ${l.errors} errors, ${l.gaps} new gaps, ${l.benign} warnings as in the original` +
             (c.callOk ? "" : `, the call failed: ${c.callError}`) + (l.first.length ? ` | ${l.first.join(" | ")}` : ""));
         run.current = null;
         run.pos++;

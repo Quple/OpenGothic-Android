@@ -1,4 +1,5 @@
-// savecheck: the save and the load keep the state of the game. A snapshot (debug.snapshot: the variables of the scripts, the
+// savecheck: the save and the load keep the state of the game. Two rounds: the first save and load lets the scripts of the
+// entry into the world do what they do after every load, the second one is compared. A snapshot (debug.snapshot: the variables of the scripts, the
 // world, the hero, his items, the journal, the dialogs that he has had, every character) is taken, the game is saved to a file
 // of its own next to the other saves, the file is loaded, and after some steps of the game a second snapshot is compared with
 // the first. The result is one line "savecheck: PASS ..." or "savecheck: FAIL ..." (an unattended run waits for "savecheck:"),
@@ -9,7 +10,7 @@
 
 // what may change between the two snapshots without a fault: the game runs some steps after the load
 const Volatile = [
-    /^var:(MEM_|MEMINT_|_|LEGO_|ASMINT_|CALLINT_|CALL_|HT_|FF_|PM_|SB_|STR_|STRINT_|PRINT_|VIEW_|CURSOR_|TIMER)/,   // the memory of Ikarus and LeGo
+    /^var:(MEM_|MEMINT_|_|LEGO_|ASMINT_|CALLINT_|CALL_|HT_|FF_|PM_|SB_|BUFF_|STR_|STRINT_|PRINT_|VIEW_|CURSOR_|TIMER)/,   // the memory of Ikarus and LeGo
     /^var:NEXTHANDLE$/,           // LeGo: the scripts of the start of the world make new handles after a load
     /^var:\$/,                    // the helpers of ZenKit ($PHOENIX_FAKE_STRINGS)
     /^var:\w*_RANDOMIZER$/,        // CoM draws the monsters again at the start of a world (INIT)
@@ -17,7 +18,7 @@ const Volatile = [
 ];
 // the AI variables of a character that the game may change in the steps after a load: AIV_LASTTARGET (7, the target of a
 // fight), AIV_TAPOSITION (19, the routine starts again); AIV_IDENTIFIER (89) when the start of the world gives it (0 before)
-const VolatileAivars = new Set([7, 19]);
+const VolatileAivars = new Set([7, 19, 97]);   // 97 AIV_PREACH: the sermon of a routine counts on with the time
 const IdentifierAivar = 89;
 
 function createSaveCheck({ debug, console, player }) {
@@ -36,7 +37,13 @@ function createSaveCheck({ debug, console, player }) {
 
     // "npc:X aivar[95]: 42 -> 0": a long value (a character, an array) by the parts that differ
     function describe(k, a, b) {
-        if (a === undefined || b === undefined) return `${k}: ${a === undefined ? "(none)" : a} -> ${b === undefined ? "(none)" : b}`;
+        if (a === undefined) return `${k}: new after the load: ${b.slice(0, 60)}`;
+        if (b === undefined) return `${k}: missing after the load (was ${a.slice(0, 60)})`;
+        if (k.startsWith("npc:")) {
+            // "420/420 guild 2" -> "0/420 dead guild 2": the health and the death first, then the AI variables
+            const ha = a.split(" aivar")[0], hb = b.split(" aivar")[0];
+            if (ha !== hb) return `${k}: ${ha} -> ${hb}`;
+        }
         const sep = k.startsWith("npc:") ? " " : ",";
         const ta = a.split(sep), tb = b.split(sep);
         if (ta.length !== tb.length || ta.length < 4) return `${k}: ${a} -> ${b}`;
@@ -79,7 +86,7 @@ function createSaveCheck({ debug, console, player }) {
         if (!job) return;
         const state = debug.loadState();
         const now = Date.now();
-        if (now - job.started > 300000) return fail(`no result in 5 minutes (step ${job.step}, load state ${state})`);
+        if (now - job.started > 600000) return fail(`no result in 10 minutes (step ${job.step}, load state ${state})`);
         switch (job.step) {
             case "waitsave":
                 // a dialog, a cutscene or a scene of the mod (ENABLESAVEGAME) does not let the game save: the check waits
@@ -114,6 +121,18 @@ function createSaveCheck({ debug, console, player }) {
                 // a few frames of the loaded game: the scripts of the start of the world have run
                 if (now - job.stepAt < 1500) return;
                 const after = debug.snapshot();
+                if (job.round === 1) {
+                    // The first load runs the scripts of the entry into the world (B_Enter_ArcholosMainland removes the
+                    // refugees of Q308, ...), they change the state as they do after every load in the original. Their
+                    // changes are only told; the second round, from the state after them, is the check of the save.
+                    const first = compare(job.before, after);
+                    console.log(`savecheck - the first load: ${first.diffs.length} values changed by the scripts of the start of the world`);
+                    for (const d of first.diffs.slice(0, 12)) console.log(`    ${d}`);
+                    job.round = 2;
+                    job.step = "waitsave";
+                    job.stepAt = now;
+                    return;
+                }
                 const { diffs, same, skipped } = compare(job.before, after);
                 const total = Object.keys(job.before).length;
                 if (diffs.length === 0)
@@ -133,7 +152,7 @@ function createSaveCheck({ debug, console, player }) {
     function start(file, onDone) {
         if (job) { console.log("savecheck: a check is running already"); return false; }
         if (!player.valid) { console.log("savecheck: FAIL there is no game"); if (onDone) onDone(false); return false; }
-        job = { file, before: null, onDone, step: "waitsave", started: Date.now(), stepAt: Date.now(), busy: false };
+        job = { file, before: null, onDone, step: "waitsave", round: 1, started: Date.now(), stepAt: Date.now(), busy: false };
         console.log(`savecheck started: the save goes to ${file} when the game can save`);
         return true;
     }

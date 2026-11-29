@@ -824,21 +824,26 @@ JSValue snapshot(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     put("quest:"+q.name,std::to_string(int(q.section))+" "+std::to_string(int(q.status))+" "+std::to_string(q.entry.size()));
     }
 
-  std::map<std::string,int> seen;
+  // the characters of one instance (a mob, the wolves of a pack) have no order of their own: their values are sorted, so that
+  // the same characters give the same keys after a load
+  std::map<std::string,std::vector<std::string>> byInstance;
   for(uint32_t i=0; i<w->npcCount(); ++i) {
     auto* npc = w->npcById(i);
     if(npc==nullptr || npc->isPlayer())
       continue;
     auto* ns = vm.find_symbol_by_index(npc->instanceSymbol());
-    std::string key = "npc:"+(ns!=nullptr ? ns->name() : std::to_string(npc->instanceSymbol()));
-    if(int n = seen[key]++; n>0)
-      key += "#"+std::to_string(n);
+    const std::string key = "npc:"+(ns!=nullptr ? ns->name() : std::to_string(npc->instanceSymbol()));
     auto& h = npc->handle();
     std::string v = std::to_string(npc->attribute(ATR_HITPOINTS))+"/"+std::to_string(npc->attribute(ATR_HITPOINTSMAX))+
                     (npc->isDead() ? " dead" : "")+" guild "+std::to_string(h.guild)+" aivar";
     for(auto a:h.aivar)
       v += " "+std::to_string(a);
-    put(key,v);
+    byInstance[key].push_back(std::move(v));
+    }
+  for(auto& [key,values]:byInstance) {
+    std::sort(values.begin(),values.end());
+    for(size_t n=0; n<values.size(); ++n)
+      put(n==0 ? key : key+"#"+std::to_string(n),values[n]);
     }
   return o;
   }

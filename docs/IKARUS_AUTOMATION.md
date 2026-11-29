@@ -326,6 +326,43 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
   świecie przebiegu, `RestoreNpcNames` przy wczytaniu świata.
 - `comcheck test ikarus`: 5 PASS, `comcheck fix all`: 7 PASS. `dlgall`: ok 5876, issues 92, cond-unsolved 25.
 
+## Zapis/wczytanie i przejście fabuły (29.11, commit `ce880116`)
+
+```powershell
+# zapis i wczytanie: migawka stanu, zapis do autotest_saveload.sav (w run\, nie w Steamie), wczytanie, porównanie
+python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fresh --run "wait 20; savecheck; waitfor savecheck: 300; wait 3" --timeout 500
+# główna fabuła krokami pomocników moda (STORYHELPER_MAINSTORYLINE_CHAPTERk_N), savecheck na końcu każdego rozdziału
+python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fresh --run "wait 5; storyrun; waitfor storyrun: 3000; wait 3" --timeout 3300
+# jeden rozdział / bez zapisu: storyrun 1 | storyrun 2 3 nosave
+```
+
+- `savecheck`: `debug.snapshot()` (zmienne skryptów bez stałych i lokalnych, świat, miejsce i atrybuty bohatera, ekwipunek
+  i założone rzeczy, dziennik, dialogi, które bohater miał, każda postać: zdrowie, śmierć, gildia, AIVAR). Czeka, aż gra
+  może zapisać (`debug.canSave()`: bez dialogu, scenki i blokady `ENABLESAVEGAME`). Pomija to, co po wczytaniu i tak się
+  zmienia: pamięć Ikarusa/LeGo, `*_RANDOMIZER`, `NPCUNIQUEIDCOUNTER`, `AIV_LASTTARGET`, `AIV_TAPOSITION`, nadanie
+  `AIV_IDENTIFIER`. Wynik: `savecheck: PASS ...` albo `FAIL` z różnicami (`npc:X aivar[98]: 40 -> 42`).
+- Wyniki: nowa gra 8914/8924 takich samych, po pełnym `dlgall` 16707/16728. Do sprawdzenia: `AIV_ARROWSINQUIVER` dwóch
+  strażników 40 → 42 po wczytaniu; szczur `RAT_RATCATCHER_03` wstawiony przez narzędzie na `TOT` znika po wczytaniu.
+  Podczas zapisu LeGo PermMem przy sprzątaniu struktur (`_PM_SaveStruct_DeleteArr` → `MEM_ArrayFree`) czyta zwolnioną
+  pamięć (184 rekordy). Archiwum jest kompletne i wczytuje się, ale przyczyny (podwójne zwolnienie w LeGo czy warstwa)
+  jeszcze nie znam.
+- `storyrun`: krok = wywołanie pomocnika (ustawia zadania, przedmioty, dialogi do danego punktu i teleportuje), potem 15 s
+  gry; wynik kroku to błędy logu (bez linii stosu) i nowe luki warstwy. Gałęzie `_A/_B` i drogi gildii (`ARAXOS`,
+  `MILITIA`) nie są uruchamiane. `-autorun` wybiera w dialogach pierwszą opcję po 0,4 s, po 5 wyborach w jednej rozmowie
+  ostatnią (log: „autorun: the choice ... is picked”). Ostrzeżenia, które daje też oryginał (`ZS_DEAD` postaci zabitej
+  skryptem bez zabójcy, model ZenKit dłuższy o bajt), są liczone osobno.
+- `savecheck` ma dwie rundy: pierwszy zapis i wczytanie pozwala skryptom wejścia do świata zrobić to, co robią po każdym
+  wczytaniu (np. `B_Enter_ArcholosMainland` usuwa uchodźców Q308 z miasta, ustawia `Q404_REMOVEKURT`), druga runda jest
+  porównywana. Postacie jednej instancji (tłum, wilki) są sortowane, nie numerowane w kolejności świata.
+- **Pełna fabuła (29.11, `build-ikarus/com-story-all2`, 836 s):** 45 kroków z 6 rozdziałów, 43 bez błędów; dwa z
+  błędami modu (`TeleportNpcToWP` postaci, której nie ma; `FIRETREE_LARGE.ZEN` wymieniony w świecie, a nieobecny w
+  archiwach). Zapis po każdym rozdziale: 8970–11547 wartości takich samych, różnice 0–2: `AIV_NPCSTARTEDTALK` i
+  `AIV_INVINCIBLE` Riordiana (szedł zagadać bohatera, po wczytaniu podejście do rozmowy znika), `AIV_IDENTIFIER` jednego
+  z ośmiu identycznych uchodźców (sortowanie grupy). Bez crasha, bez nowych luk warstwy.
+- Do obejrzenia w grze: 5 obiektów świata z literówką w nazwie modelu (`NW_HARBOUR_CRATEBROKEN_01.3DSM`,
+  `NW_HARBOUR_CRATE_01.3DS ` ze spacją, `NW_NATURE_WATERGRASS_02_100P.3DSS`, `KM_VOB_FLOWERS_08.3DSM`, `FIRE_MEDIUM.pfx`
+  jako siatka): OpenGothic ich nie wczytuje, nie wiem, czy oryginał je toleruje.
+
 ## Stosowanie patcha na czystym repozytorium
 
 ```powershell
