@@ -149,6 +149,9 @@ void AbstractTrigger::onIntersect(Npc& n) {
     return;
   if((n.isPlayer() ? !respondToPlayer : !respondToNpc) || !reactToOnTouch)
     return;
+  // NB fix 289: the "focus" triggers of the portal pedestals (orc city) must run only from the mob use, not by touch
+  if(vobType==zenkit::VirtualObjectType::oCTriggerScript && vobName.find("FOCUSTRIGGER")!=std::string::npos)
+    return;
   if(!isEnabled())
     return;
   if(boxNpc.intersections().size()>0) {
@@ -220,6 +223,8 @@ const std::vector<Npc*>& AbstractTrigger::intersections() const {
 
 void AbstractTrigger::Cb::onCollide(DynamicWorld::BulletBody& b) {
   if(!tg->respondToObject || !tg->reactToOnTouch)
+    return;
+  if(tg->vobType==zenkit::VirtualObjectType::oCTriggerScript && tg->vobName.find("FOCUSTRIGGER")!=std::string::npos)
     return;
   if(b.isSpell())
     return;

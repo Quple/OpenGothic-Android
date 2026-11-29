@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **289**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **290**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
-2. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
-3. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
-4. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
-5. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
+1. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – 🧪
+2. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
+3. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
+4. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
+5. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
 
 ---
 
@@ -284,6 +284,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 289. Piedestały portalu miasta orków: dotyk nie wyzwala funkcji – 🧪 (29.11.2026)
+- **Plik:** `common/world/triggers/abstracttrigger.cpp`.
+- **Zgłoszenie:** kryształy w piedestałach miasta orków (Dolina Cieni) aktywują się same przy podejściu, a w grze mają być wkładane ręcznie.
+- **Przyczyna (log ccac80b6):** `[ctx] trigger script: "ORC_PORTAL2_FOCUSTRIGGER" -> ORCCITY_PORTAL2_FOCUS_FUNC (event 5, …)` – event 5 to dotyk. Wyzwalacz (`oCTriggerScript`) odpalał funkcję, gdy bohater dotknął jego pola, bez użycia piedestału. Funkcja nie sprawdza przedmiotu, tylko ustawia flagę i zabiera kryształ.
+- **Zmiana:** `oCTriggerScript` o nazwie z `FOCUSTRIGGER` ignoruje dotyk postaci i obiektów (`onIntersect`, `Cb::onCollide`). Zostaje wywołanie z mobu (`ORC_PORTAL_FOCUSTRIGGERLIST*`), czyli po włożeniu kryształu.
+- **Test (data):** czeka – zapis z obydwoma kryształami w ekwipunku, przed aktywacją piedestałów.
 
 ### 288. Rejestrator AI w `nbcalls.cfg` – 🧪 (29.11.2026)
 - **Pliki:** `common/utils/nbcalls.cpp`, `common/utils/nbcalls.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/game/gamescript.cpp`, `common/game/gamescript.h`.
