@@ -6327,7 +6327,23 @@ bool Npc::perceptionProcess(Npc &pl) {
         }
       }
     }
-  if(hasPerc(PERC_ASSESSPLAYER) && canSenseNpc(pl,false)!=SensesBit::SENSE_NONE) {
+  // NB fix 301: the ritual circle (Eye of Innos) - the mages stand with their backs/sides to the hero and the statues
+  // block the ray, so Vatras never "saw" the hero and the important dialog (DIA_Vatras_AugeGeheilt) did not start until the
+  // hero walked around. In ZS_CIRCLE the hero within the dialog range is noticed without the view cone and the ray.
+  bool nbCircleNear = false;
+  if(hasPerc(PERC_ASSESSPLAYER) && quadDist<=500.f*500.f && aiState.funcIni.isValid()) {
+    auto* st = owner.script().findSymbol(aiState.funcIni.ptr);
+    nbCircleNear = st!=nullptr && st->name()=="ZS_CIRCLE";
+    }
+  if(hasPerc(PERC_ASSESSPLAYER) && (nbCircleNear || canSenseNpc(pl,false)!=SensesBit::SENSE_NONE)) {
+    if(nbCircleNear) {
+      static uint64_t lastLog = 0;
+      if(owner.tickCount()>lastLog+10000) {
+        lastLog = owner.tickCount();
+        Log::i("NB circle: ",displayName().data()," notices the hero at ",int(std::sqrt(quadDist))," cm (view cone and ray ignored), sense=",
+               int(canSenseNpc(pl,false)));
+        }
+      }
     if(perceptionProcess(pl,nullptr,quadDist,PERC_ASSESSPLAYER)) {
       ret = true;
       }

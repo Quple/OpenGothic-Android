@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **301**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **302**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
-2. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
-3. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
-4. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
-5. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
+1. **301** – rytuał Oka Innosa w Słonecznym Kręgu: Vatras zauważa bohatera w kręgu (do 5 m) bez względu na kierunek patrzenia i przeszkody – ważny dialog „Oko zostało uzdrowione” rusza od razu – 🧪
+2. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
+3. **298–299** – runa i zwój „Błysk” (zabójca Lothara): przenosiny po dwukrotnym dotknięciu pustego miejsca na ekranie (do 15 m) albo prosto przed siebie (QUICK / rzut czaru); naprawione czerwone okno i crash po skoku – ✅
+4. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – ✅
+5. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 301. Rytuał Oka Innosa w Słonecznym Kręgu zacina się, gdy bohater stoi blisko – 🧪 (29.11.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`perceptionProcess`, percepcja `ASSESSPLAYER`).
+- **Zgłoszenie (log 97e1eea5):** po `DIA_Vatras_Beginn` (`RITUALINNOSEYERUNS` 0→1) Vatras, Xardas i Pyrokar stoją w `ZS_CIRCLE` („Wait”), a rytuał ani drgnie; ruszył dopiero, gdy bohater się oddalił i wrócił.
+- **Przyczyna:** następny etap to *ważny* dialog Vatrasa `DIA_Vatras_AugeGeheilt` (warunek: kapitel 3 i `RITUALINNOSEYERUNS == LOG_RUNNING`). Startuje go `B_AssessPlayer` Vatrasa, gdy ten *zauważy* bohatera w zasięgu 5 m. Port wymaga do tego stożka widzenia (±100°) i niezasłoniętego promienia; mag w kręgu patrzy na środek, więc bohater stojący przy Pyrokarze/Xardasie za nim lub z boku był niewidoczny.
+- **Zmiana:** postać w stanie `ZS_CIRCLE` zauważa bohatera w odległości ≤ 5 m bez stożka widzenia i promienia (jak „czucie” obecności). Reszta NPC bez zmian. W logu raz na 10 s: `NB circle: … notices the hero`.
+- **Do sprawdzenia:** podejść do kręgu po rozmowie z Vatrasem (≤ 5 m od Vatrasa) – dialog „Oko zostało uzdrowione” rusza sam, bez chodzenia dookoła.
 - **Test (data):** czeka.
 
 ### 300. QUICK przestaje działać po wczytaniu zapisu – 🧪 (29.11.2026)
