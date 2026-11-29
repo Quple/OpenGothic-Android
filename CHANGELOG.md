@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **294**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **295**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
-2. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
-3. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – ✅
-4. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
-5. **289** – piedestały portalu miasta orków: wyzwalacze `ORC_PORTAL*_FOCUSTRIGGER` nie reagują już na dotyk bohatera, tylko na użycie piedestału – ✅
+1. **294** – szał bossa przy 15% życia (Lord Dakkat nie przyspieszył): log tego, co widzi skrypt – 🧪
+2. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
+3. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
+4. **291** – Argul (i inne stwory z pięściami) nie stoi już w biegu w miejscu: gdy atak z biegu się nie udaje, bieg jest zatrzymywany i atak idzie ze stania – ✅
+5. **290** – rejestrator AI (`nbcalls.cfg`): w walce dopisuje ostatnią decyzję AI walki, zasięgi, kąt i ścianę do celu (Argul stał w miejscu i nie atakował) – 🧪
 
 ---
 
@@ -284,6 +284,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 294. Szał bossa przy 15% życia – diagnostyka – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp`.
+- **Zgłoszenie:** na PC niektóre bossy po spadku życia do ok. 5k (2k) biją szybciej i jest komunikat „Przeciwnik oszalał…”; Lord Dakkat (39000 HP, w grze 1366/39000) nie przyspieszył i nie było komunikatu.
+- **Co robi skrypt (`RX_OnDamageBossTactics`, wołany przy każdym ciosie bohatera w bossa – port wołał go od 242):** dla `ID_SKELETON_LORD` i bossa (`AIVAR[90]`), gdy życie ≤ 15% maksimum (u Dakkata ok. 5850): ustawia `BIT_BOSS_SKILL1` (raz), pisze „Przeciwnik wpadł w szał! Jego szybkość się zwiększyła!” (tylko gdy `RX_ENABLEHINTPHRASES`), efekt `SPELLFX_FEAR_WINGS` i `UpdateSpeed(×1,25)`. Warunki wstępne: `RX_BOSSPOWERTOGGLE` (opcja „trudne bossy” `AST/bToggleHardBosses`, domyślnie 1; na Koszmarze wymuszona) i obie strony z poprawnym id.
+- **Co zostaje niewiadome:** czy `RX_BOSSPOWERTOGGLE` i `RX_ENABLEHINTPHRASES` (ustawiane dialogiem z Xardasem na początku gry, zapisywane w save’ie) miały u użytkownika wartość 1, i czy `BIT_BOSS_SKILL1` nie był już ustawiony.
+- **Zmiana (tylko diagnostyka):** przy ciosie bohatera w bossa z życiem ≤ 30% (najwyżej co 2 s) w logu `[ctx] boss tactics: <imię> life a/b (p%) hard bosses X hints Y speed A -> B`.
+- **Test (data):** czeka – log z walki z bossem schodzącym poniżej 15% życia.
 
 ### 293. QUICK przestaje działać do restartu gry – diagnostyka – 🧪 (29.11.2026)
 - **Pliki:** `common/game/playercontrol.cpp`, `common/mainwindow.cpp`.

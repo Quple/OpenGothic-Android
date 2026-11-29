@@ -11718,6 +11718,7 @@ void GameScript::nbOnDamage(Npc& target, Npc& attacker) {
   // (Im'Arah, 9 calls in 33 s, right after AI_OnGetDamage) has it, the port never called it. It runs at every exit of this function
   struct BossTactics {
     GameScript& gs; Npc& target; Npc& attacker;
+    float before = target.nbSpeed;
     ~BossTactics() {
       auto* fn = gs.vm.find_symbol_by_name("RX_ONDAMAGEBOSSTACTICS");
       if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION)
@@ -11727,6 +11728,20 @@ void GameScript::nbOnDamage(Npc& target, Npc& attacker) {
         }
       catch(const std::exception& e) {
         Log::e("NB: RX_OnDamageBossTactics failed: ",e.what());
+        }
+      // NB fix 294 (diagnostics): the rage of a boss at 15% of life ("Przeciwnik wpadl w szal") - what the script saw: the toggle
+      // of the hard bosses (RX_BossPowerToggle), the hint phrases, the speed before and after. Every 2 s for a boss under 30%.
+      if(attacker.isPlayer() && !target.isPlayer() && target.handle().aivar[90]!=0) {
+        const auto hp = target.attribute(ATR_HITPOINTS);
+        const auto mx = target.attribute(ATR_HITPOINTSMAX);
+        static std::unordered_map<const Npc*,uint64_t> last;
+        auto& at = last[&target];
+        const auto now = gs.world().tickCount();
+        if(hp*100<=mx*30 && (now>=at || target.nbSpeed!=before)) {
+          at = now+2000;
+          nbCtx("boss tactics: ",target.displayName()," life ",hp,"/",mx," (",mx>0 ? hp*100/mx : 0,"%) hard bosses ",
+                gs.nbIntVar("RX_BOSSPOWERTOGGLE")," hints ",gs.nbIntVar("RX_ENABLEHINTPHRASES")," speed ",before," -> ",target.nbSpeed);
+          }
         }
       }
     } bossTactics {*this,target,attacker};
