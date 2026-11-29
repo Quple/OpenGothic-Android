@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **297**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **298**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
-2. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
-3. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
-4. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
-5. **292** – QUICK z pięściami – ⏸ wycofane (użytkownik miał miecz, nie pięści)
+1. **297** – Izulg, Strażnik Umarłych walczy animacjami broni jednoręcznej (jak Li'Kerh, poprawka 280) – 🧪
+2. **296** – komunikaty gry i New Balance po lewej, żółte (czerwone dla `AI_PrintRed`/szału bossa), jak wpisy w dzienniku; naprawione krzaczki w komunikacie szału – ✅
+3. **295** – szał bossa: komunikat „Przeciwnik wpadł w szał…” także przy wyłączonych frazach podpowiedzi (efekt skrzydeł niewidoczny – ⏸ odłożone) – ✅ (komunikat)
+4. **294** – szał bossa przy 15% życia: skrypt działa (prędkość ×1,25), log pokazał, że brakuje tylko komunikatu i widocznego efektu – ✅ (diagnostyka)
+5. **293** – szybki atak przestaje działać do restartu gry: log stanu przy każdym dotknięciu QUICK (diagnostyka) – 🧪
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 297. Izulg: animacje broni jednoręcznej – 🧪 (29.11.2026)
+- **Plik:** `common/game/gamescript.cpp` (`nbBossTick`).
+- **Zgłoszenie:** Izulg, Strażnik Umarłych (`GHOST_UNIQ`, szkielet-mag) ma walczyć jak Li'Kerh w Świątyni Śniącego – normalnym zamachem bronią jednoręczną zamiast machania rękami.
+- **Zmiana:** w walce z bossem (co 1 s, razem z tykaniem skryptu `AI_OnTick_`) Izulg dostaje `nbSetBaseFightAnims(true)` – animacje walki bronią (`T_1HATTACK…`, parowanie, uniki, kroki) bierze z animacji bazowych człowieka, jak Li'Kerh (280). Nakładki modelu zostają.
+- **Do sprawdzenia:** walka z Izulgiem – zamachy mieczem jak u człowieka, bez dziwnych póz; reszta jego zachowania bez zmian.
 - **Test (data):** czeka.
 
 ### 296. Komunikaty po lewej, żółte (czerwone dla ostrzeżeń) – ✅ (29.11.2026)

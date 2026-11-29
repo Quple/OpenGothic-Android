@@ -11934,6 +11934,10 @@ void GameScript::nbBossTick() {
     auto* fn = nbInstanceFunc("AI_ONTICK_",*npc);
     if(fn==nullptr)
       continue;
+    // NB fix 297: Izulg, the Guardian of the Dead (GHOST_UNIQ) fights with the one-handed animations of the humans, as Li'Kerh (280)
+    if(auto* izulg = vm.find_symbol_by_name("GHOST_UNIQ"))
+      if(izulg->type()==zenkit::DaedalusDataType::INSTANCE && npc->instanceSymbol()==uint32_t(izulg->index()))
+        npc->nbSetBaseFightAnims(true);
     int32_t& timer = npc->handle().aivar[95];
     timer = timer>=300 ? 1 : timer+1;
     int32_t arg = timer;
