@@ -161,7 +161,7 @@ inline constexpr Default defaults[] = {
   {"NB_OG", "bNewItems", 1},   // NB fix 121, 122: the marks of the unread documents in the inventory
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
   {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
-  {"NB_OG", "worldLight", 2},      // NB fix 309: the brightness of the picture (the choice: x2), graphics/renderer.cpp
+  {"NB_OG", "worldLight", 4},      // NB fix 309: the brightness of the picture (the choice: x3), graphics/renderer.cpp
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
   {"NB_OG", "bVobsWithWorld", 1},  // NB fix 147: the objects (trees, fences, rocks) are drawn as far as the land
   };

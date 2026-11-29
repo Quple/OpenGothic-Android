@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x2) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – 🧪
+1. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
 2. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
 3. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
 4. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
@@ -285,12 +285,11 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 309. Jasność obrazu – ustawienie w „Ustawieniach gry” – 🧪 (29.11.2026)
+### 309. Jasność obrazu – ustawienie w „Ustawieniach gry” – ✅ (29.11.2026)
 - **Pliki:** `common/graphics/renderer.cpp` (`nbWorldLightMul`, mnożnik ekspozycji przed tonemappingiem), `common/game/nboptions.h` (`[NB_OG] worldLight`).
 - **Zgłoszenie (zrzuty, 29.11):** w porcie jest dużo ciemniej niż w Gothic II na PC (DX11, Winlator); w porcie jest 12:00 i ciemno, na PC wyraźny dzień z niebieskim niebem, w porcie szare, ciemne niebo i płaskie światło.
-- **Poprawka:** na stronie „Ustawienia gry” jest wybór **„Jasność obrazu”**: standardowa, x1,5, x2, x2,5, x3, x4 (domyślnie x2). Mnoży kolor całego obrazu przed tonemappingiem, więc rozjaśnia świat, niebo i chmury razem. Ustawienie jest czytane dwa razy na sekundę, więc działa od razu po zmianie, bez restartu.
-- **Do sprawdzenia:** o 12:00 w tym samym miejscu przy x2–x3 światło zbliżone do PC. Jeśli niebo nadal jest szare, a nie niebieskie, następny krok to gęstość chmur nieba (tekstury `SKYDAY_LAYER`, shader `clouds.glsl`).
-- **Test (data):** czeka.
+- **Poprawka:** na stronie „Ustawienia gry” jest wybór **„Jasność obrazu”**: standardowa, x1,5, x2, x2,5, x3, x4 (domyślnie x3). Mnoży kolor całego obrazu przed tonemappingiem, więc rozjaśnia świat, niebo i chmury razem. Ustawienie jest czytane dwa razy na sekundę, więc działa od razu po zmianie, bez restartu.
+- **Test (29.11.2026):** przy x3 jest „w końcu jasno”, w grze da się normalnie grać (zrzut z portu o 12:00); domyślna wartość ustawiona na x3. Niebo jest nadal bardziej szare niż na PC – ewentualny następny krok to gęstość chmur nieba (tekstury `SKYDAY_LAYER`, shader `clouds.glsl`).
 
 ### 305–308. Akrobatyka – jeden przewrót w bok i skok z lądowaniem do stania – ✅ (29.11.2026)
 - **Pliki:** `common/game/playercontrol.cpp/.h` (`implMove`), `common/world/objects/npc.cpp/.h` (`nbInSideStep`, `nbInLanding`), `common/graphics/mesh/pose.cpp` (`isJumpAnim`), `common/game/movealgo.cpp`, `common/graphics/mesh/animation.cpp/.h` (`Sequence::speed`, `AnimData::moveScale`, stała `NB_ROLL_DIST`), `common/game/gamescript.cpp` (logger `[hero] acro:`).
