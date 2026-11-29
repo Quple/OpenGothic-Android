@@ -6192,11 +6192,12 @@ void GameScript::tick(uint64_t dt) {
       for(size_t i=0; i<st.wispLines.size(); ++i)
         Gothic::inst().onPrintScreen(st.wispLines[i].first,2,57+int(i)*3,1,lst);
       }
-    // NB fix 106: the damage over time on the left: the fire yellow, the poison green, the magic blue
+    // NB fix 106: the damage over time on the left: the fire yellow, the poison green, the magic light blue, the bleeding dark blue (313)
     {
       static const GthFont fire   = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(1.f,0.85f,0.15f));
       static const GthFont poison = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.25f,0.95f,0.25f));
       static const GthFont magic  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.45f,0.65f,1.f));
+      static const GthFont bleed  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(0.15f,0.3f,1.f));   // NB fix 313: the bleeding, a deeper blue than the magic
       static const GthFont other  = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,1.f).tinted(Color(1.f,0.35f,0.3f));
       st.dotLines.erase(std::remove_if(st.dotLines.begin(),st.dotLines.end(),
                         [this](const NbState::DotLine& l){ return l.until<tickCount(); }),st.dotLines.end());
@@ -6204,7 +6205,7 @@ void GameScript::tick(uint64_t dt) {
         st.dotLines.erase(st.dotLines.begin());
       for(size_t i=0; i<st.dotLines.size(); ++i) {
         const auto& l = st.dotLines[i];
-        const GthFont& f = l.type==8 ? fire : l.type==5 ? poison : l.type==32 ? magic : other;
+        const GthFont& f = l.type==104 ? bleed : l.type==8 ? fire : l.type==5 ? poison : l.type==32 ? magic : other;
         Gothic::inst().onPrintScreen(l.text,2,33+int(i)*3,1,f);
         }
     }
@@ -12892,7 +12893,7 @@ void GameScript::nbDotTick() {
         std::string txt = std::string(kind)+": -"+std::to_string(dmg);
         if(t!=hero)
           txt += " ("+std::string(t->displayName())+")";
-        st.dotLines.push_back({txt,d.type,now+3000});
+        st.dotLines.push_back({txt,d.bleed ? 104 : d.type,now+3000});
         }
       }
     if(--d.ticks>0 && !t->isDead()) {
