@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **313**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **314**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
-2. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
-3. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
-4. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
-5. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
+1. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – 🧪
+2. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
+3. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
+4. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
+5. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
 
 ---
 
@@ -283,6 +283,19 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 313. Nowe krwawienie od broni bohatera – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbBleedOnHit`, `NbState::Dot::bleed`, `nbDotTick`), `common/game/damagecalculator.cpp` (`swordDamage`)
+- **Zgłoszenie (29.11):** krwawienie od broni nie działało (liczy je plugin); arkusz „NOWE KRWAWIENIE” z zasadami od użytkownika.
+- **Poprawka:** po trafieniu bohatera bronią białą losuje się krwawienie jako obrażenia w czasie (typ 4, pasek „Krwawienie: -N” po lewej).
+  - **Szansa:** 15% + władanie/2 + maks. wytrzymałość/50 + szansa rodzaju broni (włócznia, halabarda, miecze 10%, topory 20%, szpady 5%, duale 15%); tarcza −25%.
+  - **Ticki:** 2 + władanie/18 + dodatkowe rodzaju (włócznia, halabarda, duale 1, topory 2); tick co 1 s, krótszy o „prędkość tick” rodzaju.
+  - **Obrażenia ticka:** (obrażenia broni/8 + maks. wytrzymałość/25 + zręczność lub siła/dzielnik rodzaju) × (1 + premia rodzaju) × 1,2 dla broni dwuręcznej; najemnik +20% (+35% po umiejętności `RX_SkillMercBleed`); tarcza −25%; obrona wroga przed cięciem: −5% za każde 30 pkt (maks. −50%), bez odejmowania stałej ochrony.
+  - **Druga rana:** po pierwszej szansa 10% (+5% broń dwuręczna, +5% umiejętność najemnika): zawsze 5 ticków, obrażenia ×1,3, zastępuje pierwszą ranę.
+  - Maks. wytrzymałość = `ATR_STAMINA_MAX × 10` (pasek wytrzymałości). Nie zrobione: „Zemsta Beliara” (−30%).
+- **Założenia (arkusz nie precyzuje):** „prędkość tick” skraca odstęp 1 s o tyle procent; druga rana to wzmocniona zamiast dodatkowej; rodzaj broni po nazwie instancji i fladze (włócznia/halabarda) oraz wymaganiach (duale, szpady).
+- **Do sprawdzenia:** na kukle po kilku ciosach przy poziomie logów 2 widać `bleeding: wound … ticks … damage …` i ubywanie życia po lewej „Krwawienie”; tarcza zmniejsza szansę.
 - **Test (data):** czeka.
 
 ### 310–312. Skalowanie i premie broni bohatera (rapier, szabla i reszta) – 🧪 (29.11.2026)

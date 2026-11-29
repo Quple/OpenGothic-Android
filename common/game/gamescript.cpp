@@ -341,6 +341,8 @@ struct NbState {
     uint64_t interval = 1000;
     uint64_t next     = 0;
     bool     notKill  = false;
+    bool     bleed    = false;   // NB fix 313: the bleeding of a weapon of the hero (its damage is already reduced by the defence)
+    int32_t  wound    = 0;       // 1 - the first wound, 2 - the second
     };
   std::vector<Dot>                            dots;
   struct DotLine {
@@ -10571,6 +10573,117 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
   return fx;
   }
 
+/// NB fix 313: the new bleeding of the weapons of the hero (the sheet "NOWE KRWAWIENIE" of the list of NB). On the PC the Union
+/// plugin does it, the numbers are from the description of the mechanic:
+///  - the chance: 15% + the wield of the weapon / 2 + the max stamina / 50 + the chance of the kind of the weapon
+///  - the ticks: 2 + the wield / 18 + the ticks of the kind; a tick is 1 s, shorter by the "speed" of the kind
+///  - the damage of a tick: (the damage of the weapon / 8 + the max stamina / 25 + strength or dexterity / divisor of the kind)
+///    * (1 + the bonus of the kind) * 1.2 for a weapon of two hands; the shield takes 25%, the mercenary adds 20% (35% after
+///    the skill RX_SkillMercBleed); the defence of the target against edge: 5% of the damage for every 30 points, up to 50%
+///  - the second wound: 10% (+5% two hands, +5% the skill of the mercenary) after the first one, always 5 ticks, 30% more
+///    damage; it takes the place of the first one
+void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, int talent) {
+  if(!attacker.isPlayer() || target.isDead() || !NbItemInfo::isNb(vm))
+    return;
+  auto nb = nbStates.find(this);
+  if(nb==nbStates.end())
+    return;
+
+  const auto&    h     = weapon.handle();
+  const uint32_t flags = uint32_t(h.flags);
+  std::string    name;
+  if(auto* sym = vm.find_symbol_by_index(uint32_t(h.symbol_index())); sym!=nullptr)
+    name = sym->name();
+
+  bool reqDex = false, reqStr = false;
+  for(size_t k=0; k<zenkit::IItem::condition_count; ++k) {
+    if(h.cond_value[k]<=0)
+      continue;
+    if(h.cond_atr[k]==int32_t(Attribute::ATR_DEXTERITY))
+      reqDex = true;
+    if(h.cond_atr[k]==int32_t(Attribute::ATR_STRENGTH))
+      reqStr = true;
+    }
+  const bool twoHanded = (flags & ((1u<<16)|(1u<<17)))!=0;
+  const auto has = [&](const char* a, const char* b) { return name.find(a)!=std::string::npos || name.find(b)!=std::string::npos; };
+
+  // extra ticks, chance, tick speed, divisor of the damage, bonus damage; dexterity or strength
+  struct Kind { int32_t ticks; float chance, speed; int32_t div; float bonus; bool dex; };
+  Kind k = {0,0.10f,0.f,20,0.10f,false};                          // a sword of one or two hands
+  if(has("SPEER","SPEAR"))                    k = {1,0.10f,0.10f, 8,0.40f,true };
+  else if(has("HALLEBERDE","HALBERD"))        k = {1,0.10f,0.10f,12,0.25f,false};
+  else if(flags & ((1u<<15)|(1u<<17)))        k = {2,0.20f,0.05f,15,0.25f,false};   // an axe
+  else if(reqDex && reqStr)                   k = {1,0.15f,0.10f,12,0.30f,true };   // the duals
+  else if(reqDex)                             k = {0,0.05f,0.f,  20,0.05f,true };   // a rapier, a cutlass
+
+  const int32_t wield  = std::clamp(int32_t(attacker.handle().hitchance[talent])+nbWieldBonus(attacker,talent),0,100);
+  const int32_t maxSta = std::max(nbIntVar("ATR_STAMINA_MAX"),0)*10;
+  const int32_t stat   = attacker.attribute(k.dex ? ATR_DEXTERITY : ATR_STRENGTH);
+
+  float chance = 15.f + float(wield)/2.f + float(maxSta)/50.f + k.chance*100.f;
+  if(attacker.currentShield()!=nullptr)
+    chance *= 0.75f;
+  if(float(std::rand()%10000)/100.f >= chance)
+    return;
+
+  const int32_t gSld = [&]{ auto* g = vm.find_symbol_by_name("GIL_SLD"); return g!=nullptr && g->type()==zenkit::DaedalusDataType::INT ? g->get_int() : -1; }();
+  const int32_t gDjg = [&]{ auto* g = vm.find_symbol_by_name("GIL_DJG"); return g!=nullptr && g->type()==zenkit::DaedalusDataType::INT ? g->get_int() : -1; }();
+  const int32_t gil  = int32_t(attacker.guild());
+  const bool    merc = gil==gSld || gil==gDjg;
+  const bool    mercSkill = nbIntVar("RX_SKILLMERCBLEED")!=0;
+
+  int32_t ticks = 2 + wield/18 + k.ticks;
+  float   dmg   = float(h.damage_total)/8.f + float(maxSta)/25.f + float(stat)/float(k.div);
+  dmg *= 1.f + k.bonus;
+  if(twoHanded)
+    dmg *= 1.2f;
+  if(mercSkill)
+    dmg *= 1.35f;
+  else if(merc)
+    dmg *= 1.2f;
+  if(attacker.currentShield()!=nullptr)
+    dmg *= 0.75f;
+  const int32_t prot = target.protection(PROT_EDGE);
+  if(prot>0)
+    dmg *= 1.f - float(std::min(prot/30*5,50))/100.f;
+
+  int32_t wound = 1;
+  float second = 10.f + (twoHanded ? 5.f : 0.f) + (mercSkill ? 5.f : 0.f);
+  if(float(std::rand()%10000)/100.f < second) {
+    wound = 2;
+    ticks = 5;
+    dmg  *= 1.3f;
+    }
+  const int32_t perTick = int32_t(dmg);
+  if(perTick<=0)
+    return;
+
+  const std::shared_ptr<zenkit::INpc> tRef = target.handlePtr();
+  if(tRef==nullptr)
+    return;
+  auto& dots = nb->second.dots;
+  NbState::Dot d;
+  d.target   = tRef;
+  d.attacker = attacker.handlePtr();
+  d.ticks    = ticks;
+  d.damage   = perTick;
+  d.type     = 4;
+  d.interval = uint64_t(1000.f*(1.f-k.speed));
+  d.next     = tickCount()+d.interval;
+  d.bleed    = true;
+  d.wound    = wound;
+  for(auto& o:dots) {
+    if(o.bleed && o.target.lock()==tRef) {
+      o = d;
+      nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (renewed)");
+      return;
+      }
+    }
+  if(dots.size()<200)
+    dots.push_back(d);
+  nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"%");
+  }
+
 /// NB fix 208: the necromancer (0x100611c8 in the hook of the damage 0x1005d440): a blow of a summoned creature goes
 /// through a part of the protection against edge and blunt: 5% with RX_NecroSummonBoostDamageLearned, and 5% + the magic
 /// power / 2 with RX_NecroRuneAuraActive_02. Returns the percent
@@ -12767,7 +12880,7 @@ void GameScript::nbDotTick() {
       }
     if(prot<0)   // immune
       prot = d.damage;
-    int32_t dmg = std::max(d.damage-prot,(d.damage+9)/10);
+    int32_t dmg = d.bleed ? d.damage : std::max(d.damage-prot,(d.damage+9)/10);
     if(d.notKill)
       dmg = std::min(dmg,t->attribute(ATR_HITPOINTS)-1);
     if(dmg>0) {
@@ -12775,7 +12888,7 @@ void GameScript::nbDotTick() {
         t->setOther(a);
       t->changeAttribute(ATR_HITPOINTS,-dmg,false);
       if(hero!=nullptr && (t==hero || a==hero)) {
-        const char* kind = d.type==8 ? "Ogie\xF1" : d.type==5 ? "Trucizna" : d.type==32 ? "Magia" : "Obra\xBF""enia";
+        const char* kind = d.bleed ? "Krwawienie" : d.type==8 ? "Ogie\xF1" : d.type==5 ? "Trucizna" : d.type==32 ? "Magia" : "Obra\xBF""enia";
         std::string txt = std::string(kind)+": -"+std::to_string(dmg);
         if(t!=hero)
           txt += " ("+std::string(t->displayName())+")";

@@ -319,6 +319,10 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
       value     += mag;
       invincible = false;
       }
+    // NB fix 313: the new bleeding of the weapons of the hero
+    if(!invincible && value>0)
+      if(auto* w = nsrc.inventory().activeWeapon())
+        script.nbBleedOnHit(nsrc,nother,*w,int(tal));
     return Val(value,true,invincible);
     } else {
     bool invincible = true;

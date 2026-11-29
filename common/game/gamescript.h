@@ -266,6 +266,7 @@ class GameScript final {
     NbWeaponFx       nbWeaponFx(Npc& attacker, Npc& target, const Item& weapon);
     int32_t          nbWieldBonus(const Npc& npc, int talent);   // NB fix 312: "Bonus do wladania" of the weapon (percent)
     void             nbWieldBonusTick();                          // NB fix 312
+    void             nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, int talent);   // NB fix 313: the new bleeding
     int32_t          nbSummonsCallCooldown();   // NB fix 176
     /// the summoned creatures of the hero go away; the pets stay (NIXDOG, PET_JINA), the wisp too when keepWisp
     size_t           nbResetSummons(bool keepWisp, bool print);
