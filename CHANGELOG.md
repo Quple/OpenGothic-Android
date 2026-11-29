@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **311**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **312**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **310** – skalowanie broni zręcznościowych (rapier, szabla): bija zręcznością zamiast siły, plus „dodatkowe obrażenia” z opisu broni (czyste + % zręczności) – 🧪
-2. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
-3. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
-4. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
-5. **301–303** – rytuał Oka Innosa w Słonecznym Kręgu: scenka Xardasa i Pyrokara (pomijana), Vatras zauważa bohatera, magowie robią efekty także z bliska – ✅
+1. **311** – premie broni bohatera: przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios (z tekstów broni i wag, jak w spisie NB) – 🧪
+2. **310** – skalowanie broni zręcznościowych (rapier, szabla): bija zręcznością zamiast siły, plus „dodatkowe obrażenia” z opisu broni (czyste + % zręczności) – 🧪
+3. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
+4. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
+5. **304** – smoki: bohater trafia w każdego smoka z większej odległości jak na PC (zasięg ciosu +4 m, focus sięga tak daleko jak cios) – ✅
 
 ---
 
@@ -285,12 +285,27 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
+### 311. Premie broni bohatera: przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7 uderzeń – 🧪 (29.11.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbWeaponFx`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/game/nbiteminfo.h` (`bonusTexts`).
+- **Zgłoszenie (29.11):** dopisać bohaterowi z broni to, co opisuje spis NB (arkusz „Bronie zręczność” w `SPIS_NB.xlsx`, gałąź `NewBalance`): dodatkowe obrażenia i reszta bonusów.
+- **Źródło liczb:** skrypty NB (te same teksty, które gracz widzi w opisie broni; w spisie są te same wartości). Wtyczka na PC liczyła to natywnie, port tego w ciosie nie robił.
+- **Poprawka (tylko cios bohatera bronią w walce wręcz):**
+  - **przebicie pancerza:** z tekstu broni („Przebicie pancerza: 20%”, „Przebicie: 28%”): taki procent ochrony celu (obuchowa, cięta, kłuta) nie liczy się w ciosie;
+  - **„+200 obr. co 7 uderzeń”** (Nawałnica nieumarłych, Srebrna gwiazda): co 7. cios dodaje tę wartość;
+  - **kradzież życia** (`RX_W_RESTOREHEALTH`): po trafieniu bohater odzyskuje tyle życia;
+  - **premie na orków, nieumarłych, demony** (`RX_W_ORCDAMAGE`, `RX_W_UNDEADDAMAGE`, `RX_W_DEMONDAMAGE`): stała wartość dodawana do ciosu, gdy cel jest takim stworzeniem (pytania jak w skryptach: `C_NpcIsOrc`, `C_NpcIsUndead`, gildia demona). Duchy mają własne obrażenia w skryptach (`B_GhostSpecialDamage`), więc ich nie ruszam.
+  - w logu `DMG2:  NB weapon: pen=…% flat=… steal=…`.
+- **Rozbieżności spisu ze skryptami (pięć szpad):** w spisie Miecz mistrzowski 20%, Cicha Śmierć 30%, Stalowa Igła 40%, Żądło Skorpiona 50%, Szpon Beliara 75%; w skryptach i w opisie w grze 15%, 20%, 30%, 40%, 60%. Port bierze wartości ze skryptów.
+- **Nie ruszone:** „Bonus do władania” (X%) – nie wiadomo, co robi na PC; przedziały obrażeń z opisów (np. „180-255”) traktuję jako stałą wartość wagi.
+- **Do sprawdzenia:** rapier z przebiciem (np. Cicha Śmierć 20%) przeciwko celowi z dużą ochroną – wyższe obrażenia niż przed zmianą; Krwiopijca – życie rośnie o 20 po ciosie; broń na orków przeciw orkowi – log `flat=`.
+- **Test (data):** czeka.
+
 ### 310. Skalowanie broni zręcznościowych (rapier, szabla) – 🧪 (29.11.2026)
 - **Plik:** `common/game/damagecalculator.cpp` (`swordDamage`).
 - **Zgłoszenie (29.11):** rapier wymaga zręczności, a obrażenia rosną od siły.
 - **Przyczyna:** port liczył każdy cios w walce wręcz jako siła + obrażenia broni. Na PC robi to wtyczka (natywnie): skrypty NB tylko oznaczają bronie – bit `BIT_ITEM_DEX_SWORD` (bit 26 w `C_Item.hp`, `SetItemVarTrue`) i wagi `RX_SetWeightValue`: `RX_W_PUREDAMAGE` (2) i `RX_W_DEXTERITYDAMAGE` (8). Opis broni „Dodat. obr.: 40 + 12% względem zręczności” to właśnie te dwie wagi. Port wag w ogóle nie używał przy ciosie.
 - **Poprawka:** (1) broń zręcznościowa (rapier, szabla, kama…) bije **zręcznością zamiast siły**; (2) do ciosu dochodzą „dodatkowe obrażenia” = czyste obrażenia + (procent × zręczność / 100), dla każdej broni, która je ma; ochrona celu ich nie zmniejsza. W logu `DMG2:  NB weapon: dex weapon=… base=… pure=… dex%=… extra=…`.
-- **Czego jeszcze nie ma:** przebicie pancerza (%), premie na nieumarłych, orków, duchy i demony, odnawianie życia z ciosu (pozostałe wagi `RX_W_*`) – wtyczka robi to natywnie, wzoru nie widać w skryptach.
+- **Reszta bonusów** (przebicie pancerza, premie na orków/nieumarłych/demony, kradzież życia, co 7. cios): poprawka 311.
 - **Założenie do sprawdzenia:** dokładny wzór PC jest tylko wywnioskowany z opisów broni (zręczność zamiast siły, dodatek jako suma). Do kalibracji potrzebny jeden cios z PC rapierem na znanym przeciwniku (staty bohatera, broń, obrażenia, ochrona celu) i ten sam w porcie (log `DMG2`).
 - **Test (data):** czeka.
 

@@ -254,6 +254,20 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
     if(nbDexWeapon)
       str = nsrc.attribute(Attribute::ATR_DEXTERITY);
     nbExtra = std::max(nbPure,0) + nsrc.attribute(Attribute::ATR_DEXTERITY)*std::max(nbDexPct,0)/100;
+    // NB fix 311: the armor piercing, the damage against orcs / the undead / demons, every 7th blow, the health taken from the
+    // blow - of the weapon of the hero (GameScript::nbWeaponFx)
+    GameScript::NbWeaponFx nbFx;
+    if(nsrc.isPlayer()) {
+      if(auto* w = nsrc.inventory().activeWeapon()) {
+        nbFx = script.nbWeaponFx(nsrc,nother,*w);
+        if(nbFx.pen>0) {
+          for(unsigned int i : {unsigned(zenkit::DamageType::BLUNT),unsigned(zenkit::DamageType::EDGE),unsigned(zenkit::DamageType::POINT)})
+            if(prot[i]>0)
+              prot[i] = prot[i]*(100-nbFx.pen)/100;
+          }
+        nbExtra += nbFx.flat;
+        }
+      }
     for(unsigned int i=0; i<zenkit::DamageType::NUM; ++i) {
       if((dtype & (1<<i))==0)
         continue;
@@ -272,6 +286,10 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
         }
       }
 
+    if(!invincible && nbFx.steal>0 && value>0)
+      nsrc.changeAttribute(Attribute::ATR_HITPOINTS,nbFx.steal,false);
+    if(!invincible && (nbFx.pen>0 || nbFx.flat>0 || nbFx.steal>0))
+      Tempest::Log::d("DMG2:  NB weapon: pen=",nbFx.pen,"% flat=",nbFx.flat," steal=",nbFx.steal);
     if(!invincible && nbExtra>0) {
       value += nbExtra;
       if(NbLog::level()>=NbLog::Full || nbDexWeapon)

@@ -10403,6 +10403,108 @@ int32_t GameScript::nbMagicWeaponDamage(Npc& src, Npc& target) {
   return add;
   }
 
+/// NB fix 311: what the melee weapon of the hero adds to a blow. On the PC the Union plugin does it (natively), the scripts only
+/// describe the weapons - the numbers are in the item itself:
+///  - the armor piercing: TEXT[3] "Przebicie pancerza: 20%" (the percent of the protection of the target that does not count)
+///  - "+200 obr. co 7 uderzen" in TEXT[3]: every 7th blow of the hero adds 200
+///  - RX_W_RESTOREHEALTH (7): the health taken from the blow ("Kradziez zycia")
+///  - RX_W_UNDEADDAMAGE (3), RX_W_ORCDAMAGE (4), RX_W_DEMONDAMAGE (6): the damage added against such targets (the same
+///    questions as in the scripts: C_NpcIsUndead, C_NpcIsOrc, the guild GIL_DEMON). The ghosts have their own damage in the
+///    scripts (B_GhostSpecialDamage), so RX_W_GHOSTDAMAGE is not used here.
+/// The numbers of the text are the description of the weapon, so the weapons of the sheet "Bronie zrecznosc" of the list of NB
+/// (SPIS_NB.xlsx) have the same values here as in the table.
+GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const Item& weapon) {
+  NbWeaponFx fx;
+  if(!attacker.isPlayer() || !NbItemInfo::isNb(vm))
+    return fx;
+
+  const auto&    h    = weapon.handle();
+  const uint32_t inst = uint32_t(h.symbol_index());
+
+  struct Txt { int32_t pen=0, every=0, everyDmg=0; };
+  static std::unordered_map<uint32_t,Txt> cache;
+  auto it = cache.find(inst);
+  if(it==cache.end()) {
+    Txt t;
+    std::string txt;
+    if(auto b = NbItemInfo::bonusTexts().find(inst); b!=NbItemInfo::bonusTexts().end())
+      txt = b->second;
+    else {
+      txt = h.text[3];
+      if(h.text[4].rfind(NbItemInfo::str(vm,"RX_INV_DESCWEAPON_WEIGHT"),0)!=0)   // not yet replaced by the weight
+        txt += " | "+h.text[4];
+      }
+    const auto digits = [&](size_t& i) -> int32_t {
+      int32_t v = 0;
+      while(i<txt.size() && txt[i]>='0' && txt[i]<='9') {
+        v = v*10 + (txt[i]-'0');
+        ++i;
+        }
+      return v;
+      };
+    // "Przebicie pancerza: 20%" / "Przebicie: 28%" / "Przebicie pancerza 5%"
+    if(auto p = txt.find("rzebici"); p!=std::string::npos) {
+      size_t i = p;
+      while(i<txt.size() && (txt[i]<'0' || txt[i]>'9') && txt[i]!='|')
+        ++i;
+      if(i<txt.size() && txt[i]>='0' && txt[i]<='9') {
+        const int32_t v = digits(i);
+        if(i<txt.size() && txt[i]=='%')
+          t.pen = std::clamp(v,0,100);
+        }
+      }
+    // "+200 obr. co 7 uderze\xF1"
+    if(auto p = txt.find("obr. co "); p!=std::string::npos && p>=2) {
+      size_t b = p-1;
+      while(b>0 && txt[b-1]>='0' && txt[b-1]<='9')
+        --b;
+      size_t i = b;
+      t.everyDmg = digits(i);
+      i = p+8;
+      t.every = digits(i);
+      }
+    it = cache.emplace(inst,t).first;
+    }
+  const Txt& t = it->second;
+  fx.pen = t.pen;
+
+  if(t.every>0 && t.everyDmg>0) {
+    static std::unordered_map<uint32_t,int32_t> blows;
+    if(++blows[inst]>=t.every) {
+      blows[inst] = 0;
+      fx.flat += t.everyDmg;
+      }
+    }
+
+  fx.steal = std::max(NbItemInfo::weight(inst,7),0);
+
+  const int32_t undeadDmg = NbItemInfo::weight(inst,3);
+  const int32_t orcDmg    = NbItemInfo::weight(inst,4);
+  const int32_t demonDmg  = NbItemInfo::weight(inst,6);
+  if(undeadDmg>0 || orcDmg>0 || demonDmg>0) {
+    const auto isTrue = [&](const char* fn) {
+      auto* sym = vm.find_symbol_by_name(fn);
+      if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::FUNCTION)
+        return false;
+      try { return vm.call_function<int>(sym,target.handlePtr())!=0; }
+      catch(...) { return false; }
+      };
+    int32_t extra = 0;
+    const bool undead = (undeadDmg>0 || demonDmg>0) && isTrue("C_NPCISUNDEAD");
+    if(undead)
+      extra = std::max(extra,std::max(undeadDmg,demonDmg));
+    if(orcDmg>0 && isTrue("C_NPCISORC"))
+      extra = std::max(extra,orcDmg);
+    if(demonDmg>0 && !undead) {
+      auto* gil = vm.find_symbol_by_name("GIL_DEMON");
+      if(gil!=nullptr && gil->type()==zenkit::DaedalusDataType::INT && int32_t(target.guild())==gil->get_int())
+        extra = std::max(extra,demonDmg);
+      }
+    fx.flat += extra;
+    }
+  return fx;
+  }
+
 /// NB fix 208: the necromancer (0x100611c8 in the hook of the damage 0x1005d440): a blow of a summoned creature goes
 /// through a part of the protection against edge and blunt: 5% with RX_NecroSummonBoostDamageLearned, and 5% + the magic
 /// power / 2 with RX_NecroRuneAuraActive_02. Returns the percent

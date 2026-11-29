@@ -257,6 +257,13 @@ class GameScript final {
     void             nbSummonHitBy(Npc& summon, Npc& attacker);   // NB fix 198
     int32_t          nbMagicWeaponDamage(Npc& src, Npc& target);  // NB fix 208: the magic damage of the staves and blades
     int32_t          nbSummonArmorIgnore(Npc& src);               // NB fix 208: the necromancer: the summons ignore armor
+    /// NB fix 311: what the weapon of the hero adds to a blow, as the plugin did it on the PC (see nbWeaponFx)
+    struct NbWeaponFx {
+      int32_t pen   = 0;   // the armor piercing, percent of the protection of the target that does not count
+      int32_t flat  = 0;   // the damage added to the blow (against orcs, the undead, demons; every N-th blow)
+      int32_t steal = 0;   // the health that the hero takes from the blow
+      };
+    NbWeaponFx       nbWeaponFx(Npc& attacker, Npc& target, const Item& weapon);
     int32_t          nbSummonsCallCooldown();   // NB fix 176
     /// the summoned creatures of the hero go away; the pets stay (NIXDOG, PET_JINA), the wisp too when keepWisp
     size_t           nbResetSummons(bool keepWisp, bool print);

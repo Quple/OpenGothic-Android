@@ -30,6 +30,13 @@ inline std::unordered_map<uint32_t, std::array<int32_t,WeightCount>>& weights() 
   return w;
   }
 
+// NB fix 311: the bonuses of a weapon in the script texts TEXT[3] and TEXT[4] ("Przebicie pancerza: 20%", "+200 obr. co 7 uderzen"),
+// kept per instance before apply() puts the weight into TEXT[4] - the blow of the hero reads the numbers from here
+inline std::unordered_map<uint32_t,std::string>& bonusTexts() {
+  static std::unordered_map<uint32_t,std::string> t;
+  return t;
+  }
+
 inline void setWeight(const zenkit::DaedalusInstance& it, int32_t index, int32_t value) {
   if(index<0 || size_t(index)>=WeightCount)
     return;
@@ -218,6 +225,8 @@ inline void apply(zenkit::DaedalusVm& vm, zenkit::IItem& it) {
     };
   using F = zenkit::ItemFlag;
   const bool shield = it.main_flag==CAT_NF && has(it,0x40000) && !has(it,0x40003);
+  if(it.main_flag==CAT_NF)
+    bonusTexts().try_emplace(it.symbol_index(), it.text[3]+" | "+it.text[4]);
 
   if(it.main_flag==CAT_ARMOR) {
     clear();
