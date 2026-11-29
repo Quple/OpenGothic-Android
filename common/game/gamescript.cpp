@@ -2163,6 +2163,11 @@ void GameScript::initCommon() {
           return;
         if(owner.version().game==2 && npc->handle().aivar[15]!=0)
           return;
+        // NB fix 303: the ritual circle (Eye of Innos): B_CheckHealth is the first call of ZS_Circle_Loop and near the hero
+        // (30 m) put a wait of 0.25-3 s in the queue before every loop, so the effects of the ritual (Npc_GetStateTime >
+        // Hlp_Random(1000) in the loop) came once in ~45 s near the hero and at once farther away
+        if(npc->nbStateName()=="ZS_CIRCLE")
+          return;
         npc->aiPush(AiQueue::aiWait(uint64_t(ncycle)));
         });
       }

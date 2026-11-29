@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **303** – rytuał Oka Innosa: Xardas, Pyrokar i Vatras robią animacje i efekty co kilka sekund, a nie co ~40 s (pętla stanu kręgu jak na PC – co klatkę) – 🧪
+1. **303** – rytuał Oka Innosa: Xardas, Pyrokar i Vatras robią animacje i efekty co kilka sekund, a nie co ~40 s (pętla stanu kręgu co klatkę, bez czekania „desynchronizacji” przy bohaterze) – 🧪
 2. **302** – rytuał Oka Innosa: mowa Xardasa i Pyrokara przed rytuałem nie jest już pomijana z góry (opcja „Pomijaj mowę…”, domyślnie wyłączona); podpowiedź „podejdź do Vatrasa” po 60 s rytuału – 🧪
 3. **301** – rytuał Oka Innosa w Słonecznym Kręgu: Vatras zauważa bohatera w kręgu (do 5 m) bez względu na kierunek patrzenia i przeszkody – ważny dialog „Oko zostało uzdrowione” rusza od razu – 🧪
 4. **300** – QUICK przestaje działać po wczytaniu zapisu: stary czas ciosu z poprzedniej gry wisiał kilkanaście sekund w przyszłości – 🧪
@@ -286,10 +286,11 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Test (data):** czeka.
 
 ### 303. Rytuał Oka Innosa: animacje i światła prawie się nie pojawiają – 🧪 (29.11.2026)
-- **Pliki:** `common/world/objects/npc.cpp` (`tickRoutine`, pętla stanu).
+- **Pliki:** `common/world/objects/npc.cpp` (`tickRoutine`, pętla stanu), `common/game/gamescript.cpp` (`B_NPC_DESYNCHRONIZE`).
 - **Zgłoszenie (zrzuty ekranu):** po wejściu do kręgu przy magach nic się nie dzieje; animacje i światła widać dopiero z oddali.
 - **Przyczyna:** `ZS_Circle_Loop` gra efekt i animację `T_PRACTICEMAGIC5`, gdy `Npc_GetStateTime` (w sekundach) > `Hlp_Random(1000)` – skrypt jest policzony na pętlę wołaną co klatkę (na PC ~30 losowań na sekundę, efekt co ~7 s u każdego maga). Port wołał pętle stanów co czas percepcji (z logów: 0,5–0,9 pętli na sekundę), więc efekt wypadał średnio co ~40 s u każdego maga i łatwo było trafić na długą ciszę; zależność od odległości to w większości przypadek.
 - **Zmiana:** stan `ZS_Circle` (Xardas, Pyrokar, Vatras i pozostali w kręgu) wywołuje pętlę co klatkę, tak jak już robiły to `ZS_Attack` i `ZS_MM_Attack` (poprawka 249).
+- **Poprawka do 303 (log 8df9947a – pętla nadal 0,7/s):** każda pętla zaczyna się od `B_CheckHealth`, a ten w promieniu 30 m od bohatera woła `B_Npc_Desynchronize` = `AI_WaitMS(npc, 250…3000 ms)` i kolejka czeka przed następną pętlą (w logu „gave [Wait]” przy każdej pętli). To jest ta zależność od odległości: dalej niż 30 m czekania nie ma, pętla idzie co klatkę i efekty wychodzą od razu. Teraz dla stanu `ZS_Circle` to czekanie jest pomijane (`B_NPC_DESYNCHRONIZE` w `gamescript.cpp`).
 - **Do sprawdzenia:** stać w kręgu przy magach – animacje rąk i kolorowe efekty powinny pojawiać się co kilka sekund, także z bliska. Jeśli nadal cisza z bliska, wyślij log (zrzut z odległością).
 - **Test (data):** czeka.
 
