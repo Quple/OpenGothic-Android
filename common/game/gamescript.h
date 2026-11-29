@@ -223,6 +223,7 @@ class GameScript final {
     void             nbRavenGhostsTick();   // NB fix 265
     void             nbLikerhTick();        // NB fix 269
     void             nbLikerhVolleyTick();  // NB fix 269
+    void             nbAiRecorderTick(uint64_t dt);   // NB fix 288: nbcalls.cfg "AI"
     bool             nbBossFightOn();   // NB fix 244: the music of a boss plays (RX_MusicBoss)
     bool             nbIsTrainingDummy(const Npc& npc);   // NB fix 127
     uint64_t         nbDamageCalcRunes();   // NB fix 126

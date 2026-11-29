@@ -10,4 +10,8 @@ struct NbCalls {
   static void hook(zenkit::DaedalusVm& vm);
   // NB fix 248: an event of the plugin (the PC logger writes "PLUGIN <what> self=<name>"): teleport_eligible, TELEPORT
   static void event(const char* what, const std::string& self);
+  // NB fix 288: the recorder of the AI of the characters near the hero. nbcalls.cfg line "AI <radius in cm>" (only "AI" = 3000)
+  // turns it on: the lines "[ms] AI <name> ..." go to nbcalls.txt; aiRadius() is 0 without it
+  static float aiRadius();
+  static void  aiWrite(const std::string& line);
   };

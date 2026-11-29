@@ -4986,6 +4986,44 @@ void Npc::nbAnimLayers(std::vector<Pose::LayerInfo>& out) const {
   visual.pose().layerInfo(out,owner.tickCount());
   }
 
+std::string Npc::nbAiTraceLine(const Npc& hero, std::string& key) const {
+  auto*       st     = owner.script().findSymbol(aiState.funcIni.ptr);
+  const char* stName = (aiState.funcIni.isValid() && st!=nullptr ? st->name().c_str() : "-");
+  std::vector<Pose::LayerInfo> lays;
+  nbAnimLayers(lays);
+  std::string anim;
+  for(auto& l:lays) {
+    if(l.seq==nullptr)
+      continue;
+    if(!anim.empty())
+      anim += "+";
+    anim += l.seq->name;
+    }
+  if(anim.empty())
+    anim = "-";
+  std::string tgt = currentTarget==nullptr ? "-" : (currentTarget->isPlayer() ? "hero" : std::string(currentTarget->displayName()));
+  std::string q   = aiQueue.describe(3);
+  std::string wp  = currentFp!=nullptr ? std::string(currentFp->name) : std::string("-");
+  std::string go;
+  if(go2.npc!=nullptr)
+    go = std::string("npc:")+std::string(go2.npc->displayName());
+  else if(go2.flag!=0)
+    go = "point";
+  else
+    go = "-";
+  std::string cmn = std::string("st=")+stName+" tgt="+tgt+" body="+std::to_string(int(bodyStateMasked()))+
+                    " wpn="+std::to_string(int(weaponState()))+" walk="+std::to_string(int(walkMode()))+
+                    " go="+go+" fp="+wp+" air="+std::to_string(int(isInAir()))+" anim="+anim+" q=["+q+"]";
+  key = cmn;
+  char buf[160];
+  const auto  p = position();
+  std::snprintf(buf,sizeof(buf)," hp=%d/%d d=%d pos=%d %d %d",
+                int(hnpc->attribute[ATR_HITPOINTS]),int(hnpc->attribute[ATR_HITPOINTSMAX]),
+                int(std::sqrt(qDistTo(hero))),int(p.x),int(p.y),int(p.z));
+  return std::string(displayName())+" #"+std::to_string(int(hnpc->id))+" guild="+std::to_string(int(guild()))+" "+cmn+buf+
+         (isDead() ? " DEAD" : (isDown() ? " DOWN" : ""));
+  }
+
 float Npc::nbAuraScale() const {
   if(nbAuraSpeed==1.f || (nbAuraUntil!=0 && nbAuraUntil<owner.tickCount()))
     return 1.f;

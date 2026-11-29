@@ -221,6 +221,9 @@ class Npc final {
     /// NB fix 146: the character is not drawn (beyond the range of drawing of characters); its AI goes on
     void             nbSetHidden(bool h) { visual.nbSetHidden(h); }
     void             nbAnimLayers(std::vector<Pose::LayerInfo>& out) const;   // NB fix 229: for the log of the hero
+    /// NB fix 288: the line of the recorder of the AI (nbcalls.cfg "AI"): `key` holds what counts as a change, the line adds the
+    /// place, the distance to `hero` and the life
+    std::string      nbAiTraceLine(const Npc& hero, std::string& key) const;
     auto       displayPosition() const -> Tempest::Vec3;
     void       setVisual    (std::string_view visual);
     void       setVisual    (const Skeleton*  visual);

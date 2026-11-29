@@ -5935,6 +5935,7 @@ void GameScript::tick(uint64_t dt) {
   nbBossTick();   // NB fix 100: the phases of the bosses
   nbDotTick();    // NB fix 106: the damage over time
   nbLikerhVolleyTick();   // NB fix 269
+  nbAiRecorderTick(dt);   // NB fix 288
   nbShotsTick(dt); // NB fix 157: the projectiles of the monsters
   nbPartyTeleportTick();   // NB fix 161
   if(tickCount()>=nb->second.nextPartyFocus) {
@@ -12048,6 +12049,42 @@ void GameScript::nbLikerhTick() {
   }
 
 /// NB fix 269: every frame; one small bolt of the volley each 150-250 ms from a hole of the group at the hero
+/// NB fix 288: the recorder of the AI of the characters, animals and monsters near the hero (nbcalls.cfg line "AI <radius>"):
+/// every 200 ms the characters within the radius; a line "[ms] AI <name> #id guild st=<state> tgt= body= wpn= walk= go= fp= air=
+/// anim= q=[queue] hp= d= pos=" when what it shows changed (a character that does not change: a line every 3 s) - the same
+/// in nbcalls.txt of the PC logger would let the two be compared
+void GameScript::nbAiRecorderTick(uint64_t) {
+  static const float radius = NbCalls::aiRadius();
+  if(radius<=0.f)
+    return;
+  auto* hero = world().player();
+  if(hero==nullptr)
+    return;
+  static uint64_t next = 0;
+  const uint64_t  now  = Application::tickCount();
+  if(now<next)
+    return;
+  next = now+200;
+  struct Last { std::string key; uint64_t at=0; };
+  static std::unordered_map<const Npc*,Last> last;
+  if(last.size()>4096)
+    last.clear();
+  world().detectNpc(hero->position(),radius,[&](Npc& n) {
+    if(&n==hero)
+      return;
+    std::string key;
+    const std::string line = n.nbAiTraceLine(*hero,key);
+    auto& l = last[&n];
+    if(l.key==key && now<l.at+3000)
+      return;
+    if(l.key!=key && now<l.at+200)
+      return;
+    l.key = key;
+    l.at  = now;
+    NbCalls::aiWrite(line);
+    });
+  }
+
 void GameScript::nbLikerhVolleyTick() {
   auto nb = nbStates.find(this);
   if(nb==nbStates.end())

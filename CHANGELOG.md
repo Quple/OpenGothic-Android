@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **288**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **289**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
-2. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
-3. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
-4. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
-5. **283** – Hoshkar: druga rozmowa po teleporcie nie pojawiała się – odległość do punktu o nazwie wspólnej z punktem swobodnym + diagnostyka – ✅
+1. **288** – `nbcalls.cfg`: linia `AI <promień>` zapisuje do `nbcalls.txt` zachowanie AI postaci, zwierząt i potworów w pobliżu bohatera – 🧪
+2. **287** – piedestały portalu miasta orków: log, który skrypt wyzwalający uruchamia funkcję (diagnostyka) – 🧪
+3. **286** – piedestały portalu miasta orków: diagnostyka (jakiego przedmiotu chce mob) i nazwa przedmiotu w komunikacie – 🧪
+4. **285** – piedestały portalu miasta orków: przedmiot mobu sprawdzany przed funkcją warunku (nie pomogło samo) – 🧪
+5. **284** – Hoshkar po teleporcie nie idzie już w stronę urwiska (wraca do punktu swobodnego ze starego miejsca) – 🧪
 
 ---
 
@@ -283,6 +283,17 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 288. Rejestrator AI w `nbcalls.cfg` – 🧪 (29.11.2026)
+- **Pliki:** `common/utils/nbcalls.cpp`, `common/utils/nbcalls.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/game/gamescript.cpp`, `common/game/gamescript.h`.
+- **Zgłoszenie:** `nbcalls.cfg` ma też rejestrować zachowanie AI postaci, zwierząt i potworów w pobliżu.
+- **Zmiana:** w `nbcalls.cfg` (obok linii z funkcjami „numer NAZWA”, `MINMS`) nowa linia `AI <promień w cm>` (samo `AI` = 3000). Gdy jest, co 200 ms dla wszystkich postaci w promieniu od bohatera (ludzie, zwierzęta, potwory) do `nbcalls.txt` trafia linia przy zmianie, a bez zmiany co 3 s:
+  `[ms] AI <imię> #<id> guild=<gildia> st=<stan ZS_> tgt=<cel> body=<stan ciała> wpn=<broń> walk=<chód> go=<idzie do> fp=<punkt swobodny> air=<w powietrzu> anim=<animacje> q=[kolejka AI] hp=<życie>/<max> d=<odległość do bohatera> pos=<x y z>` oraz `DEAD`/`DOWN`.
+  Linia zmiany powstaje, gdy zmieni się cokolwiek poza położeniem i życiem (stan, cel, animacja, kolejka, punkt). Bez linii `AI` rejestrator nie działa i nic nie kosztuje; funkcje z listy działają jak dotąd.
+- **Przykład `nbcalls.cfg`:**
+  `AI 3000`
+- **Do sprawdzenia:** z linią `AI 3000` po krótkim spacerze `nbcalls.txt` ma linie `AI …` dla postaci wokół; bez niej nie ma. Plik rośnie szybko przy tłumie: promień 1500–2000 wystarcza do jednej sceny.
 - **Test (data):** czeka.
 
 ### 287. Piedestały portalu miasta orków: skąd flagi – diagnostyka – 🧪 (29.11.2026)
