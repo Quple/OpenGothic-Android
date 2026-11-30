@@ -10631,7 +10631,7 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(now>st.last+1200)                                         // PC log: 1200 ms of cooldown after a blow, then 18.7 of 1000 per second
     st.value = std::max(0.f, st.value - float(now-st.last-1200)/1000.f*0.0187f);
   st.last   = now;
-  st.value += std::min(0.30f, 1.57f*float(damage)/float(maxHp));   // PC log + screenshots: 447 of 50000 -> +14, 66 -> +1/+2, the cap of a blow 300 of 1000
+  st.value += std::min(0.30f, 5.5f*float(damage)/float(maxHp));    // PC measured 1.57 (447 of 50000 -> +14); raised to 5.5 at the user's request so big bosses fall too; cap of a blow 300 of 1000
   if(st.value<1.f)
     return;
   st.value     = 0;
