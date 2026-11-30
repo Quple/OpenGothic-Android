@@ -16,7 +16,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
-2. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
+2. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – ✅
 3. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach – 🧪
 4. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
 5. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
@@ -300,16 +300,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** w „Ustawieniach gry” pozycja „Obrażenia otrzymywane”; po ustawieniu 50% ten sam cios wroga zadaje połowę obrażeń (log poziom 2: `DMG2` pokazuje `value` przed skalowaniem, w grze widać po pasku zdrowia).
 - **Test (data):** czeka.
 
-### 314. Ogłuszanie przeciwników (obalanie na ziemię) – 🧪 (30.11.2026)
+### 314. Ogłuszanie przeciwników (obalanie na ziemię) – ✅ (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbStaggerOnHit`, `NbState::Stagger`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/game/nboptions.h`.
 - **Zgłoszenie (29.11):** wrogowie prawie się nie przewracali; na PC działa ukryty „stagger” (pasek `bShowStaggerVisual=1` w Gothic.ini), którego port nie liczył.
 - **Poprawka:** każdy cios bohatera w walce wręcz nabija wrogowi licznik 0–100%; pełny licznik obala wroga (`T_FALLB_2_FALLENB`, leży ok. 3 s; stwory bez tej animacji potykają się `T_STUMBLE`). Po obaleniu licznik zaczyna od zera, a przez 3 s po obaleniu nic się nie nabija (log PC: pierwszy cios liczony ponownie po ok. 3 s). Na ziemi wróg **nie** dostaje dodatkowych obrażeń. Żadnego paska – tylko mechanika.
   - **Nabijanie (log z PC + zrzuty 30.11):** przyrost = 1,57 × (obrażenia ciosu ÷ maks. życie wroga), ale **nie więcej niż 30% paska na cios**. Sprawdzone: kukła 50000 życia – cios 447 daje +14 z 1000, cios 66 daje +1/+2; Najemnik 1500 życia – ciosy 452 i 434 dają po +300 (limit), ciosy ~64 dają +62…+73. Obrażenia czasowe (krwawienie) nic nie dodają. Pełny pasek (≥1000): wróg się przewraca, pasek wraca do 0 (u Najemnika: 424 → 746 → obalenie przy piątym ciosie).
-  - **Wzór od obrażeń (decyzja 30.11):** przyrost na cios = większa z dwóch wartości: wzór z PC (1,57 × obrażenia ÷ maks. życie, zwykli wrogowie jak na PC) albo **obrażenia × 0,16** (niezależnie od życia; cios krytyczny 600 = 96 → boss pada po ok. 11 ciosach, krytyk 800 = 128 → po 8). Cap 300/cios bez zmian.
+  - **Wzór od obrażeń (decyzja 30.11):** przyrost na cios = większa z dwóch wartości: wzór z PC (1,57 × obrażenia ÷ maks. życie, zwykli wrogowie jak na PC) albo **obrażenia × współczynnik** (niezależnie od życia; 0,16: krytyk 600 = 96 → boss pada po ok. 11 ciosach; domyślnie 0,32 → 192 → po ok. 6). Cap 300/cios bez zmian.
   - **Spadek (log z PC 30.11):** pasek ma skalę 0–1000; po każdym ciosie cooldown 1200 ms (zmienna 269), potem spada 18,7 punktu na sekundę (ok. 1,9% paska/s). Na kukle (50000 życia) cios dodaje zwykle +14 (1,4%), niektóre tylko +1 – do wyjaśnienia (potrzebne obrażenia ciosów).
   - **Log PC 30.11 (Lucia, Snaf, Skinner + inni):** potwierdzony limit 300/cios, cooldown 1200 ms odnawiany każdym ciosem, obalenie dopiero po przekroczeniu 1000 (5 obaleń na 13 wrogów). Maks. życie z skryptów × 150% (Nightmare): Lucia ~3000–3300, Snaf ~1350–1575, Skinner ~4500–5250; z przyrostów wychodzą ciosy ~250–410 (mocne) i ok. 1/6 tego (słabe) – port liczy z faktycznych obrażeń, więc zgadza się proporcjonalnie.
 - **Nie obala:** golemy, trolle, orkowie (także nieumarli), jaszczuroczłeki (Draconian), cieniostwory, smoki, ogniste warany i smocze chwytacze (zieją ogniem); walczący na arenie (bossowie **też się obalają**, o ile nie są z dużych rodzajów), maska `CANT_STAGGER_DOWN`, przywołańcy.
-  - **Przełączniki (30.11):** „Ogłuszanie wrogów” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone; wyłączone = stagger nie działa) oraz „Siła ogłuszania” (`[NB_OG] staggerPower`: współczynnik na punkt obrażeń Słabe 0,08 / Normalne 0,16 (domyślne) / Mocne 0,24 / Bardzo mocne 0,32).
+  - **Przełączniki (30.11):** „Ogłuszanie wrogów” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone; wyłączone = stagger nie działa) oraz „Siła ogłuszania” (`[NB_OG] staggerPower`: współczynnik na punkt obrażeń Słabe 0,08 / Średnie 0,16 / Mocne 0,24 / **Jak na PC 0,32 (domyślne – test użytkownika 30.11: 0,16 za słabe, 0,32 najlepiej odwzorowuje PC)**).
 - **Założenia (nie zmierzone):** czas leżenia 3 s; spadek 1%/s; które stwory to „pochodne smoka zionące ogniem” (wzięte: ognisty waran, smoczy chwytacz). Dawne losowe przewracanie ludzi (wpis 83) zostaje bez zmian.
 - **Do sprawdzenia:** zwykły wróg (np. bandyta, wilk) po kilku mocnych ciosach przewraca się na ok. 3 s; golem/troll/ork/boss nie; przy poziomie logów 2 w logu `stagger: … knocked down by …`.
 - **Test (data):** czeka.
