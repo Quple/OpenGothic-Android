@@ -855,7 +855,7 @@ JSValue saveGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     return JS_FALSE;
   const auto file = js::str(ctx,argv[0]);
   const auto name = argc>1 ? js::str(ctx,argv[1]) : std::string("autotest");
-  if(file.empty() || file.find_first_of("/\:")!=std::string::npos)
+  if(file.empty() || file.find_first_of("/\\:")!=std::string::npos)
     return JS_FALSE;   // a file next to the other saves only
   Gothic::inst().save(file,name);
   return JS_TRUE;
@@ -874,7 +874,7 @@ JSValue loadGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if(argc<1)
     return JS_FALSE;
   const auto file = js::str(ctx,argv[0]);
-  if(file.empty() || file.find_first_of("/\:")!=std::string::npos)
+  if(file.empty() || file.find_first_of("/\\:")!=std::string::npos)
     return JS_FALSE;
   Gothic::inst().load(file);
   return JS_TRUE;
