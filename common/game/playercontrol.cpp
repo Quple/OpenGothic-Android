@@ -25,11 +25,16 @@ constexpr float PadStepAt     = 0.5f;    // the push of the gamepad stick to the
 
 PlayerControl::PlayerControl(DialogMenu& dlg, InventoryMenu &inv)
   :dlg(dlg),inv(inv) {
+  active = this;
   Gothic::inst().onSettingsChanged.bind(this,&PlayerControl::setupSettings);
   setupSettings();
   }
 
+PlayerControl* PlayerControl::active = nullptr;
+
 PlayerControl::~PlayerControl() {
+  if(active==this)
+    active = nullptr;
   Gothic::inst().onSettingsChanged.ubind(this,&PlayerControl::setupSettings);
   }
 

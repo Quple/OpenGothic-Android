@@ -12,6 +12,8 @@
 #include "scripting/modhost.h"
 #include "game/gamescript.h"
 #include "gothic.h"
+#include "game/playercontrol.h"
+#include "utils/keycodec.h"
 #include "resources.h"
 #include <Tempest/Log>
 #include "utils/gamelog.h"
@@ -889,6 +891,47 @@ JSValue saveBlock(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewString(ctx,r.c_str());
   }
 
+/// debug.heroKey(action, down): the key of the player as if pressed ("forward", "back", "left", "right", "jump", "rotl", "rotr")
+JSValue heroKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  auto* pc = PlayerControl::active;
+  if(pc==nullptr || argc<2)
+    return JS_FALSE;
+  const auto name = js::str(ctx,argv[0]);
+  KeyCodec::Action a = KeyCodec::Idle;
+  if(name=="forward") a = KeyCodec::Forward;
+  else if(name=="back")  a = KeyCodec::Back;
+  else if(name=="left")  a = KeyCodec::Left;
+  else if(name=="right") a = KeyCodec::Right;
+  else if(name=="jump")  a = KeyCodec::Jump;
+  else if(name=="rotl")  a = KeyCodec::RotateL;
+  else if(name=="rotr")  a = KeyCodec::RotateR;
+  else return JS_FALSE;
+  if(JS_ToBool(ctx,argv[1])>0)
+    pc->onKeyPressed(a,Tempest::KeyEvent::K_NoKey,KeyCodec::Mapping::Primary); else
+    pc->onKeyReleased(a,KeyCodec::Mapping::Primary);
+  return JS_TRUE;
+  }
+
+/// debug.groundScan(x0,z0,x1,z1,step,yFrom) -> ["x z y", ...]: the first surface down from yFrom on a grid (the stairs under a hatch)
+JSValue groundScan(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  auto* w = world();
+  JSValue arr = JS_NewArray(ctx);
+  if(w==nullptr || argc<6)
+    return arr;
+  double v[6] = {};
+  for(int i=0; i<6; ++i)
+    JS_ToFloat64(ctx,&v[i],argv[i]);
+  uint32_t n = 0;
+  const double step = std::max(10.0,v[4]);
+  for(double x=v[0]; x<=v[2] && n<4000; x+=step)
+    for(double z=v[1]; z<=v[3] && n<4000; z+=step) {
+      auto r = w->physic()->landRay(Tempest::Vec3(float(x),float(v[5]),float(z)),2000.f);
+      std::string s = std::to_string(int(x))+" "+std::to_string(int(z))+" "+(r.hasCol ? std::to_string(int(r.v.y))+(r.object ? "o" : "") : std::string("-"));
+      JS_SetPropertyUint32(ctx,arr,n++,JS_NewString(ctx,s.c_str()));
+      }
+  return arr;
+  }
+
 /// debug.loadGame("file.sav"): loads a save as the menu does
 JSValue loadGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if(argc<1)
@@ -1239,6 +1282,8 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"setLock",   setLock,2);
   js::fn(ctx,dbg,"god",       god,1);
   js::fn(ctx,dbg,"saveBlock", saveBlock,0);
+  js::fn(ctx,dbg,"heroKey",   heroKey,2);
+  js::fn(ctx,dbg,"groundScan",groundScan,6);
   js::fn(ctx,dbg,"marvin",    marvin,1);
   js::fn(ctx,dbg,"rain",      rain,1);
   JS_SetPropertyStr(ctx,global,"debug",dbg);
