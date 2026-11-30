@@ -87,6 +87,9 @@ class GameScript final {
     inline auto& getVm() { return vm; }
     /// The report of the layer for Ikarus and LeGo, empty if the mod does not use them
     auto         dmaReport() -> std::string;
+    /// the memory of the scripts of Ikarus/LeGo (0 without the layer)
+    size_t       dmaMemoryRegions() const;
+    uint64_t     dmaMemoryBytes()   const;
     /// Ikarus and LeGo (see game/compatibility): the events of the game that the libraries hook in the original engine.
     /// All of them do nothing when the mod does not use the libraries.
     bool         hasDma() const { return dma!=nullptr; }

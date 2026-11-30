@@ -388,6 +388,22 @@ python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fre
   `NW_HARBOUR_CRATE_01.3DS ` ze spacją, `NW_NATURE_WATERGRASS_02_100P.3DSS`, `KM_VOB_FLOWERS_08.3DSM`, `FIRE_MEDIUM.pfx`
   jako siatka): OpenGothic ich nie wczytuje, nie wiem, czy oryginał je toleruje.
 
+## Długa gra bez człowieka: `soak` (30.11)
+
+```powershell
+python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fresh --run "wait 5; soak 60; waitfor soak: 4000; wait 2" --timeout 4200
+```
+
+- Co minutę „soak N min:”: czas klatek (średni, najgorszy, ile ponad 50 ms), pamięć procesu (`debug.stats()`: working set i
+  pamięć prywatna), pamięć skryptów Ikarusa/LeGo (bloki, bajty), postacie, ramki na stosie VM, nowe błędy. Co 3 min bohater
+  idzie na inny punkt świata (co 37. z listy), co 10 min czas świata +6 h. Na końcu „soak: Done …” z przyrostem na godzinę.
+  Linie pośrednie mają „soak -”, żeby `waitfor soak:` czekał na wynik.
+- **Pomiar 30.11 (laptop, 30 z 60 min: Claude Code zatrzymał przebieg, bo w systemie zabrakło RAM):** klatka 25 ms przez
+  całe 30 min (bez spowolnienia), pamięć prywatna 2287 → 2296 MB (bez wycieku; spadek working set do 1,3 GB to Windows
+  oddający pamięć innym programom), pamięć skryptów 38,1 MB stale, ale bloków 1180 → 2172 skokami po każdym przesunięciu
+  czasu (zmiana rutyn): `Mem32` się rozdrabnia, choć zajętość się nie zmienia. 1 błąd w 30 min. Gra zajmuje ok. 2,3 GB
+  pamięci prywatnej; długie przebiegi lepiej robić, gdy na komputerze nic ciężkiego nie działa.
+
 ## Stosowanie patcha na czystym repozytorium
 
 ```powershell

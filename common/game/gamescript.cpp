@@ -116,6 +116,14 @@ GameScript::GameScript(GameSession &owner)
   Gothic::inst().onSettingsChanged.bind(this,&GameScript::initSettings);
   }
 
+size_t GameScript::dmaMemoryRegions() const {
+  return dma==nullptr ? 0 : dma->memoryRegions();
+  }
+
+uint64_t GameScript::dmaMemoryBytes() const {
+  return dma==nullptr ? 0 : dma->memoryBytes();
+  }
+
 std::string GameScript::dmaReport() {
   return dma==nullptr ? std::string() : dma->report();
   }

@@ -138,6 +138,13 @@ class DirectMemory {
     GameScript&         gameScript;
     zenkit::DaedalusVm& vm;
     Mem32               mem32;
+
+  public:
+    /// the memory of the scripts of Ikarus/LeGo: the blocks and the bytes in use (debug.stats, the long run "soak")
+    size_t   memoryRegions() const { return mem32.regionCount(); }
+    uint64_t memoryBytes()   const { return mem32.bytesInUse(); }
+
+  private:
     Cpu32               cpu;
     InstanceHandles     handles;
 

@@ -880,6 +880,41 @@ JSValue loadGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_TRUE;
   }
 
+#ifdef _WIN32
+// after the other headers: windows.h defines ERROR, which the logger of ZenKit has as a name
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <psapi.h>
+#undef ERROR
+#endif
+
+/// debug.stats() -> {processMB, privateMB, scriptRegions, scriptBytes, npcs, callStack}: the memory of the process (the working
+/// set and the private bytes), the memory of the scripts of Ikarus/LeGo, the characters of the world, the frames left on the
+/// call stack of the VM; the long run (soak) logs them to see whether the game grows with the time
+JSValue stats(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  JSValue o = JS_NewObject(ctx);
+  double ws = 0, priv = 0;
+#ifdef _WIN32
+  PROCESS_MEMORY_COUNTERS_EX pmc = {};
+  pmc.cb = sizeof(pmc);
+  if(GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc),sizeof(pmc))) {
+    ws   = double(pmc.WorkingSetSize)/(1024.0*1024.0);
+    priv = double(pmc.PrivateUsage)/(1024.0*1024.0);
+    }
+#endif
+  JS_SetPropertyStr(ctx,o,"processMB",JS_NewFloat64(ctx,ws));
+  JS_SetPropertyStr(ctx,o,"privateMB",JS_NewFloat64(ctx,priv));
+  if(auto* w = world()) {
+    JS_SetPropertyStr(ctx,o,"scriptRegions",JS_NewFloat64(ctx,double(w->script().dmaMemoryRegions())));
+    JS_SetPropertyStr(ctx,o,"scriptBytes",  JS_NewFloat64(ctx,double(w->script().dmaMemoryBytes())));
+    JS_SetPropertyStr(ctx,o,"npcs",         JS_NewInt32(ctx,int32_t(w->npcCount())));
+    JS_SetPropertyStr(ctx,o,"callStack",    JS_NewInt32(ctx,int32_t(w->script().getVm().call_stack().size())));
+    }
+  return o;
+  }
+
 /// debug.loadState() -> 0 idle, 1 loading, 2 saving, 3 finishing, 4 the load failed, 5 the save failed
 JSValue loadState(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewInt32(ctx,int(Gothic::inst().checkLoading()));
@@ -1172,6 +1207,7 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"loadGame",  loadGame,1);
   js::fn(ctx,dbg,"loadState", loadState,0);
   js::fn(ctx,dbg,"canSave",   canSave,0);
+  js::fn(ctx,dbg,"stats",     stats,0);
   js::fn(ctx,dbg,"lastCallOther",lastCallOther,0);
   js::fn(ctx,dbg,"paused",    paused,0);
   js::fn(ctx,dbg,"testError", testError,1);

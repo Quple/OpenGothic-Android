@@ -8,6 +8,7 @@ const { registerArcholosChecks } = require("./lib/archoloschecks.js");
 const { createTimers } = require("./lib/timers.js");
 const { createSaveCheck } = require("./lib/savecheck.js");
 const { createStoryRun } = require("./lib/storyrun.js");
+const { createSoak } = require("./lib/soak.js");
 
 // the second step of the tests that need some seconds of the game (comtest teleport, ...) is done by the ticks of the game
 const timers = createTimers();
@@ -21,6 +22,9 @@ if (typeof debug !== "undefined" && debug.snapshot) {
     // storyrun: the main story step by step with the story helpers of the mod
     const storyRun = createStoryRun({ debug, console, world, player, saveCheck });
     if (typeof events !== "undefined") events.on("tick", (e) => storyRun.tick(e && e.gameTime));
+    // soak: a long run without a person, the memory and the time of the frames every minute
+    const soak = createSoak({ debug, console, world, player });
+    if (typeof events !== "undefined") events.on("tick", (e) => soak.tick(e));
 }
 
 if (typeof debug !== "undefined")
