@@ -182,6 +182,8 @@ struct NbState {
   zenkit::DaedalusSymbol*  gamePaused      = nullptr; // GamePaused: the HUD of the scripts, the plugin calls it every frame
   uint64_t                 nextHud         = 0;       // NB fix 62: GamePaused and the effects, every 250 ms here
   uint64_t                 nextSprintCheck = 0;       // NB fix 173
+  uint64_t                 nextPotion      = 0;       // NB fix 317: the next second of the potion Zamiec (RAREPOTION_06_NUMOFSEC)
+  uint64_t                 rollDodgeAt     = 0;       // NB fix 317: when the hero dodged by a roll the last time (one dodge for a roll)
   zenkit::DaedalusSymbol*  frameTime       = nullptr;
   int                      unionCycle      = 0;
   uint64_t                 nextCycle       = 0;   // the next tick of the timer of the plugin (NB fix 57)
@@ -11016,16 +11018,88 @@ bool GameScript::nbHeroDodge(Npc& hero, int32_t damageType) {
     return false;
   if(Gothic::settingsGetI("NB_OG","bDodge")==0)
     return false;
-  const int32_t chance = nbHeroDodgeChance(hero);
-  if(chance<=0 || int32_t(rand(101))>chance)
-    return false;
+  // the rolls of the plugin, in the order of the hook (0x10373B25 the potion, 0x10374160 the roll with a weapon, 0x103749E6 the roll with a bow,
+  // 0x10374B0A the chance of the armor): the first that hits cancels the blow
+  const char* how = nullptr;
+  int32_t     pct = 0;
+  // the potion Zamiec (ItPo_RarePotion_06, 10 min): 50% to avoid any blow, rand()%100 < 50
+  if(nbIntVar("RAREPOTION_ISACTIVE")>0 && nbIntVar("RAREPOTION_06_NUMOFSEC")>0 && rand(100)<50) {
+    how = "potion Zamiec";
+    pct = 50;
+    }
+  // the roll (a side step with the acrobatics, a turn, a jump back) when the hero has learned it, once for a roll (the flag of the plugin goes to 0):
+  // "Szybkie reagowanie" (dexterity 200, the skill RX_Scout_Skill_EvadeActive) 25%, the dodge with a bow (dexterity 300, RX_Bow_Dodge) 20%
+  const uint64_t now = Application::tickCount();
+  auto& st = nbStates[this];
+  if(how==nullptr && nbIntVar("RX_ACROBATICACTIVE")==1 && nbIntVar("ACROBATTURNOFF")<=0 && now>=st.rollDodgeAt+700) {
+    const int32_t dex = hero.attribute(ATR_DEXTERITY);
+    auto in = [&](std::initializer_list<const char*> names) {
+      for(auto* n:names)
+        if(hero.nbInAnim(n))
+          return true;
+      return false;
+      };
+    const bool melee = in({"T_RUNSTRAFER","T_RUNSTRAFEL","T_RUNTURNR","T_RUNTURNL","T_1HRUNSTRAFER","T_1HRUNSTRAFEL","T_2HRUNSTRAFER","T_2HRUNSTRAFEL",
+                           "T_MAGRUNSTRAFER","T_MAGRUNSTRAFEL","T_CBOWRUNSTRAFER","T_CBOWRUNSTRAFEL","T_FISTRUNSTRAFER","T_FISTRUNSTRAFEL"});
+    const bool bow   = in({"T_BOWRUNSTRAFEL","T_BOWRUNSTRAFER","T_BOWJUMPB"});
+    if(melee && dex>=200 && nbIntVar("RX_SCOUT_SKILL_EVADEACTIVE")==1 && int32_t(rand(101))<=25) {
+      how = "roll (Szybkie reagowanie)";
+      pct = 25;
+      }
+    else if(bow && dex>=300 && nbIntVar("RX_BOW_DODGE")==1 && int32_t(rand(101))<=20) {
+      how = "roll with a bow";
+      pct = 20;
+      }
+    if(how!=nullptr)
+      st.rollDodgeAt = now;
+    }
+  if(how==nullptr) {
+    pct = nbHeroDodgeChance(hero);
+    if(pct<=0 || int32_t(rand(101))>pct)
+      return false;
+    how = "armor and skill";
+    }
   if(auto* flag = vm.find_symbol_by_name("RX_LASTDAMAGEWASDODGED");
      flag!=nullptr && flag->type()==zenkit::DaedalusDataType::INT && !flag->is_member())
     flag->set_int(1);   // RX_HeroProcs skips the voice and the effects of a hit once
   if(auto txt = NbTexts::get("sDodge"); !txt.empty())
     Gothic::inst().onPrintScreen(txt,-1,40,1,Resources::font(1.f));
-  nbCtx("dodge: chance "+std::to_string(chance)+"%, the blow is avoided");
+  nbCtx("dodge: "+std::string(how)+", chance "+std::to_string(pct)+"%, the blow is avoided");
   return true;
+  }
+
+// NB fix 317: the potion Zamiec. The scripts set RAREPOTION_06_NUMOFSEC = 600 and RAREPOTION_ISACTIVE; the plugin counts the seconds down (the
+// scripts do not), so here: one second at a time, at 0 the flag goes off (when no other rare potion runs)
+void GameScript::nbDodgePotionTick(uint64_t now) {
+  auto* sym = vm.find_symbol_by_name("RAREPOTION_06_NUMOFSEC");
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INT || sym->is_member())
+    return;
+  auto& st = nbStates[this];
+  if(sym->get_int()<=0) {
+    st.nextPotion = 0;
+    return;
+    }
+  if(st.nextPotion==0)
+    st.nextPotion = now+1000;
+  for(int i=0; i<5 && now>=st.nextPotion && sym->get_int()>0; ++i) {
+    sym->set_int(sym->get_int()-1);
+    st.nextPotion += 1000;
+    }
+  if(now>=st.nextPotion+5000)
+    st.nextPotion = now+1000;
+  if(sym->get_int()<=0) {
+    st.nextPotion = 0;
+    bool other = false;
+    for(int i=1; i<=12 && !other; ++i) {
+      char buf[40];
+      std::snprintf(buf,sizeof(buf),"RAREPOTION_%02d_NUMOFSEC",i);
+      other = nbIntVar(buf)>0;
+      }
+    if(!other)
+      if(auto* act = vm.find_symbol_by_name("RAREPOTION_ISACTIVE"); act!=nullptr && act->type()==zenkit::DaedalusDataType::INT && !act->is_member())
+        act->set_int(0);
+    nbCtx("potion Zamiec: the time is up");
+    }
   }
 
 void GameScript::nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType) {
@@ -11256,6 +11330,7 @@ void GameScript::nbHeroWatchTick() {
   auto& st = nb->second;
   const uint64_t now = Application::tickCount();
   nbPrintFlush(false);   // NB fix 230
+  nbDodgePotionTick(now);   // NB fix 317
 
   const auto instName = [this](const Item* it) -> std::string {
     if(it==nullptr)

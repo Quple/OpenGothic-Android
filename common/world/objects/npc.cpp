@@ -1203,6 +1203,11 @@ bool Npc::nbInSideStep() const {
   return false;
   }
 
+/// NB fix 317: the animation of that name is playing (the rolls of the dodge)
+bool Npc::nbInAnim(const char* name) const {
+  return visual.pose().isInAnim(name);
+  }
+
 /// NB fix 307: the landing of a jump (T_JUMP_2_STAND / T_JUMP_2_RUN*) is playing, or it ended less than 0.5 s ago
 bool Npc::nbInLanding() const {
   static uint64_t until = 0;   // only the hero (the one who calls it) is asked, see MoveAlgo
