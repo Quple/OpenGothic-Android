@@ -26,50 +26,77 @@ final class SefarisArchive implements SefarisInstaller.Unpacker {
 
     @Override
     public void readFile(File file, SefarisInstaller.Sink sink, SpineInstaller.Progress progress) throws IOException {
-        if (isRar4(file) && readRar4(file, sink, progress))
+        String junrar;
+        try (FileInputStream in = new FileInputStream(file)) {
+            junrar = readRar4(in.getChannel(), sink, progress);
+        }
+        if (junrar == null)
             return;
-        read(-1, file, file.length(), sink, progress);
+        libarchive(-1, file, file.length(), sink, progress, junrar);
     }
 
     @Override
     public void readFd(int fd, long size, SefarisInstaller.Sink sink, SpineInstaller.Progress progress) throws IOException {
-        // the file that the player chose: junrar needs a file to seek in, the descriptor of an ordinary file is one
-        File self = new File("/proc/self/fd/" + fd);
-        if (isRar4(self) && readRar4(self, sink, progress))
+        // the file that the player chose: a copy of the descriptor, read at positions (pread), so the offset of the descriptor that
+        // libarchive may read after it stays where it is. Not /proc/self/fd/N: Android does not let the app open the file again
+        // by that path (the RAR of Wasteland went to libarchive and its "Bad RAR file data" without a word about junrar).
+        String junrar;
+        try (android.os.ParcelFileDescriptor copy = android.os.ParcelFileDescriptor.fromFd(fd);
+             FileInputStream in = new FileInputStream(copy.getFileDescriptor())) {
+            junrar = readRar4(in.getChannel(), sink, progress);
+        }
+        if (junrar == null)
             return;
-        read(fd, null, size, sink, progress);
+        libarchive(fd, null, size, sink, progress, junrar);
+    }
+
+    private static final String NOT_RAR4 = "";
+
+    /** libarchive; when junrar could not open a RAR 4, its reason goes with the error of libarchive into the report. */
+    private static void libarchive(int fd, File file, long size, SefarisInstaller.Sink sink, SpineInstaller.Progress progress,
+                                   String junrar) throws IOException {
+        try {
+            read(fd, file, size, sink, progress);
+        } catch (SpineInstaller.Cancelled e) {
+            throw e;
+        } catch (IOException e) {
+            if (junrar.equals(NOT_RAR4))
+                throw e;
+            throw new IOException(e.getMessage() + " (junrar: " + junrar + ")", e);
+        }
     }
 
     /** "Rar!" 1A 07 00: RAR 1.5 to 4.x (RAR 5 has 1A 07 01 00). */
-    private static boolean isRar4(File file) {
-        byte[] head = new byte[7];
-        try (InputStream in = new FileInputStream(file)) {
-            int n = 0;
-            while (n < head.length) {
-                int r = in.read(head, n, head.length - n);
-                if (r < 0)
+    private static boolean isRar4(java.nio.channels.FileChannel channel) {
+        java.nio.ByteBuffer head = java.nio.ByteBuffer.allocate(7);
+        try {
+            while (head.hasRemaining()) {
+                if (channel.read(head, head.position()) < 0)
                     return false;
-                n += r;
             }
-        } catch (IOException | SecurityException e) {
+        } catch (IOException e) {
             return false;
         }
-        return head[0] == 'R' && head[1] == 'a' && head[2] == 'r' && head[3] == '!' && head[4] == 0x1a && head[5] == 0x07
-                && head[6] == 0x00;
+        byte[] h = head.array();
+        return h[0] == 'R' && h[1] == 'a' && h[2] == 'r' && h[3] == '!' && h[4] == 0x1a && h[5] == 0x07 && h[6] == 0x00;
     }
 
     /**
-     * RAR 4 with junrar. False when junrar is not there or cannot open the archive at all (libarchive tries it then); an error in
-     * the data of a file is thrown: junrar checks the CRC of every file.
+     * RAR 4 with junrar. Null when it is done; else why junrar did not read it (NOT_RAR4 for another format, or junrar is not
+     * there or cannot open the archive at all), and libarchive tries it then. An error in the data of a file is thrown: junrar
+     * checks the CRC of every file.
      */
-    private static boolean readRar4(File file, SefarisInstaller.Sink sink, SpineInstaller.Progress progress) throws IOException {
+    private static String readRar4(java.nio.channels.FileChannel channel, SefarisInstaller.Sink sink, SpineInstaller.Progress progress)
+            throws IOException {
+        if (!isRar4(channel))
+            return NOT_RAR4;
         com.github.junrar.Archive archive;
         try {
-            archive = new com.github.junrar.Archive(file);
+            archive = new com.github.junrar.Archive(new OneVolume(channel), null, null);
         } catch (com.github.junrar.exception.RarException | IOException | LinkageError | RuntimeException e) {
             // LinkageError: a build without junrar, or a part of it that this version of Android does not have
-            android.util.Log.w("OpenGothic/Archive", "junrar cannot open " + file + ", libarchive tries it: " + e);
-            return false;
+            android.util.Log.w("OpenGothic/Archive", "junrar cannot open the archive, libarchive tries it: " + e);
+            return String.valueOf(e);
         }
         try {
             if (archive.isEncrypted())
@@ -105,7 +132,7 @@ final class SefarisArchive implements SefarisInstaller.Unpacker {
                         data.abandon();
                 }
             }
-            return true;
+            return null;
         } catch (com.github.junrar.exception.RarException e) {
             throw new IOException(Texts.t("The archive cannot be read: ", "Nie można odczytać archiwum: ") + e, e);
         } finally {
@@ -114,6 +141,96 @@ final class SefarisArchive implements SefarisInstaller.Unpacker {
             } catch (IOException ignored) {
                 // nothing is left to do with it
             }
+        }
+    }
+
+    /** The archive as the only volume of junrar: read at positions from the channel of a file or of a descriptor. */
+    private static final class OneVolume implements com.github.junrar.volume.VolumeManager, com.github.junrar.volume.Volume {
+        private final java.nio.channels.FileChannel channel;
+        private com.github.junrar.Archive archive;
+
+        OneVolume(java.nio.channels.FileChannel channel) {
+            this.channel = channel;
+        }
+
+        @Override
+        public com.github.junrar.volume.Volume nextVolume(com.github.junrar.Archive archive, com.github.junrar.volume.Volume last) {
+            if (last != null)
+                return null;   // one file, not a RAR of many parts
+            this.archive = archive;
+            return this;
+        }
+
+        @Override
+        public com.github.junrar.io.SeekableReadOnlyByteChannel getChannel() {
+            return new PositionalChannel(channel);
+        }
+
+        @Override
+        public long getLength() {
+            try {
+                return channel.size();
+            } catch (IOException e) {
+                return 0;
+            }
+        }
+
+        @Override
+        public com.github.junrar.Archive getArchive() {
+            return archive;
+        }
+    }
+
+    /** A position of its own over the file channel; close does not close the file (the caller does that). */
+    private static final class PositionalChannel implements com.github.junrar.io.SeekableReadOnlyByteChannel {
+        private final java.nio.channels.FileChannel channel;
+        private long position;
+
+        PositionalChannel(java.nio.channels.FileChannel channel) {
+            this.channel = channel;
+        }
+
+        @Override
+        public long getPosition() {
+            return position;
+        }
+
+        @Override
+        public void setPosition(long pos) {
+            position = pos;
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] one = new byte[1];
+            return read(one, 0, 1) <= 0 ? -1 : one[0] & 0xff;
+        }
+
+        @Override
+        public int read(byte[] buffer, int off, int count) throws IOException {
+            if (count == 0)
+                return 0;
+            int n = channel.read(java.nio.ByteBuffer.wrap(buffer, off, count), position);
+            if (n > 0)
+                position += n;
+            return n;
+        }
+
+        @Override
+        public int readFully(byte[] buffer, int count) throws IOException {
+            int done = 0;
+            while (done < count) {
+                int n = read(buffer, done, count - done);
+                if (n <= 0)
+                    break;
+                done += n;
+            }
+            return done;
+        }
+
+        @Override
+        public void close() {
+            // the file is closed by the one that opened it
         }
     }
 
