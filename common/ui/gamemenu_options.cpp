@@ -8,6 +8,7 @@
 #include "utils/keycodec.h"
 #include "gothic.h"
 #include "resources.h"
+#include "ui/menutranslate.h"
 
 #ifdef OPENGOTHIC_TOUCH_UI
 
@@ -32,6 +33,12 @@ Rect categoryRect(const Rect& s, int i) {
 
 Rect GameMenu::optionsSidebar() const {
   return Rect(int(float(w())*0.015f),int(float(h())*0.126f),int(float(w())*0.249f),int(float(h())*0.7545f));
+  }
+
+/// the button of the language of the menus, in the top right corner of the list of the categories
+static Rect languageButton(const Rect& s) {
+  const int bw = int(float(s.w)*0.24f), bh = int(float(s.h)*0.07f);
+  return Rect(s.x+s.w-bw-int(float(s.w)*0.05f), s.y+int(float(s.h)*0.03f), bw, bh);
   }
 
 Rect GameMenu::optionsPaneRect() const {
@@ -144,6 +151,23 @@ void GameMenu::optionsTouch(float x, float y, int phase) {
 
 void GameMenu::optionsTap(float x, float y) {
   const auto s = optionsSidebar();
+  if(languageButton(s).contains(int(x),int(y))) {
+    // the texts are made again from the scripts in the new language: the categories and the menu of the panel
+    MenuTranslate::setLanguage(MenuTranslate::next(MenuTranslate::language()));
+    Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_BROWSE"));
+    const int active = std::max(optView.active,0);
+    initItems();
+    optView.built  = false;
+    optView.cats.clear();
+    optView.active = -1;
+    optView.pane   = nullptr;
+    removeAllWidgets();
+    optionsUpdate();
+    optView.active = -1;
+    optionsSelect(active);
+    update();
+    return;
+    }
   for(size_t i=0; i<optView.cats.size(); ++i) {
     if(!categoryRect(s,int(i)).contains(int(x),int(y)))
       continue;
@@ -169,6 +193,14 @@ void GameMenu::paintOptionsHost(Painter& p) {
 
   bar(p,0,0,W,H,Dim);
   frame(p,s,1,PanelLine,PanelFill);
+  {
+  // the language of the menus: the game, EN, PL (RU with a Russian game)
+  const auto b = languageButton(s);
+  frame(p,b,1,Gold,RowSel);
+  auto f = fontOf(false,int(float(b.h)*0.62f),Cream);
+  const char* t = MenuTranslate::label(MenuTranslate::language());
+  f.drawText(p,b.x+(b.w-f.textSize(t).w)/2,b.y+b.h/2+f.pixelSize()/2,t);
+  }
 
   const int pad = int(float(s.w)*0.07f);
   auto fTiny    = fontOf(false,int(float(s.h)*0.026f),Grey);

@@ -20,6 +20,7 @@
 #include "game/serialize.h"
 #include "game/savegameheader.h"
 #include "gothic.h"
+#include "ui/menutranslate.h"
 #include "resources.h"
 #include "build.h"
 
@@ -409,6 +410,8 @@ void GameMenu::initItems() {
       hItems[i].handle = std::make_shared<zenkit::IMenuItem>();
       }
 
+    // the language of the menus that the player chose in the corner of the options (the language of the game by default)
+    MenuTranslate::apply(hItems[i].name,*hItems[i].handle);
     hItems[i].img = Resources::loadTexture(hItems[i].handle->backpic);
 
     if(hItems[i].handle->type==zenkit::MenuItemType::LISTBOX) {
