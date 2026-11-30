@@ -456,6 +456,7 @@ JSValue queues(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
 
 /// debug.findNpc(name) -> ["name (distance) x y z: state ..."]: the characters of the world whose name contains the text (also those that
 /// are far from the player: a scene that has to move them somewhere)
+/// debug.findNpc(name, maxDistance): only those nearer to the player than maxDistance (the rats of the ship among the rats of the world)
 JSValue findNpc(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   JSValue arr = JS_NewArray(ctx);
   auto*   w   = world();
@@ -467,6 +468,9 @@ JSValue findNpc(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     return arr;
   std::string key = q;
   JS_FreeCString(ctx,q);
+  double maxDist = 0;
+  if(argc>1)
+    JS_ToFloat64(ctx,&maxDist,argv[1]);
   for(auto& c:key)
     c = char(std::tolower(static_cast<unsigned char>(c)));
 
@@ -482,6 +486,8 @@ JSValue findNpc(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     if(low.find(key)==std::string::npos)
       continue;
     auto p = npc->position();
+    if(maxDist>0 && (p-pl->position()).length()>maxDist)
+      continue;
     std::string line = name + " #" + std::to_string(i) + " (" + std::to_string(int((p-pl->position()).length())) + ") at " +
                        std::to_string(int(p.x)) + " " + std::to_string(int(p.y)) + " " + std::to_string(int(p.z)) + ": " + npc->debugAiQueue();
     if(auto* wp = npc->currentWayPoint())
