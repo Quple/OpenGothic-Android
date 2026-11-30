@@ -1362,7 +1362,7 @@ void GameScript::exec(const GameScript::DlgChoice &dlg, Npc& player, Npc& npc) {
   Log::d("the choice ",fn->name()," has ",params.size()," parameter(s): it is called with 0 as the original engine does");
   vm.unsafe_call(fn);
   if(fn->has_return())
-    vm.pop_int();
+    (void)vm.pop_int();   // the value of a choice is not used
   }
 
 void GameScript::printCannotUseError(Npc& npc, int32_t atr, int32_t nValue) {
