@@ -206,6 +206,25 @@ inline std::string jewel(zenkit::DaedalusVm& vm, const zenkit::IItem& it) {
   return "";
   }
 
+// NB fix 317: the dodge of an armor, % - the number that its script Equip_* puts into RX_DodgeChange (UNION_ABI.DLL adds it to the chance of the
+// dodge of the hero). The item texts of the scripts with "Unik: 10%" are lost when apply() writes the weight, so the line is made here.
+inline int32_t armorDodge(zenkit::DaedalusVm& vm, const zenkit::IItem& it) {
+  static const std::unordered_map<std::string_view,int32_t> table = {
+    {"EQUIP_CHIEFARMOR",10},{"EQUIP_CHIEFARMOR_15",15},{"EQUIP_CHIEFARMOR_ELITE",10},{"EQUIP_CHIEFARMOR_G1",10},{"EQUIP_CHIEFARMOR_WITH_CAP",10},
+    {"EQUIP_DK_ARMOR_01_DEX",10},{"EQUIP_DK_ARMOR_01_DEX_CURSE",15},{"EQUIP_DK_ARMOR_02_DEX",10},{"EQUIP_DK_ARMOR_02_DEX_CURSE",15},
+    {"EQUIP_DK_ARMOR_03_DEX",10},{"EQUIP_DK_ARMOR_03_DEX_CURSE",15},{"EQUIP_ERHAZIR",10},{"EQUIP_ITAR_AW_1",5},{"EQUIP_ITAR_AW_2_DEX",10},
+    {"EQUIP_ITAR_DEM_HUNT",15},{"EQUIP_ITAR_GUARDIAN_DEX",15},{"EQUIP_ITAR_GUARDIAN_DEX_NOCAP",15},{"EQUIP_ITAR_HUM_HUNT2",10},
+    {"EQUIP_ITAR_MIL_DEX",10},{"EQUIP_ITAR_ORC_HUNT2",15},{"EQUIP_ITAR_SPEAR_ARM2",15},{"EQUIP_ITAR_VAMP_FIST_1",3},{"EQUIP_ITAR_VAMP_FIST_2",5},
+    {"EQUIP_OLDGHOSTARMOR",10},{"EQUIP_OTHERARMOR_ORCS_NOPOINT",0},{"EQUIP_OTHERARMOR_ORCS_NOPOINTDEX",10},{"EQUIP_SCOUT_H",15},{"EQUIP_SCOUT_L",10}};
+  if(it.on_equip<=0)
+    return 0;
+  auto* fn = vm.find_symbol_by_index(uint32_t(it.on_equip));
+  if(fn==nullptr)
+    return 0;
+  auto i = table.find(fn->name());
+  return i==table.end() ? 0 : i->second;
+  }
+
 inline void apply(zenkit::DaedalusVm& vm, zenkit::IItem& it) {
   if(!isNb(vm))
     return;
@@ -239,6 +258,11 @@ inline void apply(zenkit::DaedalusVm& vm, zenkit::IItem& it) {
     it.text[5] = requirements(vm,it);
     if(it.wear==1 || it.wear==2) // torso, head
       putWeight(it.weight,false);
+    if(const int32_t dodge = armorDodge(vm,it); dodge>0) {   // NB fix 317: "Unik (%): 15" next to the weight
+      const std::string line = str(vm,"RX_STR_DODGECHANCE") + std::to_string(dodge);
+      it.text[4] = it.text[4].empty() ? line : it.text[4] + " | " + line;
+      it.count[4] = 0;
+      }
     return;
     }
 
