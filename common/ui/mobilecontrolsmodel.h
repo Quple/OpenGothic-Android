@@ -74,8 +74,12 @@ namespace Special {
     SummonReset   = 51,
     SkipScene     = 52,  // NB fix 143: "POMIŃ" - the scenes of New Balance (the voyage of the boat, the concerts)
     SummonCall    = 53,  // NB fix 176: the summons to the hero (KEY_SUMMON_TELEPORT of the plugin)
-    LogMark       = 54   // NB fix 199: a marker in the log (MARK)
+    LogMark       = 54,  // NB fix 199: a marker in the log (MARK)
+    // NB fix 318: the choice of the arrows/bolts - the button (with a bow or a crossbow) and its kinds (up to 7), 56..62
+    Ammo          = 55,
+    AmmoPick      = 56
     };
+  constexpr int AmmoPickCount = 7;
   }
 
 enum Setting : int {
@@ -250,6 +254,8 @@ class Controls {
     /// NB fix 131: the hero has summoned creatures; the choices of their button are open
     void  summons(bool have, bool open);
     void  skipScene(bool available);   // NB fix 143
+    /// NB fix 318: a bow or a crossbow is equipped (the button); the kinds of the ammunition (the labels) when its menu is open
+    void  ammo(bool have, bool open, const std::vector<std::string>& labels);
     /// The scripts have a bar of the stamina (New Balance): it is in the editor of the HUD (NB fix 42)
     void  stamina(bool available);
     void  xpBar(bool available);   // NB fix 137: the bar of the experience is on (the option of the game)
@@ -406,6 +412,9 @@ class Controls {
     bool     availableMovement = true;
     bool     availableSummons  = false;   // NB fix 131
     bool     summonMenu        = false;
+    bool     availableAmmo     = false;   // NB fix 318
+    bool     ammoMenu          = false;
+    std::vector<std::string> ammoLabels;
     bool     availableSkip     = false;   // NB fix 143
 
     Rect     stick;

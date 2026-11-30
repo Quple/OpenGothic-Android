@@ -220,6 +220,23 @@ void Controls::summons(bool have, bool open) {
   applyAvailability();
   }
 
+void Controls::ammo(bool have, bool open, const std::vector<std::string>& labels) {
+  open = open && have;
+  const std::vector<std::string> lab = open ? labels : std::vector<std::string>();
+  if(availableAmmo==have && ammoMenu==open && ammoLabels==lab)
+    return;
+  availableAmmo = have;
+  ammoMenu      = open;
+  ammoLabels    = lab;
+  for(auto& b:layout) {
+    if(b.special>=Special::AmmoPick && b.special<Special::AmmoPick+Special::AmmoPickCount) {
+      const size_t i = size_t(b.special-Special::AmmoPick);
+      b.label = i<ammoLabels.size() ? ammoLabels[i] : std::string();
+      }
+    }
+  applyAvailability();
+  }
+
 void Controls::playerDead(bool value) {
   if(dead==value)
     return;
@@ -584,6 +601,27 @@ void Controls::buildGame(const Anchor&) {
         auto& o   = add(x, y0-float(row)*(bh*s+gap), bw, bh, labels[i], Key::Enter);
         o.special = specials[i];
         o.id      = std::string("summon")+std::to_string(i);
+        }
+      }
+    }
+
+  // NB fix 318: the choice of the arrows/bolts (New Balance): the button with a bow or a crossbow in the hands slot; its kinds are
+  // in a column on its left (the labels - the name and the count - come with ammo())
+  if(featureSprint && !dead) {
+    icon("ammo", right(372), bottom(78), 56, "AMMO", Key::Enter, false, Special::Ammo);
+    const Button* ab = nullptr;
+    for(auto& b:layout)
+      if(b.special==Special::Ammo)
+        ab = &b;
+    if(ab!=nullptr && !editing) {
+      const Mobile::Rect r  = ab->rect;
+      const float        bw = 170.f, bh = 38.f;
+      const float        gap = 6.f*s;
+      const float        x  = r.x-8.f*s-bw*s;
+      for(int i=0; i<Special::AmmoPickCount; ++i) {
+        auto& o   = add(x, r.y+r.h/2-bh*s/2-float(i)*(bh*s+gap), bw, bh, i<int(ammoLabels.size()) ? ammoLabels[size_t(i)].c_str() : "", Key::Enter);
+        o.special = Special::AmmoPick+i;
+        o.id      = std::string("ammopick")+std::to_string(i);
         }
       }
     }
@@ -1089,6 +1127,10 @@ void Controls::applyAvailability() {
     if(b.special==Special::SummonAttack || b.special==Special::SummonMode || b.special==Special::SummonReset ||
        b.special==Special::SummonCall)
       usable = summonMenu && availableSummons && availableMovement; else
+    if(b.special==Special::Ammo)
+      usable = availableAmmo && availableMovement; else   // NB fix 318
+    if(b.special>=Special::AmmoPick && b.special<Special::AmmoPick+Special::AmmoPickCount)
+      usable = ammoMenu && availableAmmo && availableMovement && !b.label.empty(); else
     if(b.special==Special::SkipScene)
       usable = availableSkip; else   // NB fix 143
     if(b.special==Special::Target)

@@ -11068,6 +11068,87 @@ bool GameScript::nbHeroDodge(Npc& hero, int32_t damageType) {
   return true;
   }
 
+// NB fix 318: the choice of the ammunition (the keys of the plugin: RX_QuickPanel_Arrows / RX_QuickPanel_Bolts call EquipArrow / EquipBolt of the
+// scripts, which put the type into C_ITEM.MUNITION of the bow and write "Używasz ognistych strzał..."). The shot takes the ammunition of
+// MUNITION of the weapon in the hand (Npc::shootBow). The shadow bow and the magic crossbow of the Shadow Hunters are not in it, as in the scripts.
+bool GameScript::nbAmmoWeapon(Npc& hero, bool* crossbow) {
+  if(!hero.isPlayer() || !NbItemInfo::isNb(vm))
+    return false;
+  Item* w = hero.currentRangedWeapon();
+  if(w==nullptr)
+    return false;
+  const bool cb = w->isCrossbow();
+  if(auto* sp = vm.find_symbol_by_name(cb ? "ITRW_ADDON_MAGICCROSSBOW_SHV" : "ITRW_SHADOWBOW");
+     sp!=nullptr && size_t(sp->index())==w->clsId())
+    return false;
+  if(crossbow!=nullptr)
+    *crossbow = cb;
+  return true;
+  }
+
+std::vector<NbAmmoChoice> GameScript::nbAmmoChoices(Npc& hero) {
+  struct Kind { const char* name; const char* item; int32_t type; };
+  static const Kind arrows[] = {
+    {"Zwykłe","ITRW_ARROW",0}, {"Ogniste","ITRW_ADDON_FIREARROW",1}, {"Magiczne","ITRW_ADDON_MAGICARROW",2},
+    {"Poświęcone","ITRW_HOLYARROW",3}, {"Zatrute","ITRW_POISONARROW",4}, {"Wybuchające","ITRW_EXPLOSIVEARROW",5}};
+  static const Kind bolts[] = {
+    {"Zwykłe","ITRW_BOLT",0}, {"Magiczne","ITRW_ADDON_MAGICBOLT",1}, {"Poświęcone","ITRW_HOLYBOLT",2}, {"Przebijające","ITRW_PIERCINGBOLT",3},
+    {"Ostre","ITRW_SHARPBOLT",4}, {"Miażdżące","ITRW_CRUSHINGBOLT",5}, {"Wybuchające","ITRW_EXPLOSIVEBOLT",6}};
+  std::vector<NbAmmoChoice> ret;
+  bool cb = false;
+  if(!nbAmmoWeapon(hero,&cb))
+    return ret;
+  const int32_t munition = hero.currentRangedWeapon()->handle().munition;
+  auto fill = [&](const Kind* k, size_t n) {
+    for(size_t i=0; i<n; ++i) {
+      auto* sym = vm.find_symbol_by_name(k[i].item);
+      if(sym==nullptr)
+        continue;
+      NbAmmoChoice c;
+      c.type    = k[i].type;
+      c.count   = int32_t(hero.inventory().itemCount(size_t(sym->index())));
+      c.current = munition==int32_t(sym->index());
+      c.label   = std::string(c.current ? "> " : "") + k[i].name + " " + std::to_string(c.count);
+      ret.push_back(std::move(c));
+      }
+    };
+  if(cb)
+    fill(bolts,std::size(bolts)); else
+    fill(arrows,std::size(arrows));
+  return ret;
+  }
+
+void GameScript::nbAmmoPick(Npc& hero, int index) {
+  auto list = nbAmmoChoices(hero);
+  if(index<0 || size_t(index)>=list.size())
+    return;
+  bool cb = false;
+  nbAmmoWeapon(hero,&cb);
+  const auto& c    = list[size_t(index)];
+  const char* noun = cb ? "bełtów" : "strzał";
+  std::string name = c.label.substr(c.current ? 2 : 0);
+  name = name.substr(0,name.rfind(' '));
+  if(c.current) {
+    Gothic::inst().onPrint("Już używasz: "+name+" ("+noun+")");
+    return;
+    }
+  if(c.count<=0) {
+    Gothic::inst().onPrintRed(std::string("Nie masz takich ")+noun+": "+name);
+    return;
+    }
+  auto* fn = vm.find_symbol_by_name(cb ? "EQUIPBOLT" : "EQUIPARROW");
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return;
+  try {
+    vm.call_function<void>(fn,c.type,int32_t(0),int32_t(1));   // type, not silent (the message of the script), always
+    }
+  catch(const std::exception& e) {
+    Log::e("NB: EquipArrow/EquipBolt failed: ",e.what());
+    return;
+    }
+  nbCtx("ammo: "+name+" ("+std::to_string(c.count)+")");
+  }
+
 // NB fix 317: the potion Zamiec. The scripts set RAREPOTION_06_NUMOFSEC = 600 and RAREPOTION_ISACTIVE; the plugin counts the seconds down (the
 // scripts do not), so here: one second at a time, at 0 the flag goes off (when no other rare potion runs)
 void GameScript::nbDodgePotionTick(uint64_t now) {

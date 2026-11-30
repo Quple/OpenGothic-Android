@@ -1088,6 +1088,40 @@ void AndroidInput::Controller::paintButton(Painter& p, Font& font, size_t index)
     }
 
   const int icon = iconFor(b);
+  // NB fix 318: the choice of the arrows/bolts - the button is an arrow on a black circle, the kinds are words (the current one with ">")
+  if(b.special>=Mobile::Special::AmmoPick && b.special<Mobile::Special::AmmoPick+Mobile::Special::AmmoPickCount) {
+    const bool  now = b.label.rfind("> ",0)==0;
+    const float al  = (!b.enabled ? 0.35f : 1.f)*(b.dimmed ? 0.3f : 1.f);
+    fill(p,r,active ? Color(0.85f,0.7f,0.42f,0.95f*al) : (now ? Color(0.25f,0.18f,0.05f,0.92f*al) : Color(0.08f,0.06f,0.12f,0.88f*al)));
+    const float bd = std::max(1.f,1.5f*s);
+    fill(p,{r.x,r.y,r.w,bd},Color(0.95f,0.75f,0.35f,0.9f*al));
+    fill(p,{r.x,r.y+r.h-bd,r.w,bd},Color(0.95f,0.75f,0.35f,0.9f*al));
+    drawCentered(p,font,r,b.label);
+    return;
+    }
+  if(b.special==Mobile::Special::Ammo) {
+    const float cx = r.x+r.w/2, cy = r.y+r.h/2;
+    const float ro = std::min(r.w,r.h)*0.46f;
+    const float al = (!b.enabled ? 0.3f : active ? 1.f : 0.92f)*(b.dimmed ? 0.3f : 1.f);
+    p.setBrush(Brush(Color(0.02f,0.02f,0.02f,0.9f*al)));
+    for(int i=0; i<32; ++i) {
+      const float t0 = float(i)*float(M_PI)/16.f, t1 = float(i+1)*float(M_PI)/16.f+0.02f;
+      p.drawTriangle(cx,cy,0.f,0.f, cx+std::cos(t0)*ro,cy+std::sin(t0)*ro,0.f,0.f, cx+std::cos(t1)*ro,cy+std::sin(t1)*ro,0.f,0.f);
+      }
+    const Color w(0.95f,0.75f,0.35f,al);
+    const float th = std::max(2.f,ro*0.12f);
+    // an arrow from the lower left to the upper right: the shaft, the head and two feathers
+    const float ax = cx-ro*0.55f, ay = cy+ro*0.55f, bx = cx+ro*0.45f, by = cy-ro*0.45f;
+    stroke(p,ax,ay,bx,by,th,w);
+    p.setBrush(Brush(w));
+    const float hx = cx+ro*0.62f, hy = cy-ro*0.62f;
+    p.drawTriangle(hx,hy,0.f,0.f, bx-ro*0.28f,by-ro*0.02f,0.f,0.f, bx+ro*0.02f,by+ro*0.28f,0.f,0.f);
+    stroke(p,ax,ay,ax-ro*0.02f,ay-ro*0.34f,th,w);
+    stroke(p,ax,ay,ax+ro*0.34f,ay+ro*0.02f,th,w);
+    stroke(p,ax+ro*0.17f,ay-ro*0.17f,ax+ro*0.12f,ay-ro*0.46f,th*0.8f,w);
+    stroke(p,ax+ro*0.17f,ay-ro*0.17f,ax+ro*0.46f,ay-ro*0.12f,th*0.8f,w);
+    return;
+    }
   // NB fix 131: the button of the summoned creatures - three small figures on a black circle; its choices are words
   if(b.special==Mobile::Special::Summons) {
     const float cx = r.x+r.w/2, cy = r.y+r.h/2;

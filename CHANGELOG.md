@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **318**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **319**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
-2. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
-3. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
-4. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach –✅
-5. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
+1. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – 🧪
+2. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
+3. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
+4. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
+5. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach –✅
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 318. Wybór rodzaju strzał i bełtów – 🧪 (1.12.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbAmmoWeapon`, `nbAmmoChoices`, `nbAmmoPick`), `common/ui/mobilecontrolsmodel.cpp/.h` (przycisk `Special::Ammo`, lista `AmmoPick`), `common/utils/androidinput.cpp/.h` (ikona strzały, rysowanie listy), `common/mainwindow.cpp/.h` (`ammoMenuOpen`, obsługa, dostępność).
+- **Zgłoszenie (1.12):** brak przełączania strzał/bełtów (ogniste, trujące, poświęcone, przebijające…); na PC robi to panel pluginu.
+- **Jak działa:** przy założonym łuku albo kuszy pojawia się przycisk „AMMO” (strzała na czarnym kole, obok przycisku przywołańców). Dotknięcie otwiera listę rodzajów po jego lewej (łuk: zwykłe, ogniste, magiczne, poświęcone, zatrute, wybuchające; kusza: zwykłe, magiczne, poświęcone, przebijające, ostre, miażdżące, wybuchające) z liczbą w plecaku; aktualny jest oznaczony „>”. Wybór woła skrypty NB `EQUIPARROW` / `EQUIPBOLT` (te same co panel pluginu), więc skrypt sam wypisuje „Używasz …”.
+- **Komunikaty portu:** żółty „Już używasz: …”, czerwony „Nie masz takich strzał/bełtów: …”. Łuk cieni i magiczna kusza Łowców Cieni są pominięte (jak w skryptach). Strzał używa amunicji z `MUNITION` broni w ręku, bez zmian w strzelaniu.
+- **Do sprawdzenia:** przycisk pojawia się tylko z łukiem/kuszą w ręku i znika po zmianie broni; zmiana na ogniste strzały → komunikat i strzał ogniem; brak strzał → czerwony komunikat bez zmiany.
 - **Test (data):** czeka.
 
 ### 317. Uniki bohatera – 🧪 (30.11.2026)

@@ -39,6 +39,8 @@ class Gothic;
 
 /// NB fix 316: a line of the titles of the end of the game (2 lines of text and a color)
 struct NbTitleLine { std::string a, b, color; };
+/// NB fix 318: a kind of arrows/bolts in the menu of the ammunition (the label with the count, the type of EquipArrow/EquipBolt)
+struct NbAmmoChoice { std::string label; int32_t type = 0; int32_t count = 0; bool current = false; };
 
 class ScriptFn final {
   public:
@@ -218,7 +220,10 @@ class GameScript final {
     bool             nbNextHitIgnore(Npc& hero);              // NB fix 164: ItPo_HitPotion          // a global int of the scripts (-1: none)
     int32_t          nbHeroDodgeChance(Npc& hero);            // NB fix 317: the chance of the hero to dodge a blow, %
     bool             nbHeroDodge(Npc& hero, int32_t damageType);   // NB fix 317: the roll of the dodge, the blow is cancelled
-    void             nbDodgePotionTick(uint64_t now);          // NB fix 317: the potion Zamiec counts down
+    void             nbDodgePotionTick(uint64_t now);
+    bool             nbAmmoWeapon(Npc& hero, bool* crossbow=nullptr);   // NB fix 318: a bow or a crossbow of the choice of the ammunition is equipped
+    std::vector<NbAmmoChoice> nbAmmoChoices(Npc& hero);                // NB fix 318: the kinds of arrows/bolts of the weapon
+    void             nbAmmoPick(Npc& hero, int index);                  // NB fix 318: EquipArrow/EquipBolt of the scripts + the message          // NB fix 317: the potion Zamiec counts down
     void             nbPartyTeleportTick();                    // NB fix 161
     void             nbHeroWatchTick();                        // NB fix 229
     void             nbPartyFocusTick();                       // NB fix 163

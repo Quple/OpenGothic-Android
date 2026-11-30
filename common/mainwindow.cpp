@@ -2511,6 +2511,16 @@ void MainWindow::onMobileAction(int id) {
   // NB fix 131: the summoned creatures - the button opens and closes its choices; a choice closes them
   if(id==Mobile::Special::Summons)
     summonMenuOpen = !summonMenuOpen;
+  // NB fix 318: the arrows/bolts - the button opens and closes the kinds, a kind switches the ammunition (EquipArrow/EquipBolt) and closes them
+  if(id==Mobile::Special::Ammo)
+    ammoMenuOpen = !ammoMenuOpen;
+  if(id>=Mobile::Special::AmmoPick && id<Mobile::Special::AmmoPick+Mobile::Special::AmmoPickCount) {
+    auto* w  = Gothic::inst().world();
+    auto* pl = Gothic::inst().player();
+    if(w!=nullptr && pl!=nullptr)
+      w->script().nbAmmoPick(*pl,id-Mobile::Special::AmmoPick);
+    ammoMenuOpen = false;
+    }
   if(id==Mobile::Special::SkipScene) {   // NB fix 143
     if(auto* w = Gothic::inst().world(); w!=nullptr && w->script().nbCutsceneActive())
       w->script().nbSkipCutscene();
@@ -2650,6 +2660,18 @@ void MainWindow::updateMobileAvailability() {
   if(!have)
     summonMenuOpen = false;
   androidControls.summons(have,summonMenuOpen);
+  // NB fix 318: the button of the arrows/bolts, while a bow or a crossbow is equipped; the kinds - while its menu is open
+  {
+  auto* pl2 = Gothic::inst().player();
+  const bool haveAmmo = mode==Mobile::Mode::Game && w!=nullptr && pl2!=nullptr && w->script().nbAmmoWeapon(*pl2);
+  if(!haveAmmo)
+    ammoMenuOpen = false;
+  std::vector<std::string> labels;
+  if(ammoMenuOpen && pl2!=nullptr)
+    for(auto& c:w->script().nbAmmoChoices(*pl2))
+      labels.push_back(c.label);
+  androidControls.ammo(haveAmmo,ammoMenuOpen,labels);
+  }
   // NB fix 143: the button "POMIŃ" while a scene of New Balance can be skipped
   androidControls.skipScene(mode==Mobile::Mode::Game && w!=nullptr && w->script().nbCutsceneActive());
   }

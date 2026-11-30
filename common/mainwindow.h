@@ -127,6 +127,7 @@ class MainWindow : public Tempest::Window {
     bool     weaponWasDrawn = false;
     void     updateAutoLock();
     bool     fastForward = false;
+    bool     ammoMenuOpen   = false;   // NB fix 318: the kinds of the ammunition of the bow/crossbow are open
     bool     summonMenuOpen = false;   // NB fix 131: the choices of the button of the summoned creatures are open
     uint64_t fastForwardDt(uint64_t dt);
     void     setupMobileControls();
