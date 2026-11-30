@@ -5789,6 +5789,24 @@ Npc::JumpStatus Npc::tryJump() {
         ret.noClimb = true;
         return ret;
         }
+      // the surface of the ledge is over the player too: the ledge is not in front of him, it is a ceiling (the grate of the hatch
+      // on the ship in CoM is flat, the rays up stop under its top and saw nothing, the player climbed through it onto it). Rays
+      // down from just over the ledge, in the column of the player only (the middle, the sides and the back, not to the front,
+      // where a real ledge is under them).
+      if(isPlayer()) {
+        const Vec3 side = Vec3{-s, 0, c}*15.f;
+        const Vec3 back = Vec3{c, 0, s}*-15.f;
+        const Vec3 col[4] = {Vec3(), side, side*-1.f, back};
+        for(auto& o:col) {
+          const Vec3 a(pos0.x+o.x, jumpY+5.f, pos0.z+o.z);
+          auto r = owner.physic()->ray(a, Vec3(a.x, from, a.z));
+          if(r.hasCol && r.v.y>from) {
+            ret.anim    = Anim::JumpUp;
+            ret.noClimb = true;
+            return ret;
+            }
+          }
+        }
       }
   }
 
