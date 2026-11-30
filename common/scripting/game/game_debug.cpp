@@ -875,6 +875,20 @@ JSValue canSave(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewBool(ctx,ok);
   }
 
+/// debug.saveBlock() -> what stops a save now ("" when nothing): the dialog, a cutscene, the scripts, the loading
+JSValue saveBlock(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  auto* w = world();
+  std::string r;
+  if(w==nullptr) r += "no world ";
+  else {
+    if(Gothic::inst().isInDialog()) r += "dialog ";
+    if(w->currentCs()!=nullptr) r += "cutscene ";
+    if(w->script().dmaSaveDisabled()) r += "scripts ";
+    }
+  if(Gothic::inst().checkLoading()!=Gothic::LoadState::Idle) r += "loading ";
+  return JS_NewString(ctx,r.c_str());
+  }
+
 /// debug.loadGame("file.sav"): loads a save as the menu does
 JSValue loadGame(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if(argc<1)
@@ -1224,6 +1238,7 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"setInfoKnown",setInfoKnown,2);
   js::fn(ctx,dbg,"setLock",   setLock,2);
   js::fn(ctx,dbg,"god",       god,1);
+  js::fn(ctx,dbg,"saveBlock", saveBlock,0);
   js::fn(ctx,dbg,"marvin",    marvin,1);
   js::fn(ctx,dbg,"rain",      rain,1);
   JS_SetPropertyStr(ctx,global,"debug",dbg);

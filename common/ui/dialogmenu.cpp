@@ -131,7 +131,8 @@ void DialogMenu::tick(uint64_t dt) {
 
   // an unattended run: nobody picks a choice. The first one is picked (the story goes on as most players take it); after
   // AUTORUN_CHOICES picks in one talk the last one, which ends it in most of the menus (DIALOG_ENDE, back)
-  if(AutoRun::inst().skipCutscenes() && !DialogTest::active && !prompt.active && isChoiceMenuActive()) {
+  // also with `skip off` (the lines in their real time): the choices are picked anyway, nobody is there
+  if(AutoRun::inst().active() && !DialogTest::active && !prompt.active && isChoiceMenuActive()) {
     autoChoiceWait += dt;
     if(autoChoiceWait>=AUTORUN_LINE_TIME) {
       autoChoiceWait = 0;
