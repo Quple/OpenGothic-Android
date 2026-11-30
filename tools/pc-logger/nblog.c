@@ -24,13 +24,17 @@ extern WINAPI void Sleep(u32);
 
 // NB's UNION_ABI.DLL refuses unknown plugins (name-hash whitelist) -> patch the check in memory:
 // 'test esi,esi' (85 f6) -> 'xor esi,esi' (31 f6) at RVA 0x6ea63. Done by polling, as the file on disk is replaced by NB.
+// the patch sites of the versions of the plugin (UNION_ABI.DLL: 6691840 bytes -> 0x6ea63, 6545408 bytes -> 0x6dc23)
+static const u32 PATCH_RVA[] = {0x6ea63, 0x6dc23};
 static u32 WINAPI patchThread(P){
   for(u32 k=0;k<200000;k++){
     u8* b=(u8*)GetModuleHandleA("UNION_ABI.DLL");
     if(b){
-      u8* p=b+0x6ea63;
-      if(p[0]==0x85 && p[1]==0xf6 && p[2]==0x0f && p[3]==0x84){
-        u32 old; VirtualProtect(p,2,0x40,&old); p[0]=0x31; p[1]=0xf6; VirtualProtect(p,2,old,&old);
+      for(u32 rva : PATCH_RVA){
+        u8* p=b+rva;
+        if(p[0]==0x85 && p[1]==0xf6 && p[2]==0x0f && p[3]==0x84){
+          u32 old; VirtualProtect(p,2,0x40,&old); p[0]=0x31; p[1]=0xf6; VirtualProtect(p,2,old,&old);
+          }
         }
       return 0;
       }
@@ -281,14 +285,24 @@ static u32 WINAPI pluginThread(P){
       r=hookAt(b+0x2b1890,PRO_E,(P)eligDetour,false);
       if(r){ origElig=(EligFn)r; wlog("nblog: hook eligible ok"); }
       else wlog("nblog: eligible - other plugin version, skipped");
-      getVar=(GetVarFn)(b+0x58ce0);
-      r=hookAt(b+0x58d40,PRO_VAR,(P)setVarDetour,false,6);
+      // the RVAs of the version of the plugin: {GetNpcVar, SetNpcVar, IncNpcVar, DecNpcVar, AddStagger}
+      static const u32 VER[2][5] = {{0x58ce0,0x58d40,0x58d90,0x58e00,0xcbac0},    // 6691840 bytes
+                                    {0x57d60,0x57dc0,0x57e10,0x57e80,0xcb190}};   // 6545408 bytes
+      const u32* v = 0;
+      for(int i=0;i<2 && !v;i++){
+        bool ok=true;
+        for(int j=0;j<5;j++) for(int k=0;k<6;k++) if(b[VER[i][j]+k]!=PRO_VAR[k]) ok=false;
+        if(ok) v=VER[i];
+        }
+      if(!v){ wlog("nblog: stagger hooks - other plugin version, skipped"); return 0; }
+      getVar=(GetVarFn)(b+v[0]);
+      r=hookAt(b+v[1],PRO_VAR,(P)setVarDetour,false,6);
       if(r){ origSetVar=(SetVarFn)r; wlog("nblog: hook SetNpcVar ok"); } else wlog("nblog: SetNpcVar - other plugin version, skipped");
-      r=hookAt(b+0x58d90,PRO_VAR,(P)incVarDetour,false,6);
+      r=hookAt(b+v[2],PRO_VAR,(P)incVarDetour,false,6);
       if(r){ origIncVar=(IncVarFn)r; wlog("nblog: hook IncNpcVar ok"); } else wlog("nblog: IncNpcVar - other plugin version, skipped");
-      r=hookAt(b+0x58e00,PRO_VAR,(P)decVarDetour,false,6);
+      r=hookAt(b+v[3],PRO_VAR,(P)decVarDetour,false,6);
       if(r){ origDecVar=(IncVarFn)r; wlog("nblog: hook DecNpcVar ok"); } else wlog("nblog: DecNpcVar - other plugin version, skipped");
-      r=hookAt(b+0xcbac0,PRO_VAR,(P)addDetour,false,6);
+      r=hookAt(b+v[4],PRO_VAR,(P)addDetour,false,6);
       if(r){ origAddStagger=(AddStaggerFn)r; wlog("nblog: hook AddStagger ok"); } else wlog("nblog: AddStagger - other plugin version, skipped");
       return 0;
       }
