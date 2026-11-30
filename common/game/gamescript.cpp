@@ -10641,7 +10641,7 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(ani==nullptr)
     return;
   const bool fall = ani[2]=='F';
-  st.downUntil = now + (fall ? 4500 : 1500);                   // the fall (~3 s on the ground) and 1.5 s of the immunity
+  st.downUntil = now + (fall ? 3000 : 1500);                   // PC log: first hit counted again ~3 s after the knockdown
   target.aiPush(AiQueue::aiPlayAnim(ani));
   if(fall)
     target.aiPush(AiQueue::aiWait(3000));
