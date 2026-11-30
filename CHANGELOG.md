@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **315**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **316**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach – 🧪
-2. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
-3. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
-4. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
-5. **305–308** – akrobatyka: jeden przewrót w bok (ok. 2,75 m zamiast 3,94 m, jedno naciśnięcie = jeden przewrót) i skok z lądowaniem od razu do stania, bez „spadania” i drugiego przewrotu; logger przewrotów – ✅
+1. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
+2. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach – 🧪
+3. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
+4. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
+5. **309** – jasność obrazu: nowy wybór w „Ustawieniach gry” (x1,5 … x4, domyślnie x3) rozjaśnia cały obraz, bo port jest ciemniejszy niż Gothic II na PC – ✅
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 315. Obrażenia otrzymywane – łagodzenie trudności na Androidzie – 🧪 (30.11.2026)
+- **Pliki:** `common/game/damagecalculator.cpp` (`damageValue`), `common/game/nboptions.h` (`[NB_OG] damageTaken`, wybór w „Ustawieniach gry”).
+- **Powód:** gra na Nightmare (potwory ×2 siła, ×1,5 życie i ochrona), a sterowanie dotykowe jest gorsze niż na PC; zmiana trudności na starym zapisie nie zmieni statystyk potworów, które już je dostały (`AIVAR[89]`), więc dodany jest osobny suwak po stronie portu.
+- **Działanie:** obrażenia od wrogów (broń, strzały, czary – wszystko co liczy `damageValue`) wobec bohatera mnożone przez 100% / 75% / 50% / 35% (min. 1). Obrażenia bohatera, statystyki potworów, krwawienie i trucizna bez zmian. Domyślnie 100%, działa od razu, na każdym zapisie.
+- **Do sprawdzenia:** w „Ustawieniach gry” pozycja „Obrażenia otrzymywane”; po ustawieniu 50% ten sam cios wroga zadaje połowę obrażeń (log poziom 2: `DMG2` pokazuje `value` przed skalowaniem, w grze widać po pasku zdrowia).
 - **Test (data):** czeka.
 
 ### 314. Ogłuszanie przeciwników (obalanie na ziemię) – 🧪 (30.11.2026)

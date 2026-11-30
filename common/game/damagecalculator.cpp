@@ -69,6 +69,15 @@ DamageCalculator::Val DamageCalculator::damageValue(Npc& src, Npc& other, const 
     }
   }
 
+  // NB fix 315: the option "Obrażenia otrzymywane" ([NB_OG] damageTaken: 100 / 75 / 50 / 35%) - the damage the enemies do to
+  // the hero (the touch screen: the control is worse than on the PC). Works on every save, it changes nothing in the enemies
+  if(other.isPlayer() && !src.isPlayer() && ret.hasHit && !ret.invincible && ret.value>0) {
+    static const int32_t pct[] = {100,75,50,35};
+    const int i = std::clamp(Gothic::settingsGetI("NB_OG","damageTaken"),0,int(std::size(pct))-1);
+    if(i>0)
+      ret.value = std::max<int32_t>(1,ret.value*pct[i]/100);
+    }
+
   if(ret.hasHit && !ret.invincible && Gothic::inst().version().game==2)
     ret.value = std::max<int32_t>(ret.value,MinDamage);
   return ret;

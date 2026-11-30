@@ -161,6 +161,7 @@ inline constexpr Default defaults[] = {
   {"NB_OG", "bNewItems", 1},   // NB fix 121, 122: the marks of the unread documents in the inventory
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
   {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
+  {"NB_OG", "damageTaken", 0},     // NB fix 315: the damage the hero takes from the enemies (the choice: 100/75/50/35%), damagecalculator.cpp
   {"NB_OG", "worldLight", 4},      // NB fix 309: the brightness of the picture (the choice: x3), graphics/renderer.cpp
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
   {"NB_OG", "bVobsWithWorld", 1},  // NB fix 147: the objects (trees, fences, rocks) are drawn as far as the land
@@ -197,6 +198,8 @@ inline constexpr Option shown[] = {
   {"GAMEPLAY_HARDBOSSES", "AST", "bToggleHardBosses", 2},
   {"GAMEPLAY_SAVES", "AST", "bCanSaveLeg", 2},
   {"GAMEPLAY_HERO_REACTIONS", "AST", "bToggleHeroVoice", 2},
+  // NB fix 315: the touch screen is harder than the PC - less damage taken from the enemies (any save)
+  {"OG_DAMAGE_TAKEN", "NB_OG", "damageTaken", 3, "Obra\xBF" "enia otrzymywane", "100%|75%|50%|35%"},
   // NB fix 314: the knock down of the enemies by the blows of the hero (game/gamescript.cpp, nbStaggerOnHit)
   {"OG_STAGGER", "AST", "bGlobalStaggerEnabled", 2, "Og\xB3uszanie przeciwnik\xF3w"},
   {"GAMEPLAY_MUSIC_BOSS", "AST", "bToggleBossMusic", 2},             // NB fix 108: RX_CheckMusicBoss
