@@ -47,6 +47,7 @@ class DialogMenu : public Tempest::Widget {
     void printRed   (std::string_view msg);   // NB fix 296
     void implPrint  (std::string_view msg, bool red);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
+    void startTitles(const std::vector<NbTitleLine>& lines, int speed);
     void drawMsg    (Tempest::Painter& p, int offsetY);
 
     void keyDownEvent   (Tempest::KeyEvent&   event) override;
@@ -190,6 +191,10 @@ class DialogMenu : public Tempest::Widget {
     int32_t                             mobsiState=-1;
 
     std::vector<PScreen>                pscreen;
+    std::vector<NbTitleLine>      titles;       // NB fix 316: the titles of the end of the game
+    float                               titlesPos   = 0;
+    bool                                titlesOn    = false;
+    void                                finishTitles();
     PScreen                             printMsg[MAX_PRINT];
     uint64_t                            remPrint=0;
 

@@ -1604,6 +1604,18 @@ void GameScript::initCommon() {
       return s!=nullptr && s->type()==zenkit::DaedalusDataType::INT && !s->is_member() ? s : nullptr;
       };
 
+    // NB fix 316: the titles of the end of the game (the plugin scrolled them): the script adds the lines, RX_TitlesStart shows them
+    {
+    auto titles = std::make_shared<std::vector<NbTitleLine>>();
+    bindNb("RX_ADDTITLESTEXT", [titles](std::string_view a, std::string_view b, std::string_view c, std::string_view) {
+      titles->push_back({std::string(a),std::string(b),std::string(c)});
+      });
+    bindNb("RX_TITLESSTART", [titles](int32_t speed) {
+      Gothic::inst().onTitles(*titles,speed);
+      titles->clear();
+      });
+    }
+
     // the variables of NB on the character
     bindNb("RX_GETNPCVAR", [this](std::shared_ptr<zenkit::INpc> ref, int32_t index) -> int32_t {
       auto* npc = findNpcRaw(ref);

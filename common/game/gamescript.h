@@ -37,6 +37,9 @@ class ParticleFx;
 class Serialize;
 class Gothic;
 
+/// NB fix 316: a line of the titles of the end of the game (2 lines of text and a color)
+struct NbTitleLine { std::string a, b, color; };
+
 class ScriptFn final {
   public:
     ScriptFn()=default;

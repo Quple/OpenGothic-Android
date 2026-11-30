@@ -202,6 +202,8 @@ class Gothic final {
     std::function<bool(const Npc*)>                                     isNpcInDialogFn;
 
     Tempest::Signal<void(std::string_view,int,int,int,const GthFont&)>  onPrintScreen;
+    /// NB fix 316: the titles of the end of the game (RX_AddTitlesText + RX_TitlesStart of the plugin): 2 lines of text and a color
+    Tempest::Signal<void(const std::vector<NbTitleLine>&,int)>              onTitles;
     Tempest::Signal<void(std::string_view)>                             onPrint;
     Tempest::Signal<void(std::string_view)>                             onPrintRed;   // NB fix 296: the same, in red
     Tempest::Signal<void(std::string_view)>                             onVideo;

@@ -273,6 +273,7 @@ void MainWindow::setupUi() {
   Gothic::inst().isNpcInDialogFn = std::bind(&DialogMenu::isNpcInDialog, &dialogs, std::placeholders::_1);
 
   Gothic::inst().onPrintScreen .bind(&dialogs,&DialogMenu::printScreen);
+  Gothic::inst().onTitles      .bind(&dialogs,&DialogMenu::startTitles);
   Gothic::inst().onPrint       .bind(&dialogs,&DialogMenu::print);
   Gothic::inst().onPrintRed    .bind(&dialogs,&DialogMenu::printRed);   // NB fix 296
 

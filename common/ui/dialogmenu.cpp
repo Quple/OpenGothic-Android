@@ -81,6 +81,11 @@ void DialogMenu::tick(uint64_t dt) {
   if(prompt.active)
     update();   // the cursor of the text blinks
 
+  if(titlesOn) {
+    titlesPos += float(dt)*0.06f;      // 60 px per second at the scale 1
+    update();
+    }
+
   if(pl!=nullptr) {
     const auto* entry = isChoiceMenuActive() && !prompt.active && dlgSel<choice.size() ? &choice[dlgSel] : nullptr;
     const bool subChoice = entry!=nullptr && entry->isSubChoice;
@@ -369,6 +374,21 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   update();
   }
 
+void DialogMenu::startTitles(const std::vector<NbTitleLine>& lines, int) {
+  titles    = lines;
+  titlesPos = 0;
+  titlesOn  = !titles.empty();
+  update();
+  }
+
+void DialogMenu::finishTitles() {
+  titlesOn = false;
+  titles.clear();
+  if(auto* gs = Gothic::inst().gameSession())
+    gs->exitSession();
+  update();
+  }
+
 void DialogMenu::drawMsg(Tempest::Painter& p, int /*offsetY*/) {
   // NB fix 296: the messages of the game and of New Balance as the entries of the journal of the plugin: on the left, under
   // them (27-31% of the height), yellow, the red ones (AI_PrintRed) in red; the oldest on top
@@ -591,6 +611,32 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
   if(prompt.active)
     paintPrompt(p); else
     paintChoice(e);
+
+  if(titlesOn) {
+    // black screen, the lines of the titles go up from the bottom
+    p.setBrush(Color(0,0,0,1));
+    p.drawRect(0,0,w(),h());
+    const float sc    = Gothic::interfaceScale(this)*std::max(1.f,float(h())/700.f);
+    auto        big   = Resources::font("FONT_OLD_20_WHITE.TGA",Resources::FontType::Normal,sc);
+    auto        head  = Resources::font("FONT_OLD_20_WHITE.TGA",Resources::FontType::Yellow,sc);
+    auto        small = Resources::font("FONT_OLD_10_WHITE.TGA",Resources::FontType::Normal,sc);
+    float       y     = float(h()) - titlesPos*sc;
+    for(auto& t:titles) {
+      const bool isHead = !t.color.empty();
+      auto&      f1     = isHead ? head : big;
+      const int  h1     = f1.textSize(t.a).h;
+      const int  h2     = t.b.empty() ? 0 : small.textSize(t.b).h;
+      if(y+float(h1+h2)>0 && y<float(h())) {
+        if(!t.a.empty())
+          f1.drawText(p,(w()-f1.textSize(t.a).w)/2,int(y)+h1,t.a);
+        if(!t.b.empty())
+          small.drawText(p,(w()-small.textSize(t.b).w)/2,int(y)+h1+h2+2,t.b);
+        }
+      y += float(h1+h2)*1.0f + 18.f*sc;
+      }
+    if(y<0)
+      finishTitles();
+    }
 
   for(size_t i=0;i<pscreen.size();++i){
     auto& sc   = pscreen[i];
@@ -852,6 +898,10 @@ void DialogMenu::onSelect() {
   }
 
 void DialogMenu::mouseDownEvent(MouseEvent &event) {
+  if(titlesOn) {         // NB fix 316: a tap skips the titles
+    finishTitles();
+    return;
+    }
 #ifdef OPENGOTHIC_TOUCH_UI
   // Dialog is controlled by touch buttons
   event.ignore();
