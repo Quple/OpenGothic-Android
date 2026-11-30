@@ -10589,10 +10589,11 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
 void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(!attacker.isPlayer() || target.isPlayer() || damage<=0 || target.isDead() || target.isUnconscious() || !NbItemInfo::isNb(vm))
     return;
-  // the option "Ogłuszanie wrogów" (off = no stagger) and "Siła ogłuszania" = the fill multiplier (PC measured 1.57)
+  // the option "Ogłuszanie wrogów" (off = no stagger) and "Siła ogłuszania" = the fill per point of the damage (the user: 0.16 -> 600 dmg = 96).
+  // The fill of a blow = the bigger of: the PC formula (1.57 x damage / max HP) and the damage x that factor, so the bosses fall too
   if(Gothic::settingsGetI("AST","bGlobalStaggerEnabled")==0)
     return;
-  static const float staggerK[] = {1.57f, 3.f, 5.5f, 9.5f};
+  static const float staggerK[] = {0.08f, 0.16f, 0.24f, 0.32f};      // points of 1000 per 1 point of damage (independent of the HP)
   const int power = std::clamp(Gothic::settingsGetI("NB_OG","staggerPower"),0,int(std::size(staggerK))-1);
   auto nb = nbStates.find(this);
   if(nb==nbStates.end())
@@ -10634,7 +10635,7 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(now>st.last+1200)                                         // PC log: 1200 ms of cooldown after a blow, then 18.7 of 1000 per second
     st.value = std::max(0.f, st.value - float(now-st.last-1200)/1000.f*0.0187f);
   st.last   = now;
-  st.value += std::min(0.30f, staggerK[power]*float(damage)/float(maxHp));    // PC measured 1.57 (447 of 50000 -> +14); raised to 5.5 at the user's request so big bosses fall too; cap of a blow 300 of 1000
+  st.value += std::min(0.30f, std::max(1.57f*float(damage)/float(maxHp), staggerK[power]*float(damage)/1000.f));    // PC measured 1.57 (447 of 50000 -> +14); raised to 5.5 at the user's request so big bosses fall too; cap of a blow 300 of 1000
   if(st.value<1.f)
     return;
   st.value     = 0;
