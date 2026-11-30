@@ -290,7 +290,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Zgłoszenie (29.11):** wrogowie prawie się nie przewracali; na PC działa ukryty „stagger” (pasek `bShowStaggerVisual=1` w Gothic.ini), którego port nie liczył.
 - **Poprawka:** każdy cios bohatera w walce wręcz nabija wrogowi licznik 0–100%; pełny licznik obala wroga (`T_FALLB_2_FALLENB`, leży ok. 3 s; stwory bez tej animacji potykają się `T_STUMBLE`). Po obaleniu licznik zaczyna od zera, a przez czas leżenia + 1,5 s nic się nie nabija. Na ziemi wróg **nie** dostaje dodatkowych obrażeń. Żadnego paska – tylko mechanika.
   - **Nabijanie (zmierzone z Twoich nagrań):** ≈ 1,6 × (obrażenia ciosu ÷ maks. życie wroga) – np. Skinner (5146 życia) ok. 7–8% na cios, kukła (50000) ok. 1,8%.
-  - **Spadek:** brak przez ok. 1 s po ciosie, potem ok. 1% paska na sekundę.
+  - **Spadek (log z PC 30.11):** pasek ma skalę 0–1000; po każdym ciosie cooldown 1200 ms (zmienna 269), potem spada 18,7 punktu na sekundę (ok. 1,9% paska/s). Na kukle (50000 życia) cios dodaje zwykle +14 (1,4%), niektóre tylko +1 – do wyjaśnienia (potrzebne obrażenia ciosów).
   - **Nie obala:** golemy, trolle, orkowie (także nieumarli), jaszczuroczłeki (Draconian), cieniostwory, smoki, ogniste warany i smocze chwytacze (zieją ogniem); walczący na arenie (bossowie **też się obalają**, o ile nie są z dużych rodzajów), maska `CANT_STAGGER_DOWN`, przywołańcy.
   - **Przełącznik:** „Ogłuszanie przeciwników” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone).
 - **Założenia (nie zmierzone):** czas leżenia 3 s; spadek 1%/s; które stwory to „pochodne smoka zionące ogniem” (wzięte: ognisty waran, smoczy chwytacz). Dawne losowe przewracanie ludzi (wpis 83) zostaje bez zmian.
