@@ -10582,8 +10582,7 @@ GameScript::NbWeaponFx GameScript::nbWeaponFx(Npc& attacker, Npc& target, const 
   }
 
 /// NB fix 314: the knock down ("ogłuszenie") of NB, only the mechanic (no bar: bShowStaggerVisual stays unused). Measured from the
-/// videos of the PC: the bar fills by ~1.6 x (the damage of a blow / the max life of the target) (to be checked with the log of
-/// the PC); it does not fall for 1200 ms after a blow (the cooldown 269), then 18.7 points of 1000 per second (log of the PC, 30.11). A full bar knocks the character down (T_FALLB_2_FALLENB, ~3 s), the bar starts from
+/// videos of the PC: the bar fills by ~1.6 x (the damage of a blow / the max life of the target) (PC log 30.11: K=1.57, cap 300 of 1000 per blow); it does not fall for 1200 ms after a blow (the cooldown 269), then 18.7 points of 1000 per second (log of the PC, 30.11). A full bar knocks the character down (T_FALLB_2_FALLENB, ~3 s), the bar starts from
 /// zero. Nothing more on the ground (no extra damage). The big kinds (golems, trolls, orcs, lizardmen, shadow beasts, dragons
 /// and the fire breathing dragon kin) are never knocked down; nor the arena fighters, CANT_STAGGER_DOWN, the summons of the hero.
 /// The bosses of the other kinds fall like the others (PC, the user). The option: [AST] bGlobalStaggerEnabled (the menu "Ogłuszanie przeciwników")
@@ -10632,7 +10631,7 @@ void GameScript::nbStaggerOnHit(Npc& attacker, Npc& target, int damage) {
   if(now>st.last+1200)                                         // PC log: 1200 ms of cooldown after a blow, then 18.7 of 1000 per second
     st.value = std::max(0.f, st.value - float(now-st.last-1200)/1000.f*0.0187f);
   st.last   = now;
-  st.value += 1.6f*float(damage)/float(maxHp);
+  st.value += std::min(0.30f, 1.57f*float(damage)/float(maxHp));   // PC log + screenshots: 447 of 50000 -> +14, 66 -> +1/+2, the cap of a blow 300 of 1000
   if(st.value<1.f)
     return;
   st.value     = 0;
