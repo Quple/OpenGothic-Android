@@ -161,6 +161,7 @@ inline constexpr Default defaults[] = {
   {"NB_OG", "bNewItems", 1},   // NB fix 121, 122: the marks of the unread documents in the inventory
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
   {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
+  {"NB_OG", "staggerPower", 2},    // NB fix 314: the stagger power (the choice: 1.57 (PC) / 3 / 5.5 / 9.5), gamescript.cpp nbStaggerOnHit
   {"NB_OG", "damageTaken", 0},     // NB fix 315: the damage the hero takes from the enemies (the choice: 100/75/50/35%), damagecalculator.cpp
   {"NB_OG", "worldLight", 4},      // NB fix 309: the brightness of the picture (the choice: x3), graphics/renderer.cpp
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
@@ -201,7 +202,8 @@ inline constexpr Option shown[] = {
   // NB fix 315: the touch screen is harder than the PC - less damage taken from the enemies (any save)
   {"OG_DAMAGE_TAKEN", "NB_OG", "damageTaken", 3, "Obra\xBF" "enia otrzymywane", "100%|75%|50%|35%"},
   // NB fix 314: the knock down of the enemies by the blows of the hero (game/gamescript.cpp, nbStaggerOnHit)
-  {"OG_STAGGER", "AST", "bGlobalStaggerEnabled", 2, "Og\xB3uszanie przeciwnik\xF3w"},
+  {"OG_STAGGER", "AST", "bGlobalStaggerEnabled", 2, "Og\xB3uszanie wrog\xF3w"},
+  {"OG_STAGGER_POWER", "NB_OG", "staggerPower", 3, "Si\xB3" "a og\xB3uszania", "Jak na PC (1,57)|S\xB3" "abe (3)|Normalne (5,5)|Mocne (9,5)"},
   {"GAMEPLAY_MUSIC_BOSS", "AST", "bToggleBossMusic", 2},             // NB fix 108: RX_CheckMusicBoss
   {"GAMEPLAY_MUSIC_BOSS_ANIMAL", "AST", "bToggleMusicAnimalBoss", 2},
   {"GAMEPLAY_PARTY_SPRINT", "AST", "bTogglePartySprint", 2},         // NB fix 108: RX_RestoreSprint
