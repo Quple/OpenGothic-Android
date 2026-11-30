@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie, dotknięcie pomija, potem powrót do menu – 🧪
+1. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – 🧪
 2. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
 3. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach – 🧪
 4. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
@@ -289,7 +289,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Pliki:** `common/game/gamescript.cpp/.h` (`RX_ADDTITLESTEXT`, `RX_TITLESSTART`, `NbTitleLine`), `common/gothic.h` (`onTitles`), `common/ui/dialogmenu.cpp/.h` (`startTitles`, rysowanie), `common/mainwindow.cpp`.
 - **Zgłoszenie (30.11):** po ukończeniu gry na Nightmare bohater doszedł do łóżka w kajucie, pojawił się napis „Gratulacje…” i nic więcej – bez napisów końcowych.
 - **Przyczyna:** napisy (ponad 90 linii twórców moda, dubbingu, Uniona itd.) skrypt `HERO_POISONED` wysyła do pluginu przez `RX_AddTitlesText(…)` i `RX_TitlesStart(9999)`; port nie miał tych funkcji, więc nic się nie działo.
-- **Poprawka:** linie są zbierane, a `RX_TitlesStart` pokazuje je na czarnym ekranie – przewijają się od dołu (ok. 60 px/s, razem ok. 2 min), nagłówki w kolorze, role mniejszą czcionką; dotknięcie ekranu pomija napisy; po ostatniej linii gra wraca do menu głównego (`ExitSession`).
+- **Poprawka:** linie są zbierane, a `RX_TitlesStart` pokazuje je na czarnym ekranie – przewijają się od dołu (ok. 60 px/s, razem ok. 2 min), nagłówki w kolorze, role mniejszą czcionką; interfejs dotykowy jest schowany (tryb jak przy filmie), w rogu jest przycisk SKIP (Escape/Enter/Spacja też pomijają); po ostatniej linii gra wraca do menu głównego (`ExitSession`).
 - **Do sprawdzenia:** po zakończeniu gry (Torlof/Jack/Jorgen/Greg) po „Gratulacje…” pojawiają się napisy, a po nich menu główne. Muzyka jest wyłączona przez skrypt (`musicEnabled=0`) – ew. do przywrócenia.
 - **Test (data):** czeka.
 

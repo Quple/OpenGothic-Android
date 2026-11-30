@@ -2284,8 +2284,8 @@ Mobile::Mode MainWindow::mobileContext() const {
     return Mobile::Mode::Menu;
   if(Gothic::inst().checkLoading()!=Gothic::LoadState::Idle)
     return Mobile::Mode::Loading;
-  if(video.isActive() || chapter.isActive() || document.isActive())
-    return Mobile::Mode::Video;
+  if(video.isActive() || chapter.isActive() || document.isActive() || dialogs.isTitles())
+    return Mobile::Mode::Video;   // NB fix 316: the titles of the end of the game - no HUD, the button SKIP
   if(nbSales.isActive() || nbCraft.isActive())
     return Mobile::Mode::Menu;   // NB fix 68: the sales window - the controls of the game are hidden
   if(rootMenu.isActive())

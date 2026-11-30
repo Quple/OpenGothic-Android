@@ -320,7 +320,7 @@ bool DialogMenu::aiClose() {
   }
 
 bool DialogMenu::isActive() const {
-  return (state!=State::Idle) || current.time>0;
+  return (state!=State::Idle) || current.time>0 || titlesOn;
   }
 
 bool DialogMenu::hasContent() const {
@@ -898,10 +898,6 @@ void DialogMenu::onSelect() {
   }
 
 void DialogMenu::mouseDownEvent(MouseEvent &event) {
-  if(titlesOn) {         // NB fix 316: a tap skips the titles
-    finishTitles();
-    return;
-    }
 #ifdef OPENGOTHIC_TOUCH_UI
   // Dialog is controlled by touch buttons
   event.ignore();
@@ -938,6 +934,12 @@ void DialogMenu::mouseWheelEvent(MouseEvent &e) {
   }
 
 void DialogMenu::keyDownEvent(KeyEvent &e) {
+  if(titlesOn) {         // NB fix 316: the titles of the end of the game - Escape / Enter / Space (the button SKIP) skips them
+    if(e.key==Event::K_ESCAPE || e.key==Event::K_Return || e.key==Event::K_Space)
+      finishTitles();
+    e.accept();
+    return;
+    }
   if(state==State::Idle || trade.isOpen()!=InventoryMenu::State::Closed){
     e.ignore();
     return;

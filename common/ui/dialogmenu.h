@@ -48,6 +48,7 @@ class DialogMenu : public Tempest::Widget {
     void implPrint  (std::string_view msg, bool red);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
     void startTitles(const std::vector<NbTitleLine>& lines, int speed);
+    bool isTitles() const { return titlesOn; }
     void drawMsg    (Tempest::Painter& p, int offsetY);
 
     void keyDownEvent   (Tempest::KeyEvent&   event) override;
