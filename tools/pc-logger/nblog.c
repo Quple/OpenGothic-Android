@@ -179,8 +179,9 @@ static u32 __attribute__((thiscall)) eligDetour(P npc){
 static const u8 PRO_A[5]={0x55,0x8b,0xec,0x6a,0xff};   // push ebp; mov ebp,esp; push -1
 static const u8 PRO_E[5]={0x55,0x8b,0xec,0x51,0x53};   // push ebp; mov ebp,esp; push ecx; push ebx
 
-static u8* hookAt(u8* target,const u8* pro,P fn,bool pre,int len=5){
-  for(int i=0;i<len;i++) if(target[i]!=pro[i]) return 0;
+static u8* hookAt(u8* target,const u8* pro,P fn,bool pre,int len=5,int chk=0){
+  if(chk<=0) chk=len;
+  for(int i=0;i<chk;i++) if(target[i]!=pro[i]) return 0;
   u8* tr=(u8*)VirtualAlloc(0,64,0x3000,0x40); if(!tr) return 0;
   u8* o=tr;
   if(pre){        // pushad; pushfd; push ecx; call fn; add esp,4; popfd; popad
@@ -198,6 +199,64 @@ static u8* hookAt(u8* target,const u8* pro,P fn,bool pre,int len=5){
   return pre? tr : stolen;
   }
 
+
+// ---- the stagger of NB (OpenGothic port, NB fix 314): AddStagger (0x100c5570) and the writes to the variables of the npc ----
+// SetNpcVar(npc, index, value) (RVA 0x549d0, thiscall, ret 8) is the one place where the plugin writes AST variables of an npc;
+// 152 = GLOBALSTAGGER (0..1000), 219 = STAGGER_TIMER, 269 = GLOBALSTAGGER_CD. GetNpcVar RVA 0x54970 (ret 4).
+typedef i32 (__attribute__((thiscall)) *GetVarFn)(P npc, i32 idx);
+typedef void (__attribute__((thiscall)) *SetVarFn)(P npc, i32 idx, i32 val);
+typedef void (__attribute__((thiscall)) *AddStaggerFn)(P npc, P atk, i32 amount, i32 x, i32 force);
+static GetVarFn getVar; static SetVarFn origSetVar; static AddStaggerFn origAddStagger;
+static u32 lastVarLog[3]; static i32 lastVarVal[3]; static i32 inAdd;
+
+static void nameOf(P npc,char* a){
+  a[0]=0;
+  if(!npc || IsBadReadPtr(npc,0x100)) return;
+  u8 str[32]; for(int i=0;i<32;i++) str[i]=0;
+  ((GetNameFn)NPC_GETNAME)(npc,str,0);
+  const char* p=*(const char**)(str+8);
+  if(p && !IsBadReadPtr(p,64)){ u32 n=0; while(n<40 && p[n]){ a[n]=p[n]; ++n; } a[n]=0; }
+  }
+static char* puti(char* o,i32 v){ if(v<0){ *o++='-'; v=-v; } return putn(o,(u32)v); }
+
+static void __attribute__((thiscall)) setVarDetour(P npc,i32 idx,i32 val){
+  i32 k = idx==152 ? 0 : idx==219 ? 1 : idx==269 ? 2 : -1;
+  if(k>=0 && logf_ && getVar && !IsBadReadPtr(npc,0x100)){
+    i32 old=getVar(npc,idx);
+    u32 now=GetTickCount();
+    // a rise of the bar is always logged; the rest (decay, timers) at most every 200 ms and only when the value changed
+    bool rise = (k==0 && val>old);
+    if(old!=val && (rise || now-lastVarLog[k]>=200 || val==0)){
+      lastVarLog[k]=now;
+      char a[48]; nameOf(npc,a);
+      char line[200]; char* o=line;
+      o=put(o,"["); o=putn(o,now); o=put(o,"] STAGGER var"); o=putn(o,(u32)idx);
+      o=put(o,k==0?" (bar) ":k==1?" (timer) ":" (cd) ");
+      o=put(o,a); o=put(o," "); o=puti(o,old); o=put(o," -> "); o=puti(o,val);
+      if(inAdd) o=put(o," [AddStagger]");
+      *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
+      }
+    }
+  origSetVar(npc,idx,val);
+  }
+static void __attribute__((thiscall)) addDetour(P npc,P atk,i32 amount,i32 x,i32 force){
+  if(logf_ && getVar && !IsBadReadPtr(npc,0x100)){
+    i32 before=getVar(npc,152);
+    char a[48], b[48]; nameOf(npc,a); nameOf(atk,b);
+    char line[240]; char* o=line;
+    o=put(o,"["); o=putn(o,GetTickCount()); o=put(o,"] STAGGER AddStagger "); o=put(o,a);
+    o=put(o," by "); o=put(o,b); o=put(o," amount="); o=puti(o,amount); o=put(o," x="); o=puti(o,x);
+    o=put(o," force="); o=puti(o,force); o=put(o," bar="); o=puti(o,before);
+    o=put(o," cd="); o=puti(o,getVar(npc,269)); o=put(o," timer="); o=puti(o,getVar(npc,219));
+    *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
+    }
+  inAdd++;
+  origAddStagger(npc,atk,amount,x,force);
+  inAdd--;
+  }
+static const u8 PRO_SET[6]={0x55,0x8b,0xec,0x56,0x8b,0xf1};     // push ebp; mov ebp,esp; push esi; mov esi,ecx
+static const u8 PRO_ADD[5]={0x55,0x8b,0xec,0x83,0x3d};          // push ebp; mov ebp,esp; cmp dword [abs],0 (10 bytes)
+
 static u32 WINAPI pluginThread(P){
   for(u32 k=0;k<200000;k++){
     u8* b=(u8*)GetModuleHandleA("UNION_ABI.DLL");
@@ -209,6 +268,13 @@ static u32 WINAPI pluginThread(P){
       r=hookAt(b+0x2b1890,PRO_E,(P)eligDetour,false);
       if(r){ origElig=(EligFn)r; wlog("nblog: hook eligible ok"); }
       else wlog("nblog: eligible - other plugin version, skipped");
+      getVar=(GetVarFn)(b+0x54970);
+      r=hookAt(b+0x549d0,PRO_SET,(P)setVarDetour,false,6);
+      if(r){ origSetVar=(SetVarFn)r; wlog("nblog: hook SetNpcVar (stagger vars) ok"); }
+      else wlog("nblog: SetNpcVar - other plugin version, skipped");
+      r=hookAt(b+0xc5570,PRO_ADD,(P)addDetour,false,10,5);
+      if(r){ origAddStagger=(AddStaggerFn)r; wlog("nblog: hook AddStagger ok"); }
+      else wlog("nblog: AddStagger - other plugin version, skipped");
       return 0;
       }
     Sleep(0);
