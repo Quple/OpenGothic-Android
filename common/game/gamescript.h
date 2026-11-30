@@ -216,6 +216,8 @@ class GameScript final {
     void             nbRepairVobTrees();                       // NB fix 165
     int32_t          nbIntVar(std::string_view name);
     bool             nbNextHitIgnore(Npc& hero);              // NB fix 164: ItPo_HitPotion          // a global int of the scripts (-1: none)
+    int32_t          nbHeroDodgeChance(Npc& hero);            // NB fix 317: the chance of the hero to dodge a blow, %
+    bool             nbHeroDodge(Npc& hero, int32_t damageType);   // NB fix 317: the roll of the dodge, the blow is cancelled
     void             nbPartyTeleportTick();                    // NB fix 161
     void             nbHeroWatchTick();                        // NB fix 229
     void             nbPartyFocusTick();                       // NB fix 163

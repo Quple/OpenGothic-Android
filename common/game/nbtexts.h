@@ -48,6 +48,7 @@ namespace NbTexts {
       {"itemGold", "Z\xB3oto: "},
       {"sAcquired", "Zdobyto: "},
       {"sDay", "Dzie\xF1: "},
+      {"sDodge", "Unik!"},   // NB fix 317
       };
     return pl;
     }

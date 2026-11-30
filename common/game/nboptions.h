@@ -162,6 +162,7 @@ inline constexpr Default defaults[] = {
   {"NB_OG", "bRemoveBodies", 1},   // NB fix 136: the empty bodies go away
   {"NB_OG", "bSkipMageSpeech", 0},   // NB fix 302: the speech of Xardas and Pyrokar before the ritual of the Eye of Innos
   {"NB_OG", "staggerPower", 3},    // NB fix 314: the stagger power (the choice: the fill per point of damage 0.08 / 0.16 / 0.24 / 0.32 = like the PC, the default), gamescript.cpp nbStaggerOnHit
+  {"NB_OG", "bDodge", 1},          // NB fix 317: the dodge of the hero (the armor, the skill Unik), gamescript.cpp nbHeroDodge
   {"NB_OG", "damageTaken", 0},     // NB fix 315: the damage the hero takes from the enemies (the choice: 100/75/50/35%), damagecalculator.cpp
   {"NB_OG", "worldLight", 4},      // NB fix 309: the brightness of the picture (the choice: x3), graphics/renderer.cpp
   {"NB_OG", "bXpBar", 1},          // NB fix 137: the bar of the experience on the HUD
@@ -200,6 +201,8 @@ inline constexpr Option shown[] = {
   {"GAMEPLAY_SAVES", "AST", "bCanSaveLeg", 2},
   {"GAMEPLAY_HERO_REACTIONS", "AST", "bToggleHeroVoice", 2},
   // NB fix 315: the touch screen is harder than the PC - less damage taken from the enemies (any save)
+  // NB fix 317: the chance to dodge a blow from the armor and the skill Unik (like the PC)
+  {"OG_DODGE", "NB_OG", "bDodge", 2, "Uniki bohatera"},
   {"OG_DAMAGE_TAKEN", "NB_OG", "damageTaken", 3, "Obra\xBF" "enia otrzymywane", "100%|75%|50%|35%"},
   // NB fix 314: the knock down of the enemies by the blows of the hero (game/gamescript.cpp, nbStaggerOnHit)
   {"OG_STAGGER", "AST", "bGlobalStaggerEnabled", 2, "Og\xB3uszanie wrog\xF3w"},

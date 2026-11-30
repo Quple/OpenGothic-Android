@@ -10996,6 +10996,38 @@ bool GameScript::nbNextHitIgnore(Npc& hero) {
   return true;
   }
 
+// NB fix 317: the dodge of the hero. The plugin (UNION_ABI.DLL) does it in the hook of oCNpc::OnDamage: the chance (0x100A98B0) is the
+// sum of RX_DodgeChange (the armor: 5 / 10 / 15, the scripts of Equip_* set it, Unequip_* clear it), RX_DodgeChangeHelm and
+// the skill of the Scout "Unik" (RX_Scout_Skill_Evade: level 1 +2, level 2 +5 in all; the Vampire: RX_Vamp_Skill_Evade the same).
+// The roll (0x100323F0): rand()%101 <= chance. A dodged blow does nothing (no damage, no stumble); only the fall cannot be dodged.
+// There is no chance of its own at the start of the game: without armor, helmet and skill it is 0. The karma "traitor" (+25%) is not here.
+int32_t GameScript::nbHeroDodgeChance(Npc& hero) {
+  int32_t chance = nbIntVar("RX_DODGECHANGE") + nbIntVar("RX_DODGECHANGEHELM");
+  auto skillBonus = [&](int32_t level) { return level==1 ? 2 : (level>=2 ? 5 : 0); };
+  chance += skillBonus(nbIntVar("RX_SCOUT_SKILL_EVADE"));
+  if(auto* tpl = vm.find_symbol_by_name("GIL_TPL");
+     tpl!=nullptr && tpl->type()==zenkit::DaedalusDataType::INT && int32_t(hero.guild())==tpl->get_int())
+    chance += skillBonus(nbIntVar("RX_VAMP_SKILL_EVADE"));
+  return std::clamp(chance,0,100);
+  }
+
+bool GameScript::nbHeroDodge(Npc& hero, int32_t damageType) {
+  if(!hero.isPlayer() || (damageType & (1<<zenkit::DamageType::FALL))!=0 || !NbItemInfo::isNb(vm))
+    return false;
+  if(Gothic::settingsGetI("NB_OG","bDodge")==0)
+    return false;
+  const int32_t chance = nbHeroDodgeChance(hero);
+  if(chance<=0 || int32_t(rand(101))>chance)
+    return false;
+  if(auto* flag = vm.find_symbol_by_name("RX_LASTDAMAGEWASDODGED");
+     flag!=nullptr && flag->type()==zenkit::DaedalusDataType::INT && !flag->is_member())
+    flag->set_int(1);   // RX_HeroProcs skips the voice and the effects of a hit once
+  if(auto txt = NbTexts::get("sDodge"); !txt.empty())
+    Gothic::inst().onPrintScreen(txt,-1,40,1,Resources::font(1.f));
+  nbCtx("dodge: chance "+std::to_string(chance)+"%, the blow is avoided");
+  return true;
+  }
+
 void GameScript::nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType) {
   if(damage<=0 || dst.isDead())
     return;

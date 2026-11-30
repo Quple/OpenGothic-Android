@@ -2966,6 +2966,11 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
     if(other.isPlayer() && !isPlayer())
       hitResult.value = std::max(0,hitResult.value+owner.script().nbCallDamage(*this,other,isSpell,splId,nbSplashPct>0));
     }
+  // NB fix 317: the dodge of the hero (the armor, the skill Unik): the blow does nothing, no stumble, no blood
+  if(hitResult.hasHit && hitResult.value>0 && isPlayer() && other.isPlayer()==false && owner.script().nbHeroDodge(*this,damageType)) {
+    hitResult.hasHit = false;
+    hitResult.value  = 0;
+    }
   // NB fix 164: the potion against the next blow takes it away
   if(hitResult.hasHit && hitResult.value>0 && isPlayer() && owner.script().nbNextHitIgnore(*this))
     hitResult.value = 0;

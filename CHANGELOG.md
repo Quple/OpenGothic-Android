@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **317**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **318**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
-2. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
-3. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach –✅
-4. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
-5. **310–312** – skalowanie i premie broni bohatera: zręcznościowe biją zręcznością, dodatkowe obrażenia, przebicie pancerza, kradzież życia, premie na orków/nieumarłych/demony, co 7. cios, „Bonus do władania” (z tekstów broni i wag, jak w spisie NB) – 🧪
+1. **317** – uniki bohatera jak na PC: szansa z zbroi (5 / 10 / 15%), umiejętności „Unik” (+2 / +5%) i hełmu; udany unik anuluje cios (bez obrażeń i potknięcia), napis „Unik!”; przełącznik w ustawieniach – 🧪
+2. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
+3. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
+4. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach –✅
+5. **313** – nowe krwawienie od broni bohatera (arkusz „NOWE KRWAWIENIE”): szansa, ticki, obrażenia wg rodzaju broni, druga rana, tarcza, najemnik, obrona wroga – ✅
 
 ---
 
@@ -283,6 +283,17 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 317. Uniki bohatera – 🧪 (30.11.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroDodgeChance`, `nbHeroDodge`), `common/world/objects/npc.cpp` (`takeDamage`), `common/game/nboptions.h` (`[NB_OG] bDodge`), `common/game/nbtexts.h` (`sDodge`).
+- **Zgłoszenie (30.11):** sprawdzić, jak działają uniki w NB (zbroja dodaje % uniku; ile jest na starcie).
+- **Jak to liczy PC (skrypty + `UNION_ABI.DLL`):** uniki robi plugin w hooku obrażeń bohatera (0x10374B0A), skrypty tylko ustawiają zmienne. Szansa (0x100A98B0) = `RX_DodgeChange` (zbroja) + `RX_DodgeChangeHelm` + umiejętność zwiadowcy „Unik” (`RX_Scout_Skill_Evade`: poziom 1 = +2, poziom 2 = +5 łącznie; wampir: `RX_Vamp_Skill_Evade` tak samo) + efekty (wampirza premia +5%, karma „zdrajca” +25%, do 45% z darem 62). Rzut (0x100323F0): `rand()%101 <= szansa`. Udany unik: cios nie robi nic, `RX_LastDamageWasDodged` = 1, napis `sDodge`; tylko upadek (`DAM_FALL`) nie da się uniknąć.
+- **Zbroje (skrypty `Equip_*`/`Unequip_*`):** 5% – Zbroja Straży (AW_1); 3% / 5% – zbroje pięści wampira; 10% – większość zbroi zręcznościowych (Straż Miejska, Wódz, DK_*_DEX, Erhazir, Łowca, Duch itd.); 15% – Zwiadowca ciężki, Strażnik (Guardian), łowca demonów/orków, zbroje DK z klątwą, włócznik. Zdjęcie zbroi = 0. Skrypt ogranicza sumę (`RX_CheckLoop`): z darem karmy 62 do 45%, bez niego wartości powyżej 20 są zerowane.
+- **Na starcie:** żadnej własnej szansy nie ma – bez zbroi, hełmu i umiejętności jest 0% (15% to najwyższa wartość pojedynczej zbroi). „Unik (%)” na stronie statystyk pokazuje tylko `RX_DodgeChange` (samą zbroję).
+- **Poprawka:** port nie robił uników wcale (bohater zawsze dostawał cios). Teraz w `takeDamage` bohatera (broń, strzały, czary) liczy szansę jak wyżej (zbroja + hełm + umiejętność „Unik”), rzuca `rand(101)`; udany unik zeruje cios (bez obrażeń, potknięcia, krwi i efektu broni), ustawia `RX_LastDamageWasDodged` i pokazuje „Unik!” (ten sam napis, co plugin, jeśli jest w `AB_Translation.lbr`). Mikstura „następny cios” nie schodzi przy uniku. Przełącznik „Uniki bohatera” (domyślnie włączony); w logu `[ctx] dodge: chance N%`.
+- **Nie zrobione:** karma („zdrajca” +25%, wyłączenie uników), premia wampira +5% z posiłku, dar 62 (limit 45%) – karmy port nie liczy; „Szybkie reagowanie” (25% przy przewrotach z bronią) i uniki łukiem (`RX_Bow_Dodge`) – osobne zasady w pluginie.
+- **Do sprawdzenia:** założyć zbroję z „Unik: 15%” (strona 4 statystyk: Unik 15) i dać się bić potworowi – ok. co 7. cios ma przejść bez obrażeń, z napisem „Unik!” i wpisem `[ctx] dodge` w logu; bez zbroi uników nie ma; wyłączenie „Uniki bohatera” – cios zawsze trafia.
 - **Test (data):** czeka.
 
 ### 316. Napisy końcowe po ukończeniu gry – ✅ (30.11.2026)
