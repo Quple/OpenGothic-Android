@@ -200,14 +200,16 @@ static u8* hookAt(u8* target,const u8* pro,P fn,bool pre,int len=5,int chk=0){
   }
 
 
-// ---- the stagger of NB (OpenGothic port, NB fix 314): AddStagger (0x100c5570) and the writes to the variables of the npc ----
-// SetNpcVar(npc, index, value) (RVA 0x549d0, thiscall, ret 8) is the one place where the plugin writes AST variables of an npc;
-// 152 = GLOBALSTAGGER (0..1000), 219 = STAGGER_TIMER, 269 = GLOBALSTAGGER_CD. GetNpcVar RVA 0x54970 (ret 4).
+// ---- the stagger of NB (OpenGothic port, NB fix 314): AddStagger and the writes to the variables of the npc ----
+// RVAs of the plugin UNION_ABI.DLL (6691840 bytes, Nov 2026 - the one the teleport hooks above fit): GetNpcVar 0x58ce0 (ret 4),
+// SetNpcVar 0x58d40 (ret 8), IncNpcVar 0x58d90 (ret 0xc, idx/delta/max), DecNpcVar 0x58e00 (ret 0xc), AddStagger 0xcbac0 (ret 0x10:
+// attacker, amount, x, force). Variables: 152 = GLOBALSTAGGER (0..1000), 219 = STAGGER_TIMER, 269 = GLOBALSTAGGER_CD.
 typedef i32 (__attribute__((thiscall)) *GetVarFn)(P npc, i32 idx);
 typedef void (__attribute__((thiscall)) *SetVarFn)(P npc, i32 idx, i32 val);
+typedef void (__attribute__((thiscall)) *IncVarFn)(P npc, i32 idx, i32 a, i32 b);
 typedef void (__attribute__((thiscall)) *AddStaggerFn)(P npc, P atk, i32 amount, i32 x, i32 force);
-static GetVarFn getVar; static SetVarFn origSetVar; static AddStaggerFn origAddStagger;
-static u32 lastVarLog[3]; static i32 lastVarVal[3]; static i32 inAdd;
+static GetVarFn getVar; static SetVarFn origSetVar; static IncVarFn origIncVar, origDecVar; static AddStaggerFn origAddStagger;
+static u32 lastVarLog[3]; static i32 inAdd;
 
 static void nameOf(P npc,char* a){
   a[0]=0;
@@ -218,26 +220,38 @@ static void nameOf(P npc,char* a){
   if(p && !IsBadReadPtr(p,64)){ u32 n=0; while(n<40 && p[n]){ a[n]=p[n]; ++n; } a[n]=0; }
   }
 static char* puti(char* o,i32 v){ if(v<0){ *o++='-'; v=-v; } return putn(o,(u32)v); }
+static i32 varSlot(i32 idx){ return idx==152 ? 0 : idx==219 ? 1 : idx==269 ? 2 : -1; }
 
+static void logVar(P npc,i32 idx,i32 old,i32 val,const char* how){
+  i32 k=varSlot(idx);
+  if(k<0 || !logf_ || old==val) return;
+  u32 now=GetTickCount();
+  // a rise of the bar is always logged; the rest (decay, timers) at most every 200 ms
+  bool rise = (k==0 && val>old);
+  if(!(rise || now-lastVarLog[k]>=200 || val==0)) return;
+  lastVarLog[k]=now;
+  char a[48]; nameOf(npc,a);
+  char line[200]; char* o=line;
+  o=put(o,"["); o=putn(o,now); o=put(o,"] STAGGER var"); o=putn(o,(u32)idx);
+  o=put(o,k==0?" (bar) ":k==1?" (timer) ":" (cd) ");
+  o=put(o,a); o=put(o," "); o=puti(o,old); o=put(o," -> "); o=puti(o,val); o=put(o," "); o=put(o,how);
+  if(inAdd) o=put(o," [AddStagger]");
+  *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
+  }
 static void __attribute__((thiscall)) setVarDetour(P npc,i32 idx,i32 val){
-  i32 k = idx==152 ? 0 : idx==219 ? 1 : idx==269 ? 2 : -1;
-  if(k>=0 && logf_ && getVar && !IsBadReadPtr(npc,0x100)){
-    i32 old=getVar(npc,idx);
-    u32 now=GetTickCount();
-    // a rise of the bar is always logged; the rest (decay, timers) at most every 200 ms and only when the value changed
-    bool rise = (k==0 && val>old);
-    if(old!=val && (rise || now-lastVarLog[k]>=200 || val==0)){
-      lastVarLog[k]=now;
-      char a[48]; nameOf(npc,a);
-      char line[200]; char* o=line;
-      o=put(o,"["); o=putn(o,now); o=put(o,"] STAGGER var"); o=putn(o,(u32)idx);
-      o=put(o,k==0?" (bar) ":k==1?" (timer) ":" (cd) ");
-      o=put(o,a); o=put(o," "); o=puti(o,old); o=put(o," -> "); o=puti(o,val);
-      if(inAdd) o=put(o," [AddStagger]");
-      *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
-      }
-    }
+  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
   origSetVar(npc,idx,val);
+  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"set");
+  }
+static void __attribute__((thiscall)) incVarDetour(P npc,i32 idx,i32 a,i32 b){
+  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
+  origIncVar(npc,idx,a,b);
+  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"inc");
+  }
+static void __attribute__((thiscall)) decVarDetour(P npc,i32 idx,i32 a,i32 b){
+  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
+  origDecVar(npc,idx,a,b);
+  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"dec");
   }
 static void __attribute__((thiscall)) addDetour(P npc,P atk,i32 amount,i32 x,i32 force){
   if(logf_ && getVar && !IsBadReadPtr(npc,0x100)){
@@ -254,8 +268,7 @@ static void __attribute__((thiscall)) addDetour(P npc,P atk,i32 amount,i32 x,i32
   origAddStagger(npc,atk,amount,x,force);
   inAdd--;
   }
-static const u8 PRO_SET[6]={0x55,0x8b,0xec,0x56,0x8b,0xf1};     // push ebp; mov ebp,esp; push esi; mov esi,ecx
-static const u8 PRO_ADD[5]={0x55,0x8b,0xec,0x83,0x3d};          // push ebp; mov ebp,esp; cmp dword [abs],0 (10 bytes)
+static const u8 PRO_VAR[6]={0x55,0x8b,0xec,0x56,0x8b,0xf1};     // push ebp; mov ebp,esp; push esi; mov esi,ecx
 
 static u32 WINAPI pluginThread(P){
   for(u32 k=0;k<200000;k++){
@@ -268,13 +281,15 @@ static u32 WINAPI pluginThread(P){
       r=hookAt(b+0x2b1890,PRO_E,(P)eligDetour,false);
       if(r){ origElig=(EligFn)r; wlog("nblog: hook eligible ok"); }
       else wlog("nblog: eligible - other plugin version, skipped");
-      getVar=(GetVarFn)(b+0x54970);
-      r=hookAt(b+0x549d0,PRO_SET,(P)setVarDetour,false,6);
-      if(r){ origSetVar=(SetVarFn)r; wlog("nblog: hook SetNpcVar (stagger vars) ok"); }
-      else wlog("nblog: SetNpcVar - other plugin version, skipped");
-      r=hookAt(b+0xc5570,PRO_ADD,(P)addDetour,false,10,5);
-      if(r){ origAddStagger=(AddStaggerFn)r; wlog("nblog: hook AddStagger ok"); }
-      else wlog("nblog: AddStagger - other plugin version, skipped");
+      getVar=(GetVarFn)(b+0x58ce0);
+      r=hookAt(b+0x58d40,PRO_VAR,(P)setVarDetour,false,6);
+      if(r){ origSetVar=(SetVarFn)r; wlog("nblog: hook SetNpcVar ok"); } else wlog("nblog: SetNpcVar - other plugin version, skipped");
+      r=hookAt(b+0x58d90,PRO_VAR,(P)incVarDetour,false,6);
+      if(r){ origIncVar=(IncVarFn)r; wlog("nblog: hook IncNpcVar ok"); } else wlog("nblog: IncNpcVar - other plugin version, skipped");
+      r=hookAt(b+0x58e00,PRO_VAR,(P)decVarDetour,false,6);
+      if(r){ origDecVar=(IncVarFn)r; wlog("nblog: hook DecNpcVar ok"); } else wlog("nblog: DecNpcVar - other plugin version, skipped");
+      r=hookAt(b+0xcbac0,PRO_VAR,(P)addDetour,false,6);
+      if(r){ origAddStagger=(AddStaggerFn)r; wlog("nblog: hook AddStagger ok"); } else wlog("nblog: AddStagger - other plugin version, skipped");
       return 0;
       }
     Sleep(0);
