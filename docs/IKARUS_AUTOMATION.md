@@ -343,9 +343,11 @@ python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fre
   `AIV_IDENTIFIER`. Wynik: `savecheck: PASS ...` albo `FAIL` z różnicami (`npc:X aivar[98]: 40 -> 42`).
 - Wyniki: nowa gra 8914/8924 takich samych, po pełnym `dlgall` 16707/16728. Do sprawdzenia: `AIV_ARROWSINQUIVER` dwóch
   strażników 40 → 42 po wczytaniu; szczur `RAT_RATCATCHER_03` wstawiony przez narzędzie na `TOT` znika po wczytaniu.
-  Podczas zapisu LeGo PermMem przy sprzątaniu struktur (`_PM_SaveStruct_DeleteArr` → `MEM_ArrayFree`) czyta zwolnioną
-  pamięć (184 rekordy). Archiwum jest kompletne i wczytuje się, ale przyczyny (podwójne zwolnienie w LeGo czy warstwa)
-  jeszcze nie znam.
+  Podczas zapisu LeGo PermMem przy sprzątaniu struktur (`_PM_SaveStruct_DeleteArr` → `MEM_ArrayFree`) czytał zwolnioną
+  pamięć (184 rekordy). Przyczyna (naprawione 30.11): ZenKit przy rekurencji funkcji z `Locals()` zachowywał tylko
+  zmienne lokalne, bez parametrów (`find_locals_for_function` zaczyna za parametrami), a Ikarus zachowuje wszystkie.
+  Rodzic po powrocie z dziecka miał jego `ARR` i zwalniał tablicę dziecka drugi raz. Teraz `find_frame_variables`
+  (parametry i lokalne): 0 rekordów, `comcheck test ikarus` 5 PASS, `comcheck fix all` 7 PASS, `dlgall` bez zmian.
 - `storyrun`: krok = wywołanie pomocnika (ustawia zadania, przedmioty, dialogi do danego punktu i teleportuje), potem 15 s
   gry; wynik kroku to błędy logu (bez linii stosu) i nowe luki warstwy. Gałęzie `_A/_B` i drogi gildii (`ARAXOS`,
   `MILITIA`) nie są uruchamiane. `-autorun` wybiera w dialogach pierwszą opcję po 0,4 s, po 5 wyborach w jednej rozmowie
@@ -374,6 +376,14 @@ python tools/ikarus/modcheck.py --game $g --ini TheChroniclesOfMyrtana.ini --fre
   „unable to process trigger”: pomocnik narastająco odtwarza stan Mainland (postacie, drzwi miasta, movery) już w innym
   świecie, a menedżer zdarzeń (`EVENTSMANAGER_Q*`) czyta postacie Mainland co klatkę. W grze te zmiany dzieją się w
   Mainland; oryginał też ignoruje wyzwalacze obiektów, których świat nie ma. Nowych luk warstwy: 0.
+- **Warianty zakończenia** (`storyrun 6 <droga> ending=A..D pick=A..D fates=A|B death=A..C`): `fates` losy towarzyszy
+  (`CHAPTER6_ARWIDA` …), `death` kto ginie w Q308, `ending` rodzaj zakończenia, potem 23 decyzje plansz
+  (`CHAPTER6_CHOICEnn_<pick>`, A gdy litery nie ma) i `CHOICE24_A`, który uruchamia napisy; `ENDINGC` od razu napisy.
+  30.11 (`build-ikarus/com-end1..4`): A (milicja, picks A) – FinalMoments, Albyn, Arwid w Silbach; B (Araxos, picks B) –
+  ucieczka z Haven, Grayson, Ivy; C – od razu napisy; D (Araxos, picks C) – walka o miasto, Caramon. Wszystkie do
+  `ExitSession`, zapis rozdziału 6 PASS. Błędy kroków to znów stan Mainland w Endgame oraz `EVENTSMANAGER_Q602`, który co
+  klatkę czyta strażników Volkera i Bradlocka: `Q602_SpawnAllNpc` wstawia ich, gdy bohater odejdzie od punktu startu, a w
+  przebiegu bez gracza bohater stoi.
 - Do obejrzenia w grze: 5 obiektów świata z literówką w nazwie modelu (`NW_HARBOUR_CRATEBROKEN_01.3DSM`,
   `NW_HARBOUR_CRATE_01.3DS ` ze spacją, `NW_NATURE_WATERGRASS_02_100P.3DSS`, `KM_VOB_FLOWERS_08.3DSM`, `FIRE_MEDIUM.pfx`
   jako siatka): OpenGothic ich nie wczytuje, nie wiem, czy oryginał je toleruje.

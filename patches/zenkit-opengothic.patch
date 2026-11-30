@@ -1,5 +1,5 @@
 diff --git a/include/zenkit/DaedalusScript.hh b/include/zenkit/DaedalusScript.hh
-index 1b55f89..e84c294 100644
+index 1b55f89..0801cf1 100644
 --- a/include/zenkit/DaedalusScript.hh
 +++ b/include/zenkit/DaedalusScript.hh
 @@ -6,6 +6,7 @@
@@ -10,7 +10,18 @@ index 1b55f89..e84c294 100644
  #include <functional>
  #include <memory>
  #include <span>
-@@ -860,7 +861,37 @@ namespace zenkit {
+@@ -845,6 +846,10 @@ namespace zenkit {
+ 		/// \return A list of function local-variable symbols.
+ 		[[nodiscard]] ZKAPI std::span<DaedalusSymbol> find_locals_for_function(DaedalusSymbol const* parent);
+ 
++		/// rief OpenGothic: the parameters and the local variables of a function (FUNC.*): what a recursive call of a
++		/// function with Locals() of Ikarus keeps for its caller (Ikarus keeps them all, the parameters too).
++		[[nodiscard]] ZKAPI std::span<DaedalusSymbol> find_frame_variables(DaedalusSymbol const* parent);
++
+ 		/// \brief Retrieves the symbol with the given \p name.
+ 		/// \param name The name of the symbol to get.
+ 		/// \return The symbol or `nullptr` if no symbol with that name was found.
+@@ -860,7 +865,37 @@ namespace zenkit {
  		/// \brief Decodes the instruction at \p address and returns it.
  		/// \param address The address of the instruction to decode
  		/// \return The instruction.
@@ -49,7 +60,7 @@ index 1b55f89..e84c294 100644
  
  		/// \return The total size of the script.
  		[[nodiscard]] ZKAPI std::uint32_t size() const noexcept;
-@@ -956,6 +987,7 @@ namespace zenkit {
+@@ -956,6 +991,7 @@ namespace zenkit {
  		std::unordered_map<std::uint32_t, uint32_t> _m_symbols_by_address;
  
  		mutable std::unique_ptr<Read> _m_text;
@@ -256,7 +267,7 @@ index 8797a87..9df9ab4 100644
  			syn = std::make_shared<AiMove>();
  			break;
 diff --git a/src/DaedalusScript.cc b/src/DaedalusScript.cc
-index f40ae33..e200d92 100644
+index f40ae33..10684b4 100644
 --- a/src/DaedalusScript.cc
 +++ b/src/DaedalusScript.cc
 @@ -6,6 +6,7 @@
@@ -282,8 +293,29 @@ index f40ae33..e200d92 100644
  		_m_text->seek(address, Whence::BEG);
  		return DaedalusInstruction::decode(_m_text.get());
  	}
+@@ -210,6 +214,20 @@ namespace zenkit {
+ 		return {};
+ 	}
+ 
++	std::span<DaedalusSymbol> DaedalusScript::find_frame_variables(DaedalusSymbol const* parent) {
++		std::uint32_t const first = parent->index() + 1;
++		size_t i = first;
++		for (; i < _m_symbols.size(); ++i) {
++			auto& name = _m_symbols[i].name();
++			if (name.size() > parent->name().size() && name.compare(0, parent->name().size(), parent->name()) == 0 &&
++			    name[parent->name().size()] == '.') {
++				continue;
++			}
++			break;
++		}
++		return std::span<DaedalusSymbol>(_m_symbols.begin() + first, _m_symbols.begin() + i);
++	}
++
+ 	std::span<DaedalusSymbol const> DaedalusScript::find_parameters_for_function(DaedalusSymbol const* parent) const {
+ 		return std::span<DaedalusSymbol const>(_m_symbols.begin() + parent->index() + 1,
+ 		                                       _m_symbols.begin() + parent->index() + parent->count() + 1);
 diff --git a/src/DaedalusVm.cc b/src/DaedalusVm.cc
-index 0b4420e..55902d7 100644
+index 0b4420e..9470b4a 100644
 --- a/src/DaedalusVm.cc
 +++ b/src/DaedalusVm.cc
 @@ -105,11 +105,21 @@ namespace zenkit {
@@ -455,7 +487,17 @@ index 0b4420e..55902d7 100644
  				}
  
  				break;
-@@ -548,8 +632,9 @@ namespace zenkit {
+@@ -514,7 +598,8 @@ namespace zenkit {
+ 		}
+ 
+ 		auto params = this->find_parameters_for_function(sym);
+-		auto locals = this->find_locals_for_function(sym);
++		// OpenGothic: the parameters too (a recursive _PM_SaveStruct_DeleteArr freed the array of its last child again)
++		auto locals = this->find_frame_variables(sym);
+ 
+ 		// estimate stack storage for local copy of variables
+ 		std::uint32_t locals_size = 0;
+@@ -548,8 +633,9 @@ namespace zenkit {
  		// Move function arguments further back, since we're currently at the call instruction and the
  		// arguments for the next call have already been pushed.
  		_m_stack_ptr -= params.size();
@@ -467,7 +509,17 @@ index 0b4420e..55902d7 100644
  		}
  
  		for (auto& l : locals) {
-@@ -656,7 +741,13 @@ namespace zenkit {
+@@ -602,7 +688,8 @@ namespace zenkit {
+ 			ret = std::move(_m_stack[--_m_stack_ptr]);
+ 		}
+ 
+-		auto locals = this->find_locals_for_function(sym);
++		// OpenGothic: the parameters too (a recursive _PM_SaveStruct_DeleteArr freed the array of its last child again)
++		auto locals = this->find_frame_variables(sym);
+ 		for (size_t i = locals.size(); i > 0;) {
+ 			--i;
+ 			auto& l = locals[i];
+@@ -656,7 +743,13 @@ namespace zenkit {
  			throw DaedalusVmException {"stack overflow"};
  		}
  
@@ -482,7 +534,7 @@ index 0b4420e..55902d7 100644
  	}
  
  	void DaedalusVm::push_string(std::string_view value) {
-@@ -699,6 +790,13 @@ namespace zenkit {
+@@ -699,6 +792,13 @@ namespace zenkit {
  			return std::get<int32_t>(v.value);
  		}
  
@@ -496,7 +548,7 @@ index 0b4420e..55902d7 100644
  		throw DaedalusVmException {"tried to pop_int but frame does not contain a int."};
  	}
  
-@@ -787,7 +885,7 @@ namespace zenkit {
+@@ -787,7 +887,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {s};
  			}
  
@@ -505,7 +557,7 @@ index 0b4420e..55902d7 100644
  			return empty;
  		}
  
-@@ -1070,7 +1168,7 @@ namespace zenkit {
+@@ -1070,7 +1170,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {sym};
  			}
  
@@ -514,7 +566,7 @@ index 0b4420e..55902d7 100644
  			return 0;
  		}
  
-@@ -1090,7 +1188,7 @@ namespace zenkit {
+@@ -1090,7 +1190,7 @@ namespace zenkit {
  				throw DaedalusNoContextError {sym};
  			}
  
@@ -523,7 +575,7 @@ index 0b4420e..55902d7 100644
  			return 0;
  		}
  
-@@ -1109,7 +1207,7 @@ namespace zenkit {
+@@ -1109,7 +1209,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_int(value, index, context.get());
  		} else if (ref->is_member()) {
@@ -532,7 +584,7 @@ index 0b4420e..55902d7 100644
  		}
  	}
  
-@@ -1125,7 +1223,7 @@ namespace zenkit {
+@@ -1125,7 +1225,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_float(value, index, context.get());
  		} else if (ref->is_member()) {
@@ -541,7 +593,7 @@ index 0b4420e..55902d7 100644
  		}
  	}
  
-@@ -1141,7 +1239,7 @@ namespace zenkit {
+@@ -1141,7 +1241,7 @@ namespace zenkit {
  		    !(_m_flags & DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS)) {
  			ref->set_string(value, index, context.get());
  		} else if (ref->is_member()) {

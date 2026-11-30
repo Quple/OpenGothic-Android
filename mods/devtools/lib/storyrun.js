@@ -6,6 +6,8 @@
 //   storyrun [chapter ...] [araxos|militia] [end] [nosave]
 //       all the chapters without a number; the steps with a number only, or with the way of a guild (araxos: the
 //       mercenaries of Araxos, militia: the city guard); end: the ending at the end (final boards, credits)
+//   ending=A..D pick=A..D fates=A|B death=A..C: the variants of the ending (the decisions of the final boards, the fates
+//       of the companions, who dies in Q308); ending= implies end. Chapter 6 alone is enough: storyrun 6 militia ending=B
 //
 // The result: a line "storyrun step <name>: ..." per step, "storyrun: Done ..." at the end (an unattended run waits for it),
 // the file storyrun_report.txt next to log.txt.
@@ -26,7 +28,7 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
     // steps of the chapter 2 of that guild after the common ones (the variant _A where the story forks), and in the chapters
     // 3..6 the helper that chooses the guild (CHAPTERk_ARAXOS: STORYHELPERMAINSTORYLINE_CHAPTERk_CHOSENGUILD) before the
     // steps of the chapter. end: the ending at the end (CHAPTER6_STARTCREDITS: the final boards, the credits, ExitSession).
-    function steps(chapters, way, end) {
+    function steps(chapters, way, end, opts = {}) {
         const names = debug.functions("STORYHELPER_MAINSTORYLINE_CHAPTER", 1000);
         const all = [];
         for (const name of names) {
@@ -54,8 +56,30 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
                 all.push({ name, chapter: k, step: -1, order: 0, quick: true });
             }
         }
-        if (end && names.includes("STORYHELPER_MAINSTORYLINE_CHAPTER6_STARTCREDITS"))
-            all.push({ name: "STORYHELPER_MAINSTORYLINE_CHAPTER6_STARTCREDITS", chapter: 7, step: 0, untilEnd: true });
+        if (end) {
+            // The variants of the ending (after the save of the chapter 6): fates=A|B the companions (CHAPTER6_ARWIDA, ...),
+            // death=A|B|C who dies in Q308, ending=A..D the kind of the ending; then the 24 decisions of the final boards
+            // (CHAPTER6_CHOICEnn_<pick>, A where there is no such letter) and the last one (CHOICE24_A) starts the credits.
+            // ENDINGC goes to the credits at once. Without ending: STARTCREDITS with the state as the steps left it.
+            const P = "STORYHELPER_MAINSTORYLINE_CHAPTER6_";
+            let n = 0;
+            const quick = (name) => { if (names.includes(name)) all.push({ name, chapter: 7, step: n++, quick: true }); };
+            const final = (name) => { if (names.includes(name)) all.push({ name, chapter: 7, step: n++, untilEnd: true }); };
+            if (opts.fates)
+                for (const who of ["ARWID", "BLAKE", "CARAMON", "FABIO", "IVY", "JAVAD", "MARVIN", "RAMSEY", "RUUD", "SILVESTR", "YEZEGAN"])
+                    quick(names.includes(P + who + opts.fates) ? P + who + opts.fates : P + who + "A");
+            if (opts.death) quick(P + "DEATH" + opts.death);
+            if (opts.ending === "C") final(P + "ENDINGC");
+            else if (opts.ending) {
+                quick(P + "ENDING" + opts.ending);
+                const pick = opts.pick || "A";
+                for (let c = 1; c <= 23; ++c) {
+                    const nn = String(c).padStart(2, "0");
+                    quick(names.includes(`${P}CHOICE${nn}_${pick}`) ? `${P}CHOICE${nn}_${pick}` : `${P}CHOICE${nn}_A`);
+                }
+                final(P + "CHOICE24_A");
+            } else final(P + "STARTCREDITS");
+        }
         all.sort((a, b) => a.chapter - b.chapter || a.step - b.step);
         return all;
     }
@@ -154,7 +178,9 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
         if (run) { console.log("storyrun: it is running already (storyrun stop)"); return; }
         const chapters = args.filter(a => /^\d+$/.test(a)).map(Number);
         const way = args.find(a => /^(araxos|militia)$/i.test(a));
-        const list = steps(chapters, way, args.includes("end"));
+        const opt = (k) => { const a = args.find(x => x.toLowerCase().startsWith(k + "=")); return a ? a.slice(k.length + 1).toUpperCase() : undefined; };
+        const opts = { ending: opt("ending"), pick: opt("pick"), fates: opt("fates"), death: opt("death") };
+        const list = steps(chapters, way, args.includes("end") || !!opts.ending, opts);
         if (list.length === 0) { console.log("storyrun: Done 0 steps: the mod has no story helpers (STORYHELPER_MAINSTORYLINE_CHAPTERk_N)"); return; }
         // the hero does not die in the fights that the steps start
         debug.god(true);
