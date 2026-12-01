@@ -389,6 +389,14 @@ void PlayerControl::tickFocus() {
 float PlayerControl::quickMeleeSpeed(const Npc& pl) {
   if(auto* w = Gothic::inst().world(); w!=nullptr && w->script().nbIntVar("AIV_HALLBERD")>0)
     return QuickSpeedHalberd;   // NB fix 267
+  // NB fix 329: the orcish weapons keep the fast tempo (2.3) - by the name of the instance (ITMW_2H_ORCAXE_*, ORCSWORD, ORCMACE,
+  // ORCHUMAN*, ...; the Orcslayer sword is a human one) or by the overlay of the orcish style (HUMANS_AXEST2)
+  if(auto* w = Gothic::inst().world(); w!=nullptr)
+    if(auto* it = const_cast<Npc&>(pl).currentMeleeWeapon(); it!=nullptr) {
+      const std::string nm = w->script().nbItemName(it->clsId());
+      if(nm.find("ORC")!=std::string::npos && nm.find("ORCSLAYER")==std::string::npos)
+        return QuickSpeedOrc;
+      }
   for(auto& n:pl.overlayNames()) {
     std::string s = n;
     for(auto& c:s)
@@ -397,6 +405,8 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
       return QuickSpeedRapier;
     if(s.find("1HDEXST")!=std::string::npos)
       return QuickSpeedSaber;
+    if(s.find("AXEST2")!=std::string::npos)
+      return QuickSpeedOrc;   // NB fix 329
     }
   return QuickSpeedMelee;   // NB fix 329: was QuickSpeed (2.3)
   }
