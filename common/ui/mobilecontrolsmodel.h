@@ -82,6 +82,10 @@ namespace Special {
     Heading       = 63
     };
   constexpr int AmmoPickCount = 7;
+  /// NB fix 322: the crosshair of the free aiming stands at this part of the height of the screen (from the top): a bit above the middle
+  constexpr float AimScreenY = 0.27f;
+  /// NB fix 322: a creature under the crosshair is in range when it is not farther than this (the same as the range of the lock)
+  constexpr float AimRange = 2500.f;
   }
 
 enum Setting : int {

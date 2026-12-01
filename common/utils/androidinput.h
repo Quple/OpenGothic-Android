@@ -99,7 +99,9 @@ class Controller {
       bool  targetLocked = false;
       bool  fastForward  = false;
       bool  sprint       = false;   // the sprint of New Balance is on (NB fix 40)
-      bool  aimCross     = false;   // NB fix 322: the crosshair of the free aiming (the middle of the screen)
+      bool  aimCross     = false;   // NB fix 322: the crosshair of the free aiming
+      bool  aimMagic     = false;   // NB fix 322: of a spell (three ticks), otherwise of a bow or a crossbow (a V)
+      bool  aimInRange   = false;   // NB fix 322: a creature in range is under it (green), otherwise white
       bool  summonPassive = false;  // NB fix 131: the summoned creatures do not attack (RX_SummonMode)
       int   summonCallCd  = 0;      // NB fix 176: the seconds until the summons can be called to the hero again
       // NB fix 111: the wheel of the quick choice - the name (UTF-8) and the number of the item of every slot

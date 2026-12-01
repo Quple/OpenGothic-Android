@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: zielony celownik „ptaszek” na środku ekranu, strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
+1. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
 2. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
 3. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 4. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
@@ -287,11 +287,11 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 
 ### 322. Wolne celowanie łukiem, kuszą i czarami – 🧪 (1.12.2026)
 - **Pliki:** `common/mainwindow.cpp` (punkt celu z kamery co klatkę), `common/world/world.cpp/.h` (`setPlayerAim`, `playerAim`, strzał i czar do punktu celu), `common/world/objects/npc.cpp` (`commitSpell`), `common/game/playercontrol.cpp/.h` (`freeAim`, `freeAimNow`; bohater nie obraca się do fokusu), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (celownik, opcja „Free aiming”, wersja ustawień 15).
-- **Zgłoszenie (1.12, zrzuty z PC):** wolne celowanie magią i łukiem/kuszą z celownikiem – zielony „ptaszek”.
-- **Jak działa:** gdy bohater trzyma łuk, kuszę albo czar-pocisk (kula ognia, lodowa strzała itp.), na środku ekranu pojawia się zielony celownik. Strzały i czary lecą w punkt, na który wskazuje: pierwsze trafienie promienia z kamery (teren, obiekt), miejsce stworzenia na promieniu albo punkt 80 m dalej. Strzała leci po łuku z poprawką na grawitację, czar prosto, oba z pochyleniem w górę i w dół (dotąd bez celu strzały leciały poziomo). Fokus nie ma znaczenia: bohater nie obraca się do stworzenia w fokusie, czar nie goni celu.
+- **Zgłoszenie (1.12, zrzuty z PC):** wolne celowanie magią i łukiem/kuszą z celownikiem; uwagi po pierwszym teście: ptaszek ma być równy (V), dla magii trzy ptaszki, zielony = cel w zasięgu, biały = nie, wyżej (na wysokości napisu z imieniem w fokusie).
+- **Jak działa:** gdy bohater trzyma łuk, kuszę albo czar-pocisk (kula ognia, lodowa strzała itp.), nad środkiem ekranu (27% wysokości od góry, mniej więcej na wysokości imienia postaci w fokusie) pojawia się celownik: równe V dla łuku i kuszy, trzy małe ptaszki (jeden u góry, dwa niżej po bokach) dla czarów. Zielony oznacza żywą postać pod celownikiem w zasięgu 25 m od bohatera (jak zasięg blokady celu), biały – brak postaci lub poza zasięgiem; wszystko ma ciemny obrys. Promień celowania przechodzi przez sam celownik. Strzały i czary lecą w punkt, na który wskazuje: pierwsze trafienie promienia z kamery (teren, obiekt), miejsce stworzenia na promieniu albo punkt 80 m dalej. Strzała leci po łuku z poprawką na grawitację, czar prosto, oba z pochyleniem w górę i w dół (dotąd bez celu strzały leciały poziomo). Fokus nie ma znaczenia: bohater nie obraca się do stworzenia w fokusie, czar nie goni celu.
 - **Zablokowany cel (Z/lock):** celowanie jak dotąd – do zablokowanego stworzenia, bez celownika. Czary nie będące pociskami (leczenie, przywołania itd.) i broń biała bez zmian.
 - **Opcja:** „Free aiming” w grupie CONTROLS, domyślnie ON; OFF przywraca dotychczasowe celowanie w fokus.
-- **Nie zrobione:** zmiana koloru celownika nad wrogiem, przybliżenie kamery przy celowaniu, przesunięcie celownika palcem.
+- **Nie zrobione:** przybliżenie kamery przy celowaniu, przesunięcie celownika palcem; zielony nie rozróżnia wrogów od przyjaznych postaci (każda żywa postać w zasięgu).
 - **Do sprawdzenia:** celownik widać z łukiem, kuszą i runą pocisku (nie widać z mieczem ani przy leczeniu); strzały i czary lecą w środek celownika, także w górę i w dół; w wroga w fokusie bez blokady też trafiają tam, gdzie celownik; blokada celu nadal działa; opcja OFF wraca do starego zachowania; magiczne i ogniste strzały nadal mają efekty.
 - **Test (data):** czeka.
 

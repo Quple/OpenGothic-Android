@@ -2787,6 +2787,7 @@ void MainWindow::updateMobileOverlay() {
     if(ws2==WeaponState::Mage) {
       auto* it = pl2->inventory().activeWeapon();
       on = it!=nullptr && it->isSpellOrRune() && it->isSpellShoot();
+      hud.aimMagic = on;
       }
     }
   PlayerControl::freeAimNow.store(on);
@@ -2794,7 +2795,8 @@ void MainWindow::updateMobileOverlay() {
   if(on) {
     auto inv = cam->viewProj();
     inv.inverse();
-    Tempest::Vec3 a(0.f,0.f,0.f), b(0.f,0.f,0.5f);   // the middle of the screen: the near and the far point
+    const float   ay = 2.f*Mobile::Special::AimScreenY-1.f;   // the screen y goes down: the crosshair is above the middle
+    Tempest::Vec3 a(0.f,ay,0.f), b(0.f,ay,0.5f);     // the near and the far point of the crosshair
     inv.project(a);
     inv.project(b);
     auto dir = b-a;
@@ -2810,6 +2812,8 @@ void MainWindow::updateMobileOverlay() {
         if(hit.npcHit!=nullptr) {
           const float k = std::max(0.f,Tempest::Vec3::dotProduct(hit.npcHit->collosionCenter()-from,dir));
           point = from+dir*k;
+          // green: a living creature is under the crosshair and in range (measured from the hero)
+          hud.aimInRange = !hit.npcHit->isDown() && (hit.npcHit->position()-pl2->position()).length()<=Mobile::Special::AimRange;
           } else
         if(hit.hasCol)
           point = hit.v;

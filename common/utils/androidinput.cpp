@@ -1525,23 +1525,38 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
     const Mobile::Rect r = {screenW*0.25f,screenH*0.5f-92*s,screenW*0.5f,60*s};
     drawCentered(p,font,r,"Drag a button to move it, tap it to hide or show it");
     }
-  // NB fix 322: the crosshair of the free aiming - a green tick in the middle of the screen, with a dark edge
+  // NB fix 322: the crosshair of the free aiming, a bit above the middle of the screen: a V of the bow and the crossbow, three small
+  // ticks of a spell; green when a creature in range is under it, white otherwise
   if(hud.aimCross && controls.gameLayout() && !controls.settingsVisible()) {
     const float s  = controls.unit();
-    const float cx = screenW*0.5f, cy = screenH*0.5f;
-    const float k  = 15.f*s;
-    const float x0 = cx-k*0.95f, y0 = cy+k*0.05f;   // the start of the short stroke
-    const float x1 = cx-k*0.30f, y1 = cy+k*0.80f;   // the bottom of the tick
-    const float x2 = cx+k*1.00f, y2 = cy-k*0.85f;   // the end of the long stroke
-    const float th = std::max(3.f,3.2f*s);
-    const Color edge(0.f,0.f,0.f,0.75f), green(0.35f,0.95f,0.35f,0.95f);
-    stroke(p,x0,y0,x1,y1,th+2*s,edge);
-    stroke(p,x1,y1,x2,y2,th+2*s,edge);
-    disc(p,x1,y1,(th+2*s)*0.5f,edge);
-    stroke(p,x0,y0,x1,y1,th,green);
-    stroke(p,x1,y1,x2,y2,th,green);
-    disc(p,x1,y1,th*0.5f,green);
+    const float cx = screenW*0.5f, cy = screenH*Mobile::Special::AimScreenY;
+    const Color edge(0.f,0.f,0.f,0.7f);
+    const Color col = hud.aimInRange ? Color(0.30f,0.95f,0.30f,0.95f) : Color(1.f,1.f,1.f,0.95f);
+    // a V of the half width w: both arms of the same length, the bottom at (x, y)
+    auto tick = [&](float x, float y, float w, float th) {
+      const float lx = x-w, rx = x+w, ty = y-w*0.62f;
+      stroke(p,lx,ty,x,y,th+2*s,edge);
+      stroke(p,x,y,rx,ty,th+2*s,edge);
+      disc(p,x,y,(th+2*s)*0.5f,edge);
+      disc(p,lx,ty,(th+2*s)*0.5f,edge);
+      disc(p,rx,ty,(th+2*s)*0.5f,edge);
+      stroke(p,lx,ty,x,y,th,col);
+      stroke(p,x,y,rx,ty,th,col);
+      disc(p,x,y,th*0.5f,col);
+      disc(p,lx,ty,th*0.5f,col);
+      disc(p,rx,ty,th*0.5f,col);
+      };
+    if(hud.aimMagic) {
+      const float k  = 13.f*s;
+      const float th = std::max(2.5f,2.6f*s);
+      tick(cx,         cy-0.55f*k, 0.62f*k, th);   // the top
+      tick(cx-1.15f*k, cy+1.05f*k, 0.62f*k, th);   // the lower left
+      tick(cx+1.15f*k, cy+1.05f*k, 0.62f*k, th);   // the lower right
+      } else {
+      tick(cx,cy+0.55f*20.f*s,20.f*s,std::max(3.f,3.4f*s));
+      }
     }
+
   if(controls.settingsVisible())
     return;
   if(controls.mode()==Mobile::Mode::Menu && !controls.typing() && !controls.editingHud())
