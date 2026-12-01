@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – 🧪
+1. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 2. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
 3. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
 4. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 320. Czytanie dialogów głosem telefonu (TTS) – 🧪 (1.12.2026)
+### 320. Czytanie dialogów głosem telefonu (TTS) – ✅ (1.12.2026)
 - **Pliki:** `android/java/org/opengothic/app/Tts.java` 🆕 (mostek do `TextToSpeech`), `common/utils/tts.cpp/.h` 🆕 (JNI, cp1250 → UTF‑8, ustawienia), `common/utils/haptics.cpp` (`JNI_OnLoad` szuka też klasy `Tts`), `common/ui/dialogmenu.cpp/.h` (czytanie w `aiOutput`, koniec linii z końcem czytania), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (trzy nowe opcje, wersja ustawień 14), `android/java/.../GameActivity.java` (`Tts.init`), `android/AndroidManifest.xml` (`<queries>` dla usługi TTS).
 - **Zgłoszenie (1.12):** pomysł jak plugin zTTSDialogues (Sefaris, Windows TTS czyta dialogi bez głosu); ma czytać linie bohatera i rozmówcy, z ustawieniami: wył./wł., głos żeński/męski.
 - **Jak działa:** w `DialogMenu::aiOutput` (jedno miejsce dla linii bohatera i NPC) tekst linii idzie do syntezatora mowy telefonu (polski głos, jeśli jest; inaczej język telefonu). Linia trwa tak długo, jak jest czytana: napis zostaje, a gdy czytanie się skończy, dialog idzie dalej (z limitem 3× czas linii + 4 s). Pominięcie linii, zamknięcie dialogu i wyciszenie dźwięków przerywają czytanie.
@@ -293,7 +293,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Głos:** jeśli telefon ma polskie głosy z „female” i „male” w nazwie, wybierany jest odpowiedni; inaczej płeć daje wysokość głosu (kobieta wyżej, mężczyzna niżej). Każdy rozmówca ma lekko inną wysokość (wg numeru głosu NPC z gry), żeby postacie dało się odróżnić.
 - **Nie zrobione:** czytanie linii poza dialogami (okrzyki, rozmowy NPC między sobą), wybór konkretnego głosu z listy telefonu, własny silnik neuronowy (Piper) jako drugi etap. W podwójnym APK (NewBalanceUpdate) `Tts.init` musi być też w `NbGameActivity`.
 - **Do sprawdzenia:** w telefonie jest polski głos (Ustawienia → Zarządzanie ogólne → Zamiana tekstu na mowę); linie bez nagrań są czytane, napis zostaje do końca czytania; tryb „wszystkie” wycisza nagrania; przycisk pominięcia ucina czytanie; zmiana płci/tempa działa od następnej linii.
-- **Test (data):** czeka.
+- **Test (1.12):** działa, bez opóźnień.
 
 ### 319. Efekty lotu specjalnych strzał i bełtów – 🧪 (1.12.2026; ogniste/magiczne/zatrute/poświęcone ✅)
 - **Pliki:** `common/graphics/pfx/nbtrail.cpp/.h` (`NbTrail::ammo`, miękki sprite, `makeSprite`), `common/world/bullet.cpp` (konstruktor pocisku), `common/game/gamescript.cpp/.h` (`nbItemName`).
