@@ -617,9 +617,13 @@ void Controls::buildGame(const Anchor&) {
       const Mobile::Rect r  = ab->rect;
       const float        bw = 170.f, bh = 38.f;
       const float        gap = 6.f*s;
-      const float        x  = r.x-8.f*s-bw*s;   // the column starts above the quick slots bar (52 up from the button)
+      const float        x  = r.x-8.f*s-bw*s;   
+      // the button in the upper half of the screen: the kinds go down from it; in the lower half: up (above the quick slots bar)
+      const bool  down = r.y+r.h/2 < float(height)/2.f;
+      const float y0   = r.y+r.h/2-bh*s/2-(down ? 0.f : 52.f*s);
+      const float dir  = down ? 1.f : -1.f;
       for(int i=0; i<Special::AmmoPickCount; ++i) {
-        auto& o   = add(x, r.y+r.h/2-bh*s/2-52.f*s-float(i)*(bh*s+gap), bw, bh, i<int(ammoLabels.size()) ? ammoLabels[size_t(i)].c_str() : "", Key::Enter);
+        auto& o   = add(x, y0+dir*float(i)*(bh*s+gap), bw, bh, i<int(ammoLabels.size()) ? ammoLabels[size_t(i)].c_str() : "", Key::Enter);
         o.special = Special::AmmoPick+i;
         o.id      = std::string("ammopick")+std::to_string(i);
         }
