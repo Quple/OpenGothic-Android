@@ -11221,34 +11221,28 @@ void GameScript::nbDynamicStamina(uint64_t dt) {
   const bool drain  = sprint || water || fight;
   const bool moving = hero->isJump() || hero->isFalling() || hero->isSlide();
 
-  // the regeneration seen: only while resting (not draining, not in the air, below the max)
-  if(st.dynStaLast>=0.f && !drain && !moving && cur<top) {
-    if(cur>st.dynStaLast)
-      st.dynStaGain += cur-st.dynStaLast;
-    st.dynStaTime += sec;
-    if(st.dynStaTime>=10.f) {
-      const float r = st.dynStaGain/st.dynStaTime;
-      if(r>0.f)
-        st.dynStaRate = st.dynStaRate>0.f ? (st.dynStaRate+r)*0.5f : r;
-      st.dynStaGain = 0.f;
-      st.dynStaTime = 0.f;
-      nbCtx("stamina: regeneration ",st.dynStaRate," per second, drain ",st.dynStaRate*0.5f);
-      }
+  // the speed: the whole bar goes in NB_OG/iStaDrainMs (default 2000 ms); the regeneration is twice as fast (the drain is
+  // half the speed of the regeneration)
+  const int32_t cfg   = Gothic::settingsGetI("NB_OG","iStaDrainMs");
+  const float   drainMs = float(cfg>=300 ? cfg : 2000);
+  const float   drainRate = top/drainMs*1000.f;   // points a second
+  float         delta = 0.f;
+  if(drain)
+    delta = -drainRate*sec; else
+  if(!moving && cur<top)
+    delta = drainRate*2.f*sec;
+  if((delta<0.f && cur<=0.f) || (delta>0.f && cur>=top))
+    delta = 0.f, st.dynStaDrain = 0.f;
+  st.dynStaDrain += delta;
+  if(st.dynStaDrain>-1.f && st.dynStaDrain<1.f) {
+    st.dynStaLast = cur;
+    return;
     }
-  st.dynStaLast = cur;
-
-  if(!drain || cur<=0.f)
-    return;
-  // before the first measurement: the average of the scripts (1 a second + (max/4 + fatigue/5) every 5th second)
-  const float regen = st.dynStaRate>0.f ? st.dynStaRate : 1.f + float(std::max(stm->get_int(),0))/20.f;
-  st.dynStaDrain += regen*0.5f*sec;
-  if(st.dynStaDrain<1.f)
-    return;
-  const int32_t take = int32_t(st.dynStaDrain);
+  const int32_t take = int32_t(st.dynStaDrain);   // toward zero
   st.dynStaDrain -= float(take);
-  const int32_t now = std::max(sta->get_int()-take,0);
+  const int32_t now = std::clamp(sta->get_int()+take,0,int32_t(top));
   sta->set_int(now);
-  st.dynStaLast = float(now);   // our own drain is not a regeneration
+  st.dynStaLast = float(now);
   }
 
 void GameScript::nbHeroStaminaCost(int32_t amount) {
