@@ -713,13 +713,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** ustaw w opcjach „Log” na pełny (Full), podejdź do łucznika w kopalni orków, postój kilka sekund w jego zasięgu i wyślij log (linie `[ctx] archer`). Z nich widać, czy łucznik ma strzały, czy wybiera łuk i co go blokuje.
 - **Test (1.12):** na Androidzie łucznik strzelał – błąd występował tylko na PC (nie w porcie); zamknięte.
 
-### 267. Szybki atak halabardą wolniejszy: ×1,3 zamiast ×2,3 – 🧪 (28.11.2026)
+### 267. Szybki atak halabardą wolniejszy: ×1,3 zamiast ×2,3 – ✅ (28.11.2026)
 - **Pliki:** `common/game/playercontrol.h/.cpp`.
 - **Zgłoszenie (28.11):** broń orków przy ×2,3 jest dobra, halabarda za szybka; ma być ×1,3.
 - **Przyczyna/sposób:** halabarda dostaje te same nakładki animacji co broń orków (`HUMANS_AXEST2`) i włócznia (`Humans_SPST1/2`), więc po nazwie nakładki nie da się jej odróżnić. Port odczytuje flagę skryptu `AIV_HALLBERD` (ustawia ją `EQUIP_2H_*_HALLEBERDE`, zdejmuje `RX_UnequipWeapon`).
 - **Zmiana:** `QuickSpeedHalberd` = 1,3 (`quickMeleeSpeed`). Pozostałe bronie bez zmian (szabla ×1,15, szpada ×1,3, reszta ×2,3).
 - **Do sprawdzenia:** szybki atak halabardą ma tempo ×1,3, po zmianie broni na orkową wraca ×2,3.
-- **Test (data):** czeka.
+- **Test (1.12):** potwierdzone – szybki atak halabardą jest ok.
 
 ### 266. Szybki atak szpadą/rapierem wolniejszy: ×1,3 zamiast ×3,45 – ✅ (28.11.2026)
 - **Pliki:** `common/game/playercontrol.h`.
