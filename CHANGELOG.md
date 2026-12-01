@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **325**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **326**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
-2. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
-3. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
-4. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
-5. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
+1. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
+2. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
+3. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
+4. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
+5. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
 
 ---
 
@@ -283,6 +283,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 325. Strony nowej gry: czytelność i działanie opcji – 🧪 (1.12.2026)
+- **Pliki:** `common/ui/gamemenu.cpp` (`paintTouch`, `execSingle`), `common/ui/gamemenu_main.cpp` (`visibleRows`).
+- **Zgłoszenie (1.12, 3 zrzuty):** gracze piszą, że większość opcji nowej gry nie działa i są nieczytelne (strony „Gothic”, „Gothic” 2/2, „Nightmare”).
+- **Czytelność:** (1) etykiety były ucinane w połowie ekranu („Doświadczenie za przeciwn…”, „Włącz potrzeby (Głód/Pragnienie/…”) – teraz etykieta ma całe miejsce do wartości; za długa jest zmniejszana (do ok. 74%), a gdy to za mało – dzielona na dwie linie (najmniej ok. 40% rozmiaru); (2) wiersz „Wytrzymałość” miał pustą ramkę z maleńkim napisem pod spodem: dwie opcje o długich nazwach („Statyczna (zwykła)|Dynamiczna (nowa)”) trafiały do wąskiego przełącznika ON/OFF i były zmniejszane do 38% – teraz taki wiersz ma szeroką ramkę ze strzałkami < >, jak listy; wąski przełącznik zostaje tylko dla krótkich nazw (Nie/Tak, 50%/100%); (3) teksty skryptu, których lista dotykowa nie pokazywała, są widoczne: opis strony pod tytułem („- Zaawansowany poziom trudności, nie dla początkujących.”, „Zaleca się ustawić wszystko na 100%”), na stronie SnC wszystkie opisy trybów pod wierszami, a podpowiedź zaznaczonego wiersza (np. „Zdrowie potworów, postaci i bossów”, „Rekomendowane ‘Nie’”) na dole; (4) na ekranie jest 10 wierszy zamiast 9 (wiersz niższy o 10%): na stronach trudności są wszystkie opcje, „Dalej” i „Wróć”, a licznik „1 – 9 / 10” znika. Dotyczy też innych ustawień z listą dotykową.
+- **Działanie (przyczyna):** opcje nowej gry czytają skrypty NB (`RX_LoadDiffSettings`, wołane w pierwszej rozmowie z Xardasem: potrzeby, sen, pułapki, mikstury, doświadczenie w grupie, PN/HP na poziom, życie/siła/ochrona potworów, SnC…), ale poziom trudności zapisywał w `Gothic.ini` (`AST/bMainDiff`) tylko plugin NB przy wyborze strony „Gothic”/„Nightmare” – w porcie nikt go nie zapisywał, więc każda nowa gra była „Gothic”, a ustawienia i premie Nightmare (150% życia i ochrony, 200% siły, zapis w dowolnym miejscu…) nie działały.
+- **Poprawka:** otwarcie strony „Gothic” zapisuje `bMainDiff` = 0, strony „Nightmare” = 1 (i `bNewLegPlusNB` = 0; „Nightmare +” – 1/1). Opcje zapisują się jak dotąd (`AST/…` w `Gothic.ini`) i są wczytywane przez skrypty.
+- **Nie sprawdzone / uwaga:** wartość `bMainDiff` (0 Gothic, 1 Nightmare) wynika z odczytu skryptów (`DIFF` = 1 włącza gałąź Nightmare: `RX_NIGHTMARE`, `REALMODE`…), nie z testu w grze. Opcje, które realizuje sam plugin (a nie skrypty), mogą nadal nie działać – lista do sprawdzenia: bBossSpeed (+15% prędkości bossów, `RX_UpdateBossSpeed`), bUseNewMonsters (dodatkowi przeciwnicy – `RX_NewMonsterSpawn`), bMixItemsInLocations (losowe rośliny – `RX_InitModData`), bOptionTraps (pułapki – `ACTIVATE_TRAP`), bOptionSleep (limit snu – `PC_SleepTime_Recover`).
+- **Do sprawdzenia:** Nowa gra → Gothic: wszystkie wiersze czytelne, bez ucięć; „Wytrzymałość bohatera” ma szeroką ramkę i nazwę; Nightmare: opis pod tytułem; po rozpoczęciu gry i rozmowie z Xardasem (log `monster stats`: Nightmare – hp ratio 150, power 200, prot 150, nightmare 1; Gothic – wartości z opcji); potrzeby (głód/pragnienie) i limit snu zgodne z wyborem.
 - **Test (data):** czeka.
 
 ### 324. Płynne przewijanie okna modów + lektor dialogów jako mod JS – ✅ (1.12.2026)

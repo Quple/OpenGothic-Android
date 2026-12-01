@@ -131,7 +131,7 @@ int GameMenu::visibleRows() const {
     return panelGeom().visible;
   if(isButtonList())
     return mainRows().visible;
-  return 9;   // TouchRows of gamemenu.cpp
+  return 10;   // TouchRows of gamemenu.cpp
   }
 
 void GameMenu::paintMainList(Painter& p) {

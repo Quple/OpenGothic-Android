@@ -1170,8 +1170,8 @@ constexpr float TouchLeft       = 0.035f;
 constexpr float TouchRight      = 0.965f;
 constexpr float TouchTop        = 0.20f;
 constexpr float TouchBottom     = 0.902f;
-constexpr float TouchRowHeight  = 0.078f;
-constexpr int   TouchRows       = 9;
+constexpr float TouchRowHeight  = 0.070f;   // NB fix 325: ten rows (the pages of the difficulty have eight options, "Next" and "Back")
+constexpr int   TouchRows       = 10;
 constexpr float TouchLabelX     = 0.10f;
 constexpr float TouchControlX   = 0.49f; // sliders react to touches on the right of it
 constexpr float TouchSliderX    = 0.52f;
@@ -1615,13 +1615,56 @@ void GameMenu::paintTouch(Painter& p) {
       continue;
       }
 
-    p.setScissor(int(float(W)*TouchLeft),yy,int(float(W)*0.44f),rowH);
-    font.drawText(p,left,yText,label);
-    p.setScissor(0,0,W,H);
-
     // values of the options
     const int x1 = int(float(W)*TouchSliderX);
     const int ww = int(float(W)*TouchSliderW);
+
+    // NB fix 325: the label ends where the value begins; a long one is made smaller, then it takes two lines
+    {
+      const float base   = ms*(options ? 0.95f : 1.15f);
+      const int   availW = std::max(40,x1-int(24*ms)-left);
+      auto        lf     = font;
+      lf.setScale(base);
+      const int   tw     = lf.textSize(label).w;
+      if(tw<=availW) {
+        lf.drawText(p,left,yc+lf.pixelSize()/2,label);
+        } else
+      if(float(availW)/float(tw)>=0.74f) {
+        lf.setScale(base*float(availW)/float(tw));
+        lf.drawText(p,left,yc+lf.pixelSize()/2,label);
+        } else {
+        std::string l1, l2;
+        float       k = 0.74f;
+        for(; k>=0.40f; k-=0.03f) {
+          lf.setScale(base*k);
+          l1.clear();
+          l2.clear();
+          size_t at = 0;
+          while(at<=label.size()) {
+            size_t end = label.find(' ',at);
+            if(end==std::string::npos)
+              end = label.size();
+            const std::string word = label.substr(at,end-at);
+            if(l2.empty()) {
+              const std::string t = l1.empty() ? word : l1+" "+word;
+              if(l1.empty() || lf.textSize(t).w<=availW)
+                l1 = t; else
+                l2 = word;
+              } else {
+              l2 += " "+word;
+              }
+            at = end+1;
+            }
+          if(lf.textSize(l1).w<=availW && lf.textSize(l2).w<=availW)
+            break;
+          }
+        const int ph = lf.pixelSize();
+        const int y1 = yc-ph/2-int(1*ms);
+        const int y2 = yc+ph/2+int(1*ms);
+        lf.drawText(p,left,y1+ph/2,l1);
+        lf.drawText(p,left,y2+ph/2,l2);
+        }
+    }
     if(sliderRow) {
       const float value = int(controlId)==touch.slider ? touch.preview :
         Gothic::settingsGetF(control.handle->on_chg_set_option_section,control.handle->on_chg_set_option);
@@ -1641,7 +1684,16 @@ void GameMenu::paintTouch(Painter& p) {
     if(choiceRow) {
       getText(control,textBuf);
       const std::string value = textBuf.data();
-      const bool        toggle = strEnumSize(control.handle->text[0])==2;
+      bool              toggle = strEnumSize(control.handle->text[0])==2;
+      if(toggle) {
+        // NB fix 325: long names ("Statyczna (zwykła)") do not fit the small switch: a box with arrows, like the lists
+        const int pillAvail = int(float(W)*0.17f)-int(70*ms);
+        std::vector<char> name;
+        for(int k=0; k<2 && toggle; ++k) {
+          strEnum(control.handle->text[0],k,name);
+          toggle = font.textSize(name.data()).w<=pillAvail;
+          }
+        }
       const int         ph     = int(float(rowH)*0.66f);
       const int         px     = x1-int(6*ms);
       const int         pw     = toggle ? int(float(W)*0.17f) : ww+int(12*ms);
@@ -1665,6 +1717,73 @@ void GameMenu::paintTouch(Painter& p) {
         }
       }
     touchDivider(p,left,int(float(W)*0.88f),yy+rowH,ms,Hairline,3.f);
+    }
+
+  // NB fix 325: the explanations of the page (the texts of the script that are not buttons) and the hint of the chosen row;
+  // the touch list showed only the heading, so e.g. the modes of SnC or "set everything to 100%" were never seen
+  if(options) {
+    std::vector<std::string> used;
+    for(auto r:rows)
+      used.push_back(touchRowLabel(r,touchControl(r)));
+    std::vector<const Item*> infos;
+    for(const auto& candidate:hItems) {
+      if(!candidate.handle || !candidate.visible || candidate.handle->type!=zenkit::MenuItemType::TEXT ||
+         candidate.handle->text[0].empty() || isSelectable(candidate.handle) || candidate.handle->text[0]==heading ||
+         std::find(used.begin(),used.end(),candidate.handle->text[0])!=used.end())
+        continue;
+      infos.push_back(&candidate);
+      }
+    std::stable_sort(infos.begin(),infos.end(),[](const Item* x, const Item* y) { return x->handle->pos_y<y->handle->pos_y; });
+
+    auto fitLine = [&](const std::string& text, float scale, int maxW, int cx, int baseline) {
+      auto f = Resources::font(Resources::FontType::Normal,scale);
+      float k = scale;
+      while(f.textSize(text).w>maxW && k>scale*0.5f) {
+        k *= 0.95f;
+        f.setScale(k);
+        }
+      f.drawText(p,cx-f.textSize(text).w/2,baseline,text);
+      };
+    if(!infos.empty()) {
+      if(rows.size()>=8) {
+        fitLine(infos.front()->handle->text[0],ms*0.7f,int(float(W)*0.9f),midX,int(float(H)*0.185f));
+        } else {
+        // there is room under the rows: all the lines, wrapped
+        auto f = Resources::font(Resources::FontType::Normal,ms*0.75f);
+        int  y = int(float(H)*(TouchTop+float(rows.size())*TouchRowHeight+0.05f));
+        const int maxW = int(float(W)*0.80f);
+        for(const auto* info:infos) {
+          const std::string& text = info->handle->text[0];
+          std::string line;
+          size_t at = 0;
+          while(at<=text.size()) {
+            size_t end = text.find(' ',at);
+            if(end==std::string::npos)
+              end = text.size();
+            const std::string word = text.substr(at,end-at);
+            const std::string t    = line.empty() ? word : line+" "+word;
+            if(!line.empty() && f.textSize(t).w>maxW) {
+              f.drawText(p,midX-f.textSize(line).w/2,y,line);
+              y   += int(float(f.pixelSize())*1.15f);
+              line = word;
+              } else {
+              line = t;
+              }
+            at = end+1;
+            }
+          if(!line.empty()) {
+            f.drawText(p,midX-f.textSize(line).w/2,y,line);
+            y += int(float(f.pixelSize())*1.15f);
+            }
+          y += int(float(f.pixelSize())*0.5f);
+          }
+        }
+      }
+    if(auto sel=selectedItem()) {
+      const std::string& hint = sel->handle->text[1];
+      if(sel->handle->type==zenkit::MenuItemType::TEXT && !hint.empty())
+        fitLine(hint,ms*0.8f,int(float(W)*0.9f),midX,int(float(H)*0.945f));
+      }
     }
 
   // description of the selected button and the version
@@ -2689,6 +2808,21 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         exitFlag = true;
         break;
       case zenkit::MenuItemSelectAction::START_MENU:
+        // NB fix 325: the difficulty of a new game. The plugin of NB writes it when the page of the level is opened, and the
+        // scripts read it at the start (RX_LoadDiffSettings: bMainDiff 0 - "Gothic", 1 - "Nightmare"). Without it every new game
+        // was "Gothic" and the options of Nightmare had no effect.
+        if(onSelAction_S[i]=="MENU_OPTIONS_GOTHIC") {
+          Gothic::settingsSetI("AST","bMainDiff",0);
+          Gothic::settingsSetI("AST","bNewLegPlusNB",0);
+          } else
+        if(onSelAction_S[i]=="MENU_OPTIONS_NIGHTMARE") {
+          Gothic::settingsSetI("AST","bMainDiff",1);
+          Gothic::settingsSetI("AST","bNewLegPlusNB",0);
+          } else
+        if(onSelAction_S[i]=="MENU_OPTIONS_NIGHTMARE_PLUS") {
+          Gothic::settingsSetI("AST","bMainDiff",1);
+          Gothic::settingsSetI("AST","bNewLegPlusNB",1);
+          }
         if(vm->find_symbol_by_name(onSelAction_S[i]) != nullptr)
           owner.pushMenu(new GameMenu(owner,keyCodec,*vm,onSelAction_S[i],keyClose()));
         break;
