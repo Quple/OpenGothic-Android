@@ -57,7 +57,7 @@ const char* const IconFiles[AndroidInput::IconCount] = {
 
 const char* const SettingNames[Mobile::SettingCount] = {
   "buttons", "resolution", "shadows", "effects", "fps", "deadzone", "sensitivity", "vibration", "gui",
-  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel", "tts", "ttsgender", "ttsspeed"
+  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel", "tts", "ttsgender", "ttsspeed", "freeaim"
   };
 
 // Gives access to the dispatch functions of SystemApi
@@ -204,6 +204,7 @@ int nextValue(int setting, int value) {
     case Mobile::SettingTts:
       return value>=2 ? 0 : value+1;
     case Mobile::SettingTtsGender:
+    case Mobile::SettingFreeAim:
       return value ? 0 : 1;
     case Mobile::SettingTtsSpeed:
       return value<85 ? 85 : value<100 ? 100 : value<115 ? 115 : value<130 ? 130 : value<150 ? 150 : 70;
@@ -241,6 +242,8 @@ std::string settingText(int setting, const std::string& label) {
     return value ? "Dialogue voice: woman" : "Dialogue voice: man";
   if(setting==Mobile::SettingTtsSpeed)
     return "Reading speed: "+std::to_string(value)+"%";
+  if(setting==Mobile::SettingFreeAim)
+    return value ? "Free aiming: ON" : "Free aiming: OFF";
   if(setting==Mobile::SettingPartialFocus)
     return value ? "Partial focus (free side steps): ON" : "Partial focus (free side steps): OFF";
   if(setting==Mobile::SettingPeaceful)
@@ -438,6 +441,9 @@ AndroidInput::Preferences AndroidInput::preferences() {
     ret.ttsFemale = Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsGender])!=0 ? 1 : 0;
     ret.ttsSpeed  = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsSpeed]),50,200);
     }
+  // NB fix 322 (the version 15): the free aiming
+  if(Gothic::settingsGetI(Section,"version")>=15)
+    ret.freeAim = Gothic::settingsGetI(Section,SettingNames[Mobile::SettingFreeAim])!=0 ? 1 : 0;
   return ret;
   }
 
@@ -468,10 +474,11 @@ void AndroidInput::Controller::bind() {
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTts],        def.tts);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],  def.ttsFemale);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed],   def.ttsSpeed);
-    Gothic::settingsSetI(Section,"version",14);
+    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingFreeAim],    def.freeAim);
+    Gothic::settingsSetI(Section,"version",15);
     Gothic::flushSettings();
     } else
-  if(Gothic::settingsGetI(Section,"version")<14) {
+  if(Gothic::settingsGetI(Section,"version")<15) {
     // settings saved before the vibration, the scale of the interface, the fast forward, the side steps and the auto lock were added
     const Preferences def;
     const int version = Gothic::settingsGetI(Section,"version");
@@ -515,7 +522,10 @@ void AndroidInput::Controller::bind() {
       Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],def.ttsFemale);
       Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed], def.ttsSpeed);
       }
-    Gothic::settingsSetI(Section,"version",14);
+    // NB fix 322 (the version 15): the free aiming is on
+    if(version<15)
+      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingFreeAim],def.freeAim);
+    Gothic::settingsSetI(Section,"version",15);
     Gothic::flushSettings();
     }
   loadHudPlaces();
@@ -823,6 +833,7 @@ void AndroidInput::Controller::applyPreferences() {
   controls.features(Scripting::ModHost::inst().fastForwardWanted(),pref.strafe!=0);
   WorldObjects::peacefulFocus.store(pref.peaceful!=0);
   PlayerControl::partialFocus.store(pref.partialFocus!=0);   // NB fix 194
+  PlayerControl::freeAim.store(pref.freeAim!=0);             // NB fix 322
   NbLog::setLevel(pref.logLevel);                             // NB fix 203
   Tts::mode  .store(pref.tts);                                // NB fix 320
   Tts::female.store(pref.ttsFemale);
@@ -1513,6 +1524,23 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
     const float s = controls.unit();
     const Mobile::Rect r = {screenW*0.25f,screenH*0.5f-92*s,screenW*0.5f,60*s};
     drawCentered(p,font,r,"Drag a button to move it, tap it to hide or show it");
+    }
+  // NB fix 322: the crosshair of the free aiming - a green tick in the middle of the screen, with a dark edge
+  if(hud.aimCross && controls.gameLayout() && !controls.settingsVisible()) {
+    const float s  = controls.unit();
+    const float cx = screenW*0.5f, cy = screenH*0.5f;
+    const float k  = 15.f*s;
+    const float x0 = cx-k*0.95f, y0 = cy+k*0.05f;   // the start of the short stroke
+    const float x1 = cx-k*0.30f, y1 = cy+k*0.80f;   // the bottom of the tick
+    const float x2 = cx+k*1.00f, y2 = cy-k*0.85f;   // the end of the long stroke
+    const float th = std::max(3.f,3.2f*s);
+    const Color edge(0.f,0.f,0.f,0.75f), green(0.35f,0.95f,0.35f,0.95f);
+    stroke(p,x0,y0,x1,y1,th+2*s,edge);
+    stroke(p,x1,y1,x2,y2,th+2*s,edge);
+    disc(p,x1,y1,(th+2*s)*0.5f,edge);
+    stroke(p,x0,y0,x1,y1,th,green);
+    stroke(p,x1,y1,x2,y2,th,green);
+    disc(p,x1,y1,th*0.5f,green);
     }
   if(controls.settingsVisible())
     return;

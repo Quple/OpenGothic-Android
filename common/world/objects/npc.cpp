@@ -4903,13 +4903,15 @@ void Npc::commitSpell() {
         dmg[i] = spl.damage_per_level*lvl;
         }
 
-    auto& b = owner.shootSpell(*active, *this, currentTarget);
+    // NB fix 322: the free aiming - the spell flies to the crosshair, not to the focus (and does not follow it)
+    const bool freeAim = isPlayer() && owner.playerAim();
+    auto& b = owner.shootSpell(*active, *this, freeAim ? nullptr : currentTarget);
     ++nbShots;   // NB fix 236
     b.setDamage(dmg);
     b.setOrigin(this);
     b.setTarget(nullptr);
     // NB fix 84: the projectile of the player follows the creature he aims at
-    if(isPlayer() && currentTarget!=nullptr)
+    if(isPlayer() && currentTarget!=nullptr && !freeAim)
       b.setHoming(currentTarget);
     // NB fix 239: no homing for the spells of characters (fix 238 withdrawn) - Gothic has none, they fly straight
     visual.setMagicWeaponKey(owner,SpellFxKey::Init);

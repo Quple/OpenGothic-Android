@@ -199,6 +199,10 @@ class World final {
     /// NB fix 128: a bullet from a point of the model (the stone of a troll leaves its hand, not its feet)
     Bullet&              shootBulletFrom(const Item &itmId, const Npc& npc, const Tempest::Vec3& from, const Npc& target);
     Bullet&              shootSpell(const Item &itm, const Npc &npc, const Npc *target);
+    /// NB fix 322: the free aiming of the player - the point the crosshair (the middle of the screen) points at, set every frame
+    /// by MainWindow while a bow, a crossbow or a spell of a projectile is in the hands. The shots go to this point, not to the focus.
+    void                 setPlayerAim(const Tempest::Vec3& point, bool on);
+    bool                 playerAim(Tempest::Vec3* point=nullptr) const;
 
     void                 sendPassivePerc  (Npc& self, Npc& other, int32_t perc);
     void                 sendPassivePerc  (Npc& self, Npc& other, Npc& victim, int32_t perc);
@@ -235,6 +239,9 @@ class World final {
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
+    Tempest::Vec3        aimPoint = {};     // NB fix 322
+    bool                 aimOn    = false;
+    uint64_t             aimAt    = 0;
     static inline std::atomic<uint32_t> serialCounter{0};
     const uint32_t                      serial = ++serialCounter;   // NB fix 117
     const zenkit::IFocus& searchPolicy(const Npc& pl, TargetCollect& collAlgo, TargetType& collType, WorldObjects::SearchFlg& opt) const;

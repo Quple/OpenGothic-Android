@@ -74,6 +74,7 @@ struct Preferences {
   int tts          = 0;  // NB fix 320: the reading of the dialogues - 0 off, 1 the lines without a recording, 2 all
   int ttsFemale    = 0;  // NB fix 320: the voice of the reading - 0 a man, 1 a woman
   int ttsSpeed     = 100;// NB fix 320: the speed of the reading, percent
+  int freeAim      = 1;  // NB fix 322: the free aiming of the bow, the crossbow and the spells
   int padStyle    = 0;   // the left stick of a gamepad: 0 walks where it points (a diagonal), 1 as the touch stick (a turn, a side step with a weapon drawn)
   };
 
@@ -98,6 +99,7 @@ class Controller {
       bool  targetLocked = false;
       bool  fastForward  = false;
       bool  sprint       = false;   // the sprint of New Balance is on (NB fix 40)
+      bool  aimCross     = false;   // NB fix 322: the crosshair of the free aiming (the middle of the screen)
       bool  summonPassive = false;  // NB fix 131: the summoned creatures do not attack (RX_SummonMode)
       int   summonCallCd  = 0;      // NB fix 176: the seconds until the summons can be called to the hero again
       // NB fix 111: the wheel of the quick choice - the name (UTF-8) and the number of the item of every slot

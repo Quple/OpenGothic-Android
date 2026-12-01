@@ -2769,6 +2769,58 @@ void MainWindow::updateMobileOverlay() {
     hud.summonPassive = w->script().nbSummonsPassive();        // NB fix 131
     hud.summonCallCd  = w->script().nbSummonsCallCooldown();   // NB fix 176
     }
+
+  // NB fix 322: the free aiming - while a bow, a crossbow or a spell of a projectile is in the hands, the crosshair is the middle
+  // of the screen; the point it points at (the first hit of the ray, the place of a creature on it, or a point far away) is where
+  // the arrows and the spells go (World::playerAim). With a locked target the classic aiming at it stays.
+  {
+  auto* w2  = Gothic::inst().world();
+  auto* pl2 = Gothic::inst().player();
+  auto* cam = Gothic::inst().camera();
+  bool  on  = false;
+  if(w2!=nullptr && pl2!=nullptr && cam!=nullptr && PlayerControl::freeAim.load() && mobileContext()==Mobile::Mode::Game &&
+     !androidControls.settingsVisible() && !cam->isCutscene() && !Gothic::inst().isPause() && !dialogs.isActive() &&
+     !player.hasLock() && !pl2->isDown()) {
+    const auto ws2 = pl2->weaponState();
+    if(ws2==WeaponState::Bow || ws2==WeaponState::CBow)
+      on = pl2->currentRangedWeapon()!=nullptr; else
+    if(ws2==WeaponState::Mage) {
+      auto* it = pl2->inventory().activeWeapon();
+      on = it!=nullptr && it->isSpellOrRune() && it->isSpellShoot();
+      }
+    }
+  PlayerControl::freeAimNow.store(on);
+  hud.aimCross = on;
+  if(on) {
+    auto inv = cam->viewProj();
+    inv.inverse();
+    Tempest::Vec3 a(0.f,0.f,0.f), b(0.f,0.f,0.5f);   // the middle of the screen: the near and the far point
+    inv.project(a);
+    inv.project(b);
+    auto dir = b-a;
+    if(dir.length()>0.001f) {
+      dir = dir/dir.length();
+      // from the depth of the hero: the camera stands behind him, his body is not in the way
+      const float d    = std::max(0.f,Tempest::Vec3::dotProduct(pl2->position()-a,dir));
+      const auto  from = a+dir*d;
+      const auto  to   = from+dir*8000.f;
+      Tempest::Vec3 point = to;
+      if(auto* phys = w2->physic()) {
+        const auto hit = phys->rayNpc(from,to,pl2);
+        if(hit.npcHit!=nullptr) {
+          const float k = std::max(0.f,Tempest::Vec3::dotProduct(hit.npcHit->collosionCenter()-from,dir));
+          point = from+dir*k;
+          } else
+        if(hit.hasCol)
+          point = hit.v;
+        }
+      w2->setPlayerAim(point,true);
+      }
+    } else
+  if(w2!=nullptr) {
+    w2->setPlayerAim({},false);
+    }
+  }
   if(mobileContext()==Mobile::Mode::Inventory)
     hud.useLabel = std::string(inventory.mobileActionLabel());
 

@@ -109,6 +109,7 @@ enum Setting : int {
   SettingTts,          // NB fix 320: the reading of the dialogues - off, only the lines without a recording, all
   SettingTtsGender,    // NB fix 320: the voice of the reading - a man, a woman
   SettingTtsSpeed,     // NB fix 320: the speed of the reading, percent
+  SettingFreeAim,      // NB fix 322: the free aiming of the bow, the crossbow and the spells (the crosshair in the middle)
   SettingCount
   };
 static_assert(int(Special::FirstSetting)+int(SettingCount)<=96, "the ids of the rows of the settings");

@@ -1022,12 +1022,13 @@ void PlayerControl::implMove(uint64_t dt) {
 
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     if(actrl[ActGeneric] || actrl[ActForward]) {
-      if(auto other = pl.target()) {
+      // NB fix 322: with the free aiming the hero does not turn to the focus, the camera aims
+      if(auto other = freeAimNow.load() ? nullptr : pl.target()) {
         auto dp = other->position()-pl.position();
         pl.turnTo(dp.x,dp.z,true,dt);
         pl.aimBow();
         }
-      else if(currentFocus.interactive!=nullptr) {
+      else if(currentFocus.interactive!=nullptr && !freeAimNow.load()) {
         auto dp = currentFocus.interactive->position()-pl.position();
         pl.turnTo(dp.x,dp.z,false,dt);
         pl.aimBow();

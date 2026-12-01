@@ -748,6 +748,21 @@ size_t World::hasItems(std::string_view tag, size_t itemCls) {
   return wobj.hasItems(tag,itemCls);
   }
 
+void World::setPlayerAim(const Tempest::Vec3& point, bool on) {
+  aimOn    = on;
+  aimPoint = point;
+  aimAt    = tickCount();
+  }
+
+bool World::playerAim(Tempest::Vec3* point) const {
+  // the point is set every frame: a stale one (the game was paused, the window did not draw) is not used
+  if(!aimOn || tickCount()-aimAt>400)
+    return false;
+  if(point!=nullptr)
+    *point = aimPoint;
+  return true;
+  }
+
 Bullet& World::shootSpell(const Item &itm, const Npc &npc, const Npc *target) {
   Tempest::Vec3   dir     = {1.f,0.f,0.f};
   auto            pos     = npc.collosionCenter();
@@ -768,6 +783,12 @@ Bullet& World::shootSpell(const Item &itm, const Npc &npc, const Npc *target) {
     dir.x = std::cos(a);
     dir.z = std::sin(a);
     pos  = npc.mapWeaponBone();
+    // NB fix 322: the free aiming - to the point of the crosshair, with the pitch
+    if(Tempest::Vec3 ap; npc.isPlayer() && playerAim(&ap)) {
+      const auto d = ap-pos;
+      if(d.length()>1.f)
+        dir = d/d.length();
+      }
     }
 
   auto& b = wobj.shootBullet(itm, pos, dir, tgRange, DynamicWorld::spellSpeed);
@@ -778,6 +799,20 @@ Bullet& World::shootSpell(const Item &itm, const Npc &npc, const Npc *target) {
 Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, const Interactive* inter) {
   Tempest::Vec3 dir = {1.f,0.f,0.f};
   auto          pos = npc.mapWeaponBone();
+
+  // NB fix 322: the free aiming of the player - the arrow flies to the point of the crosshair (the focus does not matter)
+  if(Tempest::Vec3 ap; npc.isPlayer() && playerAim(&ap)) {
+    dir = ap-pos;
+    float lxz   = std::max(std::sqrt(dir.x*dir.x+dir.z*dir.z),50.f);
+    float speed = DynamicWorld::bulletSpeed;
+    float t     = lxz/speed;
+    dir/=t;
+    dir.y += 0.5f*DynamicWorld::gravity*t;
+    auto& b = wobj.shootBullet(itm, pos, dir, 0, DynamicWorld::bulletSpeed);
+    wobj.setLastShotOrigin(0xFFFFFFFEu);
+    b.setTarget(nullptr);
+    return b;
+    }
 
   if(target!=nullptr) {
     dir = target->collosionCenter() - pos;

@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **322**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **323**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
-2. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
-3. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
-4. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
-5. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
+1. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: zielony celownik „ptaszek” na środku ekranu, strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
+2. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
+3. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
+4. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
+5. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
 
 ---
 
@@ -283,6 +283,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 322. Wolne celowanie łukiem, kuszą i czarami – 🧪 (1.12.2026)
+- **Pliki:** `common/mainwindow.cpp` (punkt celu z kamery co klatkę), `common/world/world.cpp/.h` (`setPlayerAim`, `playerAim`, strzał i czar do punktu celu), `common/world/objects/npc.cpp` (`commitSpell`), `common/game/playercontrol.cpp/.h` (`freeAim`, `freeAimNow`; bohater nie obraca się do fokusu), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (celownik, opcja „Free aiming”, wersja ustawień 15).
+- **Zgłoszenie (1.12, zrzuty z PC):** wolne celowanie magią i łukiem/kuszą z celownikiem – zielony „ptaszek”.
+- **Jak działa:** gdy bohater trzyma łuk, kuszę albo czar-pocisk (kula ognia, lodowa strzała itp.), na środku ekranu pojawia się zielony celownik. Strzały i czary lecą w punkt, na który wskazuje: pierwsze trafienie promienia z kamery (teren, obiekt), miejsce stworzenia na promieniu albo punkt 80 m dalej. Strzała leci po łuku z poprawką na grawitację, czar prosto, oba z pochyleniem w górę i w dół (dotąd bez celu strzały leciały poziomo). Fokus nie ma znaczenia: bohater nie obraca się do stworzenia w fokusie, czar nie goni celu.
+- **Zablokowany cel (Z/lock):** celowanie jak dotąd – do zablokowanego stworzenia, bez celownika. Czary nie będące pociskami (leczenie, przywołania itd.) i broń biała bez zmian.
+- **Opcja:** „Free aiming” w grupie CONTROLS, domyślnie ON; OFF przywraca dotychczasowe celowanie w fokus.
+- **Nie zrobione:** zmiana koloru celownika nad wrogiem, przybliżenie kamery przy celowaniu, przesunięcie celownika palcem.
+- **Do sprawdzenia:** celownik widać z łukiem, kuszą i runą pocisku (nie widać z mieczem ani przy leczeniu); strzały i czary lecą w środek celownika, także w górę i w dół; w wroga w fokusie bez blokady też trafiają tam, gdzie celownik; blokada celu nadal działa; opcja OFF wraca do starego zachowania; magiczne i ogniste strzały nadal mają efekty.
 - **Test (data):** czeka.
 
 ### 321. Nowa strona ustawień + naprawa „Reading speed: 0%” – ✅ (1.12.2026)

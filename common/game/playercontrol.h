@@ -27,6 +27,8 @@ class PlayerControl final {
     /// the blow forward (the touch screen has the controls of Gothic 2 otherwise, where only the attack key strikes)
     static inline std::atomic<bool> quickCombo{false};
     static inline std::atomic<bool> partialFocus{false};   // NB fix 194: the setting "Partial focus"
+    static inline std::atomic<bool> freeAim{true};         // NB fix 322: the setting "Free aiming"
+    static inline std::atomic<bool> freeAimNow{false};     // NB fix 322: the free aiming works now (a bow, a crossbow or a spell in the hands)
     void  quickAttack();   // NB fix 96: QUICK of the touch screen
     void  nbQuickTimesSane(uint64_t now);   // NB fix 300
     bool  nbReleaseStuckMove(bool forward, bool back);   // NB fix 133
