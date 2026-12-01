@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **326**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **327**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
-2. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
-3. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
-4. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
-5. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
+1. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
+2. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
+3. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
+4. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
+5. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
 
 ---
 
@@ -283,6 +283,17 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)
+- **Pliki:** `common/ui/gamemenu.cpp` (`execSingle`, wejście na stronę „Gothic”), `common/game/gamescript.cpp` (log `monster stats`).
+- **Zgłoszenie (1.12, od gracza):** zmiana „PN na poziom” przy nowej grze nic nie zmienia – na minimum i na maksimum po awansie dostaje 8.
+- **Co sprawdziłem:** uruchomiłem skrypty NB na komputerze (`RX_LoadDiffSettings` + `RX_GetPlayerLPPerLevel` z podstawionymi ustawieniami). Gdy gra jest „Gothic” (`bMainDiff` = 0), PN na poziom = wartość opcji (0–20, w trybie SnC połowa) – opcja działa. Gdy skrypt uzna grę za Nightmare (`RX_NIGHTMARE` = 1), opcja jest ignorowana, a PN idą z tabeli: poziomy 1–10 → 10, 11–15 → 8, do 25 → 7, do 40 → 6…; z „Utrudniony Nightmare” = Tak → 8 do 5. poziomu, 7 do 10., 6 do 15. – „8” u gracza pasuje do jednej z tych tabel, więc jego gra była w trybie Nightmare.
+- **Przyczyna:** `bIsGothicNightmare` to opcja ze strony Nightmare („Zapisywanie w dowolnym miejscu”, w skrypcie – „Gothic Nightmare”): gdy jest > 0, skrypt ustawia `RX_NIGHTMARE` = 1, także gdy wybrano stronę „Gothic”. Wartość zostaje w `Gothic.ini` do pierwszej rozmowy z Xardasem, więc po wejściu na stronę Nightmare i powrocie (albo przerwaniu nowej gry) następna gra „Gothic” była Nightmare.
+- **Poprawka:** wejście na stronę „Gothic” zeruje także `bIsGothicNightmare` i `bIsArenaNightmare` (razem z `bMainDiff` = 0).
+- **Diagnostyka:** linia logu `monster stats` ma teraz też „LP per level (Gothic)” (PN z opcji), „SnC” i „bMainDiff” – widać, w jakim trybie jest gra.
+- **Nie sprawdzone:** nie wiem, której ścieżki użył gracz (starsza wersja bez poprawki 325 też mogła mieć stare wartości w `Gothic.ini`). Gra już rozpoczęta zostaje w trybie, który skrypt wybrał przy rozmowie z Xardasem.
+- **Do sprawdzenia:** wejdź na Nightmare, ustaw „Zapisywanie w dowolnym miejscu” = Tak, wróć i wybierz Gothic: ustaw PN na 5 – po awansie na 2. poziom powinno być 5 (log: LP per level 5, nightmare 0); w Nightmare PN idą z tabeli (10 na początku).
 - **Test (data):** czeka.
 
 ### 325. Strony nowej gry: czytelność i działanie opcji – 🧪 (1.12.2026)

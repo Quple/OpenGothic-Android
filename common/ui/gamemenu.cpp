@@ -2844,6 +2844,11 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         if(onSelAction_S[i]=="MENU_OPTIONS_GOTHIC") {
           Gothic::settingsSetI("AST","bMainDiff",0);
           Gothic::settingsSetI("AST","bNewLegPlusNB",0);
+          // NB fix 326: the options of the Nightmare page stay in Gothic.ini; "Zapisywanie w dowolnym miejscu" (bIsGothicNightmare)
+          // makes the scripts treat a "Gothic" game as Nightmare (tables of LP per level, 150% of the life...) and the
+          // "PN na poziom" of this page is ignored
+          Gothic::settingsSetI("AST","bIsGothicNightmare",0);
+          Gothic::settingsSetI("AST","bIsArenaNightmare",0);
           } else
         if(onSelAction_S[i]=="MENU_OPTIONS_NIGHTMARE") {
           Gothic::settingsSetI("AST","bMainDiff",1);

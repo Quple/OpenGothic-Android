@@ -10830,7 +10830,8 @@ void GameScript::nbMonsterStatsTick() {
   vm.global_self()->set_instance(prevSelf);
   if(done>0)
     nbCtx("monster stats: ",done," npcs (hp ratio ",nbIntVar("RX_MONSTERHPRATIO"),", power ",nbIntVar("RX_MONSTERPOWER"),
-          ", prot ",nbIntVar("RX_MONSTERPROTRATIO"),", nightmare ",nbIntVar("RX_NIGHTMARE"),")");
+          ", prot ",nbIntVar("RX_MONSTERPROTRATIO"),", nightmare ",nbIntVar("RX_NIGHTMARE"),", LP per level (Gothic) ",
+          nbIntVar("RX_POINTS"),", SnC ",nbIntVar("RX_FMODE"),", bMainDiff ",Gothic::settingsGetI("AST","bMainDiff"),")");
   }
 
 void GameScript::nbTransformTick(uint64_t dt) {
