@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – 🧪
+1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
 2. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 3. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
 4. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – 🧪 (1.12.2026)
+### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – ✅ (1.12.2026)
 - **Pliki:** `common/game/playercontrol.h/.cpp` (`quickMeleeSpeed`, `QuickSpeedMelee`).
 - **Zgłoszenie (1.12):** pałka (×2,3) ma być ×1,3, a skoro to dotyczy wszystkich broni z tym tempem – także stalowa włócznia i Srebrny Księżyc (te dwie najpierw były ×1,15, potem doprecyzowane).
 - **Zmiana:** każda broń, która miała ×2,3 (jednoręczne, dwuręczne, włócznie, pałka), ma ×1,3 (`QuickSpeedMelee`); **Dopisek 1 (1.12):** ×1,3 wciąż za szybko – o połowę wolniej, czyli ×0,65 (poniżej zwykłego tempa animacji; halabarda, szpada, szabla, czary i broń orków bez zmian); broń orków zostaje ×2,3 (`QuickSpeedOrc`) – rozpoznawana po nazwie instancji (zawiera `ORC`, bez `ORCSLAYER`) lub po nakładce stylu orków `HUMANS_AXEST2`. Pierwsza wersja zwolniła też broń orków – tak nie miało być (gracz z Discorda zauważył, że ×2,3 dotyczyło tylko jej). Bez zmian: halabarda ×1,3 (267), szpada ×1,3 (266), szabla ×1,15 (stała, wcześniej liczona jako połowa 2,3), czary ×1,3.
@@ -295,7 +295,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Dopisek 5 (1.12):** włócznie ×0,6 (wybór użytkownika).
 - **Dopisek 6 (1.12):** włócznia ma animację przy ziemi, więc Quick wygląda źle przy każdym tempie – Quick jest wyłączony z włócznią w ręku (przycisk znika, dotknięcie nic nie robi; `PlayerControl::isSpear`). Halabarda i broń orków ją zachowują. Tempo ×0,6 zostaje w kodzie, nieużywane.
 - **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,0, włócznia – przycisk Quick znika; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
-- **Test (data):** czeka.
+- **Test (1.12):** potwierdzone – Quick wyłączony z włócznią działa.
 
 ### 328. Wytrzymałość dynamiczna: zużycie – ✅ (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbDynamicStamina`, wołane co klatkę w ticku NB).
@@ -414,7 +414,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka 2 (1.12):** znikał przycisk strzału z łukiem: wybrane zatrute strzały skończyły się (0 w plecaku), a rodzaj zostawał ustawiony – bez amunicji nie ma czym strzelać, więc akcja była niedostępna. Teraz, gdy skończy się wybrany rodzaj strzał/bełtów, port sam przełącza na następny, który jest w plecaku (zwykłe są pierwsze), i pokazuje komunikat skryptu „Używasz…” – 🧪.
 - **Poprawka (1.12):** pozycja przycisku „AMMO” ustawiona w edytorze HUD resetowała się po restarcie gry (`ammo` nie było na liście zapisywanych przycisków, `HudIds`) – teraz jest zapisywana razem z rozmiarem i ukryciem – 🧪.
 
-### 317. Uniki bohatera – 🧪 (30.11.2026)
+### 317. Uniki bohatera – ✅ (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroDodgeChance`, `nbHeroDodge`), `common/world/objects/npc.cpp` (`takeDamage`), `common/game/nboptions.h` (`[NB_OG] bDodge`), `common/game/nbtexts.h` (`sDodge`).
 - **Zgłoszenie (30.11):** sprawdzić, jak działają uniki w NB (zbroja dodaje % uniku; ile jest na starcie).
 - **Jak to liczy PC (skrypty + `UNION_ABI.DLL`):** uniki robi plugin w hooku obrażeń bohatera (0x10374B0A), skrypty tylko ustawiają zmienne. Szansa (0x100A98B0) = `RX_DodgeChange` (zbroja) + `RX_DodgeChangeHelm` + umiejętność zwiadowcy „Unik” (`RX_Scout_Skill_Evade`: poziom 1 = +2, poziom 2 = +5 łącznie; wampir: `RX_Vamp_Skill_Evade` tak samo) + efekty (wampirza premia +5%, karma „zdrajca” +25%, do 45% z darem 62). Rzut (0x100323F0): `rand()%101 <= szansa`. Udany unik: cios nie robi nic, `RX_LastDamageWasDodged` = 1, napis `sDodge`; tylko upadek (`DAM_FALL`) nie da się uniknąć.
@@ -429,7 +429,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Opis w ekwipunku (1.12.2026):** przy zbrojach z unikiem opis pokazuje „Unik (%): N” (ten sam napis co na stronie statystyk) obok wagi. Wartość bierze się ze skryptu `Equip_*` zbroi (to, co dostaje `RX_DodgeChange`) – 79 zbroi i hełmów. Dotąd pokazywała ją tylko ukryta linia tekstu przedmiotu, którą port nadpisywał wagą (`nbiteminfo.h`, `armorDodge`). Szaty magów (KDW/KDF, `ITAR_MAGE_AV`) mają w tekstach „Unik: 8–12%”, ale ich skrypty `Equip_*` nie ustawiają uniku, więc przy nich linii nie ma. Mikstura „Zamieć” ma swój opis „+50% do szansy na uniknięcie ataku”.
 - **Nie zrobione:** karma („zdrajca” +25%, wyłączenie uników), dar 62 (limit 45%) – karmy port nie liczy; premia wampira +5% (komunikat `RX_VampMessageFamBuff_2`) – nie znalazłem zmiennej, która ją włącza.
 - **Do sprawdzenia:** założyć zbroję z „Unik: 15%” (strona 4 statystyk: Unik 15) i dać się bić potworowi – ok. co 7. cios ma przejść bez obrażeń, z napisem „Unik!” i wpisem `[ctx] dodge` w logu; bez zbroi uników nie ma; wyłączenie „Uniki bohatera” – cios zawsze trafia. Mikstura „Zamieć” (konsola: `insert ItPo_RarePotion_06`): po wypiciu mniej więcej co drugi cios omija bohatera przez 10 min, potem koniec (w logu `potion Zamiec: the time is up`). Przewrotki z talentem „Szybkie reagowanie” (zręczność 200+) i unik z łukiem (300+): w logu `dodge: roll …`.
-- **Test (data):** czeka.
+- **Test (1.12):** unik wszedł w walce z Laresem – działa.
 
 ### 316. Napisy końcowe po ukończeniu gry – ✅ (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`RX_ADDTITLESTEXT`, `RX_TITLESSTART`, `NbTitleLine`), `common/gothic.h` (`onTitles`), `common/ui/dialogmenu.cpp/.h` (`startTitles`, rysowanie), `common/mainwindow.cpp`.
