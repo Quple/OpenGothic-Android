@@ -58,7 +58,7 @@ class PlayerControl final {
     static constexpr float    QuickSpeedHalberd = 1.3f;
     // NB fix 329: every other melee weapon (one-handed, two-handed, spears, club) 1.0 (was QuickSpeed 2.3, then 1.3, 0.65)
     static constexpr float    QuickSpeedMelee = 1.0f;    // 1.3 too fast, 0.65 too slow (1.12)
-    static constexpr float    QuickSpeedSpear = 0.57f;   // 0.65 too fast, 0.5 a bit slow (1.12)
+    static constexpr float    QuickSpeedSpear = 0.6f;    // 0.65 too fast, 0.5 a bit slow, 0.6 chosen (1.12)
     static constexpr float    QuickSpeedOrc   = QuickSpeed;   // NB fix 329: the orcish weapons keep 2.3
     float          quickSpeedNow = QuickSpeed;
     static float   quickMeleeSpeed(const Npc& pl);
