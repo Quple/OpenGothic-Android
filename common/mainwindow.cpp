@@ -2792,6 +2792,7 @@ void MainWindow::updateMobileOverlay() {
     }
   PlayerControl::freeAimNow.store(on);
   hud.aimCross = on;
+  hud.aimInRange = false;
   if(on) {
     auto inv = cam->viewProj();
     inv.inverse();
@@ -2812,13 +2813,28 @@ void MainWindow::updateMobileOverlay() {
         if(hit.npcHit!=nullptr) {
           const float k = std::max(0.f,Tempest::Vec3::dotProduct(hit.npcHit->collosionCenter()-from,dir));
           point = from+dir*k;
-          // green: a living creature is under the crosshair and in range (measured from the hero)
-          hud.aimInRange = !hit.npcHit->isDown() && (hit.npcHit->position()-pl2->position()).length()<=Mobile::Special::AimRange;
           } else
         if(hit.hasCol)
           point = hit.v;
         }
       w2->setPlayerAim(point,true);
+      // green: a living creature in range is near the crosshair (a ray is too thin for a hit: a circle of the screen)
+      const auto  vp   = cam->viewProj();
+      const float fw   = float(w()), fh = float(h());
+      const float cxp  = fw*0.5f, cyp = fh*Mobile::Special::AimScreenY;
+      const float tol  = fh*0.10f;
+      w2->detectNpc(pl2->position(),Mobile::Special::AimRange,[&](Npc& n) {
+        if(&n==pl2 || n.isDown() || n.isDead())
+          return;
+        auto  c  = n.collosionCenter();
+        float pw = 1.f;
+        vp.project(c.x,c.y,c.z,pw);
+        if(pw<=0.f)
+          return;
+        const float px = (0.5f*(c.x/pw)+0.5f)*fw, py = (0.5f*(c.y/pw)+0.5f)*fh;
+        if(std::abs(px-cxp)<=tol && std::abs(py-cyp)<=tol)
+          hud.aimInRange = true;
+        });
       }
     } else
   if(w2!=nullptr) {

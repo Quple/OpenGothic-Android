@@ -1532,28 +1532,42 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
     const float cx = screenW*0.5f, cy = screenH*Mobile::Special::AimScreenY;
     const Color edge(0.f,0.f,0.f,0.7f);
     const Color col = hud.aimInRange ? Color(0.30f,0.95f,0.30f,0.95f) : Color(1.f,1.f,1.f,0.95f);
-    // a V of the half width w: both arms of the same length, the bottom at (x, y)
-    auto tick = [&](float x, float y, float w, float th) {
-      const float lx = x-w, rx = x+w, ty = y-w*0.62f;
-      stroke(p,lx,ty,x,y,th+2*s,edge);
-      stroke(p,x,y,rx,ty,th+2*s,edge);
-      disc(p,x,y,(th+2*s)*0.5f,edge);
-      disc(p,lx,ty,(th+2*s)*0.5f,edge);
-      disc(p,rx,ty,(th+2*s)*0.5f,edge);
-      stroke(p,lx,ty,x,y,th,col);
-      stroke(p,x,y,rx,ty,th,col);
+    // a V of the half width w pointing along the angle ang (the tip at (x, y)): both arms of the same length
+    auto tick = [&](float x, float y, float w, float th, float ang) {
+      const float ca = std::cos(ang), sa = std::sin(ang);
+      auto arm = [&](float dx, float dy, float& ox, float& oy) {   // the end of an arm: (dx, dy) of the V pointing down, rotated
+        ox = x+dx*ca-dy*sa;
+        oy = y+dx*sa+dy*ca;
+        };
+      float lx,ly,rx,ry;
+      arm(-w,-w*0.62f,lx,ly);
+      arm( w,-w*0.62f,rx,ry);
+      const float te = th+2*s;
+      stroke(p,lx,ly,x,y,te,edge);
+      stroke(p,x,y,rx,ry,te,edge);
+      disc(p,x,y,te*0.5f,edge);
+      disc(p,lx,ly,te*0.5f,edge);
+      disc(p,rx,ry,te*0.5f,edge);
+      stroke(p,lx,ly,x,y,th,col);
+      stroke(p,x,y,rx,ry,th,col);
       disc(p,x,y,th*0.5f,col);
-      disc(p,lx,ty,th*0.5f,col);
-      disc(p,rx,ty,th*0.5f,col);
+      disc(p,lx,ly,th*0.5f,col);
+      disc(p,rx,ry,th*0.5f,col);
       };
     if(hud.aimMagic) {
-      const float k  = 13.f*s;
-      const float th = std::max(2.5f,2.6f*s);
-      tick(cx,         cy-0.55f*k, 0.62f*k, th);   // the top
-      tick(cx-1.15f*k, cy+1.05f*k, 0.62f*k, th);   // the lower left
-      tick(cx+1.15f*k, cy+1.05f*k, 0.62f*k, th);   // the lower right
+      // three small V's in a triangle, each tip pointing at the middle: the top one down, the lower ones up and inward
+      const float k  = 11.f*s;
+      const float th = std::max(2.f,2.f*s);
+      const float w  = 0.55f*k;
+      const float r  = 1.0f*k;                       // the distance of the tips from the middle
+      const float pi = 3.14159265f;
+      for(int i=0;i<3;++i) {
+        const float a  = -pi*0.5f+float(i)*2.f*pi/3.f;   // the top, the lower right, the lower left
+        const float tx = cx+r*std::cos(a), ty = cy+r*std::sin(a);
+        tick(tx,ty,w,th,a+pi*0.5f);                  // the tip towards the middle (the V open away from it)
+        }
       } else {
-      tick(cx,cy+0.55f*20.f*s,20.f*s,std::max(3.f,3.4f*s));
+      tick(cx,cy+0.45f*13.f*s,13.f*s,std::max(2.5f,2.6f*s),0.f);
       }
     }
 
