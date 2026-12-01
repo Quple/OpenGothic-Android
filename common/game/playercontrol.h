@@ -51,7 +51,7 @@ class PlayerControl final {
     // NB fix 115: the speed of QUICK by the fighting style of New Balance. The animations of the styles have their own
     // tempo: the sabre (HUMANS_1HDEXST*) is fast by itself, the rapier (HUMANS_RAPIER_ST*) slow; the orcish weapons and
     // the other styles keep QuickSpeed
-    static constexpr float    QuickSpeedSaber  = 1.15f;
+    static constexpr float    QuickSpeedSaber  = 1.0f;    // NB fix 329: was 1.15
     static constexpr float    QuickSpeedRapier = 1.3f;              // NB fix 266 (was 3.45)
     // NB fix 267: the halberd shares the overlay (HUMANS_AXEST2 / Humans_SPST*) with the orcish weapon and the spear, so it is
     // told by the script flag AIV_HALLBERD (set by EQUIP_2H_*_HALLEBERDE, cleared by RX_UnequipWeapon)

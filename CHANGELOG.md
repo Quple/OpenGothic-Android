@@ -294,6 +294,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Dopisek 4 (1.12):** ×0,65 za szybko, ×0,5 lekko za wolno → włócznie ×0,57 (środek).
 - **Dopisek 5 (1.12):** włócznie ×0,6 (wybór użytkownika).
 - **Dopisek 6 (1.12):** włócznia ma animację przy ziemi, więc Quick wygląda źle przy każdym tempie – Quick jest wyłączony z włócznią w ręku (przycisk znika, dotknięcie nic nie robi; `PlayerControl::isSpear`). Halabarda i broń orków ją zachowują. Tempo ×0,6 zostaje w kodzie, nieużywane.
+- **Dopisek 7 (1.12):** szable (styl `HUMANS_1HDEXST`, w tym sztylet kapłanki Avabyul `ITMW_AVABUL_DAGGER`) ×1,0 zamiast ×1,15 (`QuickSpeedSaber`).
 - **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,0, włócznia – przycisk Quick znika; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
 - **Test (1.12):** potwierdzone – Quick wyłączony z włócznią działa.
 
