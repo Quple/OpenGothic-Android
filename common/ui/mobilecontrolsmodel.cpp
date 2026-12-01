@@ -416,7 +416,7 @@ void Controls::buildSettings(const Anchor& a) {
     {"INTERFACE", 0, {SettingButtons,SettingGui,SettingHudNumbers,SettingHudXp}, false},
     {"DIALOGUES", 0, {SettingTts,SettingTtsGender,SettingTtsSpeed}, false},
     {"CONTROLS",  1, {SettingDeadzone,SettingSensitivity,SettingVibration,SettingPadStyle,SettingStrafe,SettingAutoLock,
-                      SettingPeaceful,SettingPartialFocus,SettingFreeAim,SettingSpeed}, false},
+                      SettingPeaceful,SettingPartialFocus,SettingSpeed}, false},
     {"SYSTEM",    1, {SettingLogLevel}, true}   // the editor of the HUD is the last row
     };
   for(auto& g:groups) {

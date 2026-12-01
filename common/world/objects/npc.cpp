@@ -6188,6 +6188,7 @@ bool Npc::shootBow(Interactive* focOverride) {
   auto rgn = currentRangedWeapon();
   if(isPlayer() && owner.playerAim()) {
     b.setHitChance(2.f);   // NB fix 322: the free aiming - the skill is in the scatter of the shot (World::shootBullet), no second roll
+    owner.script().nbHeroStaminaCost(12);   // and the shot takes the stamina (12 of ATR_STAMINA_MAX*10, like the TrueShot needs)
     if(Gothic::inst().version().game==1 && rgn!=nullptr)
       b.setCritChance(float(talentsVl[rgn->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW])/100.f);
     } else

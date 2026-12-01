@@ -214,6 +214,7 @@ class GameScript final {
     bool             nbCanBreakLock(const Interactive* mob) const;
     void             nbSetFocusMob(Interactive* mob);
     void             nbSetFocusNpc(Npc* npc);   // NB fix 149
+    void             nbHeroStaminaCost(int32_t amount);   // NB fix 322: a shot of the bow takes the stamina (RX_RestoreStamina of the scripts)
     void             nbAmmoAutoTick();          // NB fix 318: the kind of the arrows ran out - the next one
     static float     nbNpcDrawRange();          // NB fix 322: the range of drawing of the characters in cm (NB fix 146), 0 - without a limit
     void             nbInsertVobTree(std::string_view path);   // NB fix 56 (RX_InsertVobTree)

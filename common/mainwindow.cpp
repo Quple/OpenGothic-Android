@@ -2778,15 +2778,17 @@ void MainWindow::updateMobileOverlay() {
   auto* pl2 = Gothic::inst().player();
   auto* cam = Gothic::inst().camera();
   bool  on  = false;
-  if(w2!=nullptr && pl2!=nullptr && cam!=nullptr && PlayerControl::freeAim.load() && mobileContext()==Mobile::Mode::Game &&
+  // NB fix 322: the options of the mod "Auto celowanie łukiem/kuszą" and "... magią" (NB_OG/bFreeAimBow, bFreeAimMagic; no key - on)
+  const auto optOn = [](const char* key) { return !Gothic::settingsHas("NB_OG",key) || Gothic::settingsGetI("NB_OG",key)!=0; };
+  if(w2!=nullptr && pl2!=nullptr && cam!=nullptr && mobileContext()==Mobile::Mode::Game &&
      !androidControls.settingsVisible() && !cam->isCutscene() && !Gothic::inst().isPause() && !dialogs.isActive() &&
      !player.hasLock() && !pl2->isDown()) {
     const auto ws2 = pl2->weaponState();
     if(ws2==WeaponState::Bow || ws2==WeaponState::CBow)
-      on = pl2->currentRangedWeapon()!=nullptr; else
+      on = pl2->currentRangedWeapon()!=nullptr && optOn("bFreeAimBow"); else
     if(ws2==WeaponState::Mage) {
       auto* it = pl2->inventory().activeWeapon();
-      on = it!=nullptr && it->isSpellOrRune() && it->isSpellShoot();
+      on = it!=nullptr && it->isSpellOrRune() && it->isSpellShoot() && optOn("bFreeAimMagic");
       hud.aimMagic = on;
       }
     }

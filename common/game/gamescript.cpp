@@ -11136,6 +11136,20 @@ std::vector<NbAmmoChoice> GameScript::nbAmmoChoices(Npc& hero) {
 
 // NB fix 318: the kind in MUNITION of the bow ran out (the poisoned ones are over): there is nothing to shoot with, the button of the shot was gone.
 // The first kind that is left is taken (the plain ones come first)
+void GameScript::nbHeroStaminaCost(int32_t amount) {
+  if(amount<=0 || !NbItemInfo::isNb(vm))
+    return;
+  auto* fn = vm.find_symbol_by_name("RX_RESTORESTAMINA");
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return;
+  try {
+    vm.call_function<void>(fn,int32_t(-amount));   // the scripts clamp it at 0 and add the effects of the Rage of Beliar
+    }
+  catch(const std::exception& e) {
+    Log::e("NB: RX_RestoreStamina failed: ",e.what());
+    }
+  }
+
 void GameScript::nbAmmoAutoTick() {
   auto* hero = world().player();
   if(hero==nullptr || hero->isDown())
