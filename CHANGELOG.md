@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **328**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **329**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
-2. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
-3. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
-4. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
-5. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – ✅
+1. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie, w połowie tempa regeneracji – 🧪
+2. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
+3. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
+4. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
+5. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 328. Wytrzymałość dynamiczna: zużycie – 🧪 (1.12.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbDynamicStamina`, wołane co klatkę w ticku NB).
+- **Zgłoszenie (1.12):** wytrzymałość „Dynamiczna” wcale się nie zużywa; ma się zużywać szybko i płynnie, regenerować szybko, a zużycie ma być o połowę wolniejsze niż regeneracja.
+- **Przyczyna:** w skryptach każde zabranie wytrzymałości (sprint, skok, wspinaczka, pływanie, nurkowanie, blok, ciosy w `Hero_Poisoned` i `PerFrame`) jest za sprawdzeniem `RX_OldStamina` – wywoływane tylko w trybie starym. W trybie dynamicznym zużycie liczył plugin NB (UNION_ABI.DLL; zmienne `RX_StaminaZeroSlow`, `RX_StaminaCombo` ustawia tylko on, w skryptach ich nie ma), a port tego nie miał – zostawała sama regeneracja.
+- **Poprawka:** w trybie dynamicznym (`RX_OldStamina` = 0) co klatkę: sprint (nakładka sprintu + animacja biegu), pływanie / nurkowanie w głębokiej wodzie i animacja ciosu zabierają wytrzymałość płynnie. Tempo zużycia = połowa tempa regeneracji skryptów. Regenerację port mierzy sam: zysk wytrzymałości na sekundę w oknach co najmniej 10 s, gdy bohater odpoczywa (nie zużywa, nie skacze, wytrzymałość poniżej maksimum), uśredniony; przed pierwszym pomiarem 1 + `ATR_STAMINA_MAX`/20 na sekundę. W logu: `stamina: regeneration X per second, drain Y`. Przy zerze sprint kończy istniejące sprawdzenie (173).
+- **Nie sprawdzone / uproszczenia:** nie odtworzyłem kodu pluginu – nie wiem, ile dokładnie zabierał każdy rodzaj akcji na PC; wszystkie akcje zużywają tak samo (połowa regeneracji), bez wagi pancerza i modyfikatorów skryptów (`TempArmorStamina`), bez „StaminaZeroSlow” (spowolnienie po zejściu do zera) i bez kosztu skoku, wspinaczki i bloku. Jeśli tempo jest złe, proszę o wartości z logu i opis (np. „pasek schodzi z pełnego do zera w X s przy sprincie, na PC w Y s”).
+- **Do sprawdzenia:** wytrzymałość „Dynamiczna (nowa)”: sprint, płynięcie, machanie bronią – pasek schodzi płynnie; po zatrzymaniu wraca dwa razy szybciej, niż schodził; sprint kończy się na zerze.
 - **Test (data):** czeka.
 
 ### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – 🧪 (1.12.2026)

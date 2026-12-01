@@ -183,6 +183,14 @@ struct NbState {
   zenkit::DaedalusSymbol*  gamePaused      = nullptr; // GamePaused: the HUD of the scripts, the plugin calls it every frame
   uint64_t                 nextHud         = 0;       // NB fix 62: GamePaused and the effects, every 250 ms here
   uint64_t                 nextSprintCheck = 0;       // NB fix 173
+  // NB fix 328: the dynamic stamina (RX_OldStamina 0). The scripts take the stamina only with RX_OldStamina (every call of
+  // RX_RestoreStamina with the cost is behind that check), the dynamic drain is done by the plugin, so here: a smooth drain
+  // of half the speed of the regeneration of the scripts (measured while the hero rests)
+  float                    dynStaDrain     = 0.f;     // the fraction of a point that was not taken yet
+  float                    dynStaLast      = -1.f;    // ATR_STAMINA of the previous frame (-1: unknown)
+  float                    dynStaGain      = 0.f;     // the regeneration seen since the start of the window
+  float                    dynStaTime      = 0.f;     // seconds of the window
+  float                    dynStaRate      = 0.f;     // points of the regeneration per second (0: not measured yet)
   uint64_t                 nextPotion      = 0;       // NB fix 317: the next second of the potion Zamiec (RAREPOTION_06_NUMOFSEC)
   uint64_t                 rollDodgeAt     = 0;       // NB fix 317: when the hero dodged by a roll the last time (one dodge for a roll)
   zenkit::DaedalusSymbol*  frameTime       = nullptr;
@@ -6205,6 +6213,9 @@ void GameScript::tick(uint64_t dt) {
     callNb(st.perFrame);
     }
 
+  // NB fix 328: the dynamic stamina - the drain while sprinting, swimming, diving, fighting
+  nbDynamicStamina(dt);
+
   // NB fix 173: the end of the sprint without the stamina (PerFrame of the scripts: RX_SpeedPotion<=0, ATR_STAMINA<=0 and
   // SPRINT_ACTIVE -> Mdl_RemoveOverlayMDS "Humans_MageSprint.MDS", SPRINT_ACTIVE=FALSE). PerFrame does it only every second frame
   // and under its own conditions (not in the change of the form, not dead); a sprint that stayed on with no stamina (the
@@ -11177,6 +11188,69 @@ std::vector<NbAmmoChoice> GameScript::nbAmmoChoices(Npc& hero) {
 
 // NB fix 318: the kind in MUNITION of the bow ran out (the poisoned ones are over): there is nothing to shoot with, the button of the shot was gone.
 // The first kind that is left is taken (the plain ones come first)
+/// NB fix 328: the dynamic stamina (RX_OldStamina = 0): the cost of sprinting, swimming, diving and fighting is not taken by the
+/// scripts (all of it is behind the RX_OldStamina check, the plugin did it) - a smooth drain every frame of half the speed of the
+/// regeneration. The regeneration of the scripts (RX_RegenCommonFunc, a bonus every second and a burst every 5th second) is
+/// measured while the hero rests: the rate is the gain per second over windows of at least 10 s
+void GameScript::nbDynamicStamina(uint64_t dt) {
+  auto* hero = world().player();
+  auto  nb   = nbStates.find(this);
+  auto* sta  = vm.find_symbol_by_name("ATR_STAMINA");
+  auto* stm  = vm.find_symbol_by_name("ATR_STAMINA_MAX");
+  if(hero==nullptr || nb==nbStates.end() || sta==nullptr || stm==nullptr || hero->isDead() || dt==0 || dt>1000)
+    return;
+  if(sta->type()!=zenkit::DaedalusDataType::INT || stm->type()!=zenkit::DaedalusDataType::INT || sta->is_member() || nbIntVar("RX_OLDSTAMINA")!=0) {
+    nb->second.dynStaLast = -1.f;
+    return;
+    }
+  auto&       st   = nb->second;
+  const float top  = float(std::max(stm->get_int(),0)*10);
+  const float sec  = float(dt)/1000.f;
+  const float cur  = float(sta->get_int());
+
+  // sprinting (the overlay of the sprint with the loop of the run), swimming in the deep water and diving, the blow
+  bool sprint = false;
+  if(hero->hasOverlay("Humans_MageSprint.MDS"))
+    for(auto& l:hero->animationLayers())
+      if(l.name.rfind("S_",0)==0 && l.name.find("RUNL")!=std::string::npos) {
+        sprint = true;
+        break;
+        }
+  const bool water  = hero->isDive() || hero->isSwim();
+  const bool fight  = hero->isAttackAnim();
+  const bool drain  = sprint || water || fight;
+  const bool moving = hero->isJump() || hero->isFalling() || hero->isSlide();
+
+  // the regeneration seen: only while resting (not draining, not in the air, below the max)
+  if(st.dynStaLast>=0.f && !drain && !moving && cur<top) {
+    if(cur>st.dynStaLast)
+      st.dynStaGain += cur-st.dynStaLast;
+    st.dynStaTime += sec;
+    if(st.dynStaTime>=10.f) {
+      const float r = st.dynStaGain/st.dynStaTime;
+      if(r>0.f)
+        st.dynStaRate = st.dynStaRate>0.f ? (st.dynStaRate+r)*0.5f : r;
+      st.dynStaGain = 0.f;
+      st.dynStaTime = 0.f;
+      nbCtx("stamina: regeneration ",st.dynStaRate," per second, drain ",st.dynStaRate*0.5f);
+      }
+    }
+  st.dynStaLast = cur;
+
+  if(!drain || cur<=0.f)
+    return;
+  // before the first measurement: the average of the scripts (1 a second + (max/4 + fatigue/5) every 5th second)
+  const float regen = st.dynStaRate>0.f ? st.dynStaRate : 1.f + float(std::max(stm->get_int(),0))/20.f;
+  st.dynStaDrain += regen*0.5f*sec;
+  if(st.dynStaDrain<1.f)
+    return;
+  const int32_t take = int32_t(st.dynStaDrain);
+  st.dynStaDrain -= float(take);
+  const int32_t now = std::max(sta->get_int()-take,0);
+  sta->set_int(now);
+  st.dynStaLast = float(now);   // our own drain is not a regeneration
+  }
+
 void GameScript::nbHeroStaminaCost(int32_t amount) {
   if(amount<=0 || !NbItemInfo::isNb(vm))
     return;
