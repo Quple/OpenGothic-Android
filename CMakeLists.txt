@@ -78,7 +78,8 @@ file(GLOB_RECURSE OPENGOTHIC_SOURCES CONFIGURE_DEPENDS "common/*.h" "common/*.cp
 
 # mods that come with the program
 include(cmake/embedmods.cmake)
-embed_builtin_mods("${CMAKE_BINARY_DIR}/builtin_mods.cpp" coop devtools tts)
+# mods/tts is not here: it is installed from mods/tts.zip (launcher -> Mods -> Add a mod)
+embed_builtin_mods("${CMAKE_BINARY_DIR}/builtin_mods.cpp" coop devtools)
 list(APPEND OPENGOTHIC_SOURCES "${CMAKE_BINARY_DIR}/builtin_mods.cpp")
 file(GLOB_RECURSE SPACER_SOURCES "spacer/*.h" "spacer/*.cpp")
 
