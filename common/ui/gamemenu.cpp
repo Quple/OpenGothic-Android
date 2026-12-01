@@ -1174,9 +1174,9 @@ constexpr float TouchRowHeight  = 0.070f;   // NB fix 325: ten rows (the pages o
 constexpr int   TouchRows       = 10;
 constexpr float TouchLabelX     = 0.10f;
 constexpr float TouchControlX   = 0.49f; // sliders react to touches on the right of it
-constexpr float TouchSliderX    = 0.60f;   // NB fix 326: the controls are on the right side
-constexpr float TouchSliderW    = 0.30f;
-constexpr float TouchChoiceMid  = 0.75f; // a tap on the left of it selects the previous value
+constexpr float TouchSliderX    = 0.69f;   // NB fix 326: the controls are on the right side
+constexpr float TouchSliderW    = 0.22f;
+constexpr float TouchChoiceMid  = 0.82f; // a tap on the left of it selects the previous value
 }
 
 // Label and value of a row are separate items, linked through the EFFECTS flag
@@ -1570,7 +1570,7 @@ void GameMenu::paintTouch(Painter& p) {
       heading = Gothic::inst().version().game==2 ? "GOTHIC II" : "GOTHIC";
   }
 
-  auto title = Resources::font(Resources::FontType::Normal,ms*1.45f);
+  auto title = Resources::font(Resources::FontType::Normal,ms*1.25f);
   title.drawText(p,midX-title.textSize(heading).w/2,int(float(H)*0.125f),heading);
   touchDivider(p,int(float(W)*0.28f),int(float(W)*0.72f),int(float(H)*0.155f),ms,Gold,5.f);
 
@@ -1583,7 +1583,7 @@ void GameMenu::paintTouch(Painter& p) {
     const bool selected = &item==selectedItem();
     auto type = !isEnabled(item.handle) ? Resources::FontType::Disabled :
                 (selected ? Resources::FontType::Hi : Resources::FontType::Normal);
-    auto font = Resources::font(item.handle->fontname,type,ms*(options ? 0.95f : 1.15f));
+    auto font = Resources::font(item.handle->fontname,type,ms*(options ? 0.80f : 1.15f));
 
     const int  yy        = int(float(H)*(TouchTop+float(row)*TouchRowHeight));
     const int  yc        = yy+rowH/2;
@@ -1621,7 +1621,7 @@ void GameMenu::paintTouch(Painter& p) {
     const int xR = x1+ww+int(6*ms);
 
     bool      toggle = false;
-    const int swW    = int(float(W)*0.17f);
+    const int swW    = int(float(W)*0.105f);
     if(choiceRow && strEnumSize(control.handle->text[0])==2) {
       // long names ("Statyczna (zwykła)") do not fit the half of a switch: a box with arrows, like the lists
       toggle = true;
@@ -1632,11 +1632,23 @@ void GameMenu::paintTouch(Painter& p) {
         }
       }
     const int swX      = xR-swW;
-    const int ctrlLeft = toggle ? swX : (choiceRow ? x1-int(6*ms) : x1);
+    // a box with arrows is as wide as its longest name needs (not wider than a quarter of the screen)
+    int boxW = ww+int(12*ms);
+    if(choiceRow && !toggle) {
+      int widest = 0;
+      std::vector<char> name;
+      const int cnt = std::min(64,int(strEnumSize(control.handle->text[0])));
+      for(int k=0; k<cnt; ++k) {
+        strEnum(control.handle->text[0],k,name);
+        widest = std::max(widest,font.textSize(name.data()).w);
+        }
+      boxW = std::clamp(widest+int(90*ms),int(float(W)*0.13f),int(float(W)*0.27f));
+      }
+    const int ctrlLeft = toggle ? swX : (choiceRow ? xR-boxW : x1);
 
     // the label ends where the control begins; a long one is made smaller, then it takes two lines (that fit in the row)
     {
-      const float base   = ms*(options ? 0.95f : 1.15f);
+      const float base   = ms*(options ? 0.80f : 1.15f);
       const int   availW = std::max(40,ctrlLeft-int(24*ms)-left);
       auto        lf     = font;
       lf.setScale(base);
@@ -1694,7 +1706,7 @@ void GameMenu::paintTouch(Painter& p) {
     if(keysRow) {
       auto value = KeyCodec::keysStr(Gothic::settingsGetS(control.handle->on_chg_set_option_section,
                                                           control.handle->on_chg_set_option));
-      font.drawText(p,x1,yText,value);
+      font.drawText(p,std::max(ctrlLeft-int(float(W)*0.12f),std::min(x1,xR-font.textSize(value).w)),yText,value);
       } else
     if(choiceRow) {
       getText(control,textBuf);
@@ -1703,8 +1715,8 @@ void GameMenu::paintTouch(Painter& p) {
       if(toggle) {
         // NB fix 326: a switch: a plate with a sliding block; the block covers one half, the name is in the other one
         const bool on   = Gothic::settingsGetI(control.handle->on_chg_set_option_section,control.handle->on_chg_set_option)!=0;
-        const int  ph   = int(float(rowH)*0.62f);
-        const int  pad  = th+int(3*ms);
+        const int  ph   = int(float(rowH)*0.52f);
+        const int  pad  = th+int(2*ms);
         const int  kw   = swW/2-pad;
         const int  kx   = on ? swX+swW-pad-kw : swX+pad;
         touchFrame(p,swX,yc-ph/2,swW,ph,th,on ? Gold : GoldSoft,
@@ -1715,11 +1727,11 @@ void GameMenu::paintTouch(Painter& p) {
         const int freeX = on ? swX+th : swX+swW/2;
         font.drawText(p,freeX+(swW/2-th-font.textSize(value).w)/2,yText,value);
         } else {
-        const int ph = int(float(rowH)*0.66f);
-        const int px = x1-int(6*ms);
-        const int pw = ww+int(12*ms);
+        const int ph = int(float(rowH)*0.58f);
+        const int pw = boxW;
+        const int px = xR-pw;
         touchFrame(p,px,yc-ph/2,pw,ph,th,GoldSoft,Color(0.02f,0.03f,0.05f,0.82f));
-        const int avail = pw-int(70*ms);
+        const int avail = pw-int(60*ms);
         auto valueFont  = font;
         if(font.textSize(value).w>avail && avail>0)
           valueFont.setScale(ms*0.95f*float(avail)/float(font.textSize(value).w));
