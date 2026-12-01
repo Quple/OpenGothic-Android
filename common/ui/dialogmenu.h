@@ -185,6 +185,8 @@ class DialogMenu : public Tempest::Widget {
     State                               state=State::Idle;
     Entry                               current;
     Tempest::SoundEffect                currentSnd;
+    bool                                ttsLine = false;   // NB fix 320: the line is read by the synthesizer of the phone
+    uint64_t                            ttsHold = 0;       // NB fix 320: how long it has been read (ms)
     bool                                curentIsPl=false;
     std::string                         subtitleName;
     uint32_t                            subtitleColor=0xFFFFFFFF;

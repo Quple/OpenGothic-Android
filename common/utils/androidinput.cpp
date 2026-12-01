@@ -22,6 +22,7 @@
 #include "game/gamescript.h"
 #include "game/playercontrol.h"
 #include "utils/nblog.h"
+#include "utils/tts.h"
 #include "resources.h"
 #include "winpad.h"
 #include "scripting/modhost.h"
@@ -56,7 +57,7 @@ const char* const IconFiles[AndroidInput::IconCount] = {
 
 const char* const SettingNames[Mobile::SettingCount] = {
   "buttons", "resolution", "shadows", "effects", "fps", "deadzone", "sensitivity", "vibration", "gui",
-  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel"
+  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel", "tts", "ttsgender", "ttsspeed"
   };
 
 // Gives access to the dispatch functions of SystemApi
@@ -200,6 +201,12 @@ int nextValue(int setting, int value) {
       return value>=3 ? 0 : value+1;
     case Mobile::SettingLogLevel:
       return value>=2 ? 0 : value+1;
+    case Mobile::SettingTts:
+      return value>=2 ? 0 : value+1;
+    case Mobile::SettingTtsGender:
+      return value ? 0 : 1;
+    case Mobile::SettingTtsSpeed:
+      return value<85 ? 85 : value<100 ? 100 : value<115 ? 115 : value<130 ? 130 : value<150 ? 150 : 70;
     }
   return value;
   }
@@ -226,6 +233,12 @@ std::string settingText(int setting, const std::string& label) {
     return value ? "Auto lock on weapon draw: ON" : "Auto lock on weapon draw: OFF";
   if(setting==Mobile::SettingLogLevel)
     return value<=0 ? "Log: quiet (problems only)" : value==1 ? "Log: normal" : "Log: full (everything)";
+  if(setting==Mobile::SettingTts)
+    return value<=0 ? "Dialogue reading: OFF" : value==1 ? "Dialogue reading: lines without voice" : "Dialogue reading: ALL lines";
+  if(setting==Mobile::SettingTtsGender)
+    return value ? "Dialogue voice: woman" : "Dialogue voice: man";
+  if(setting==Mobile::SettingTtsSpeed)
+    return "Reading speed: "+std::to_string(value)+"%";
   if(setting==Mobile::SettingPartialFocus)
     return value ? "Partial focus (free side steps): ON" : "Partial focus (free side steps): OFF";
   if(setting==Mobile::SettingPeaceful)
@@ -345,6 +358,12 @@ AndroidInput::Preferences AndroidInput::preferences() {
   // NB fix 203 (the version 13): the level of the log
   if(Gothic::settingsGetI(Section,"version")>=13)
     ret.logLevel = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingLogLevel]),0,2);
+  // NB fix 320 (the version 14): the reading of the dialogues
+  if(Gothic::settingsGetI(Section,"version")>=14) {
+    ret.tts       = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTts]),0,2);
+    ret.ttsFemale = Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsGender])!=0 ? 1 : 0;
+    ret.ttsSpeed  = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsSpeed]),50,200);
+    }
   return ret;
   }
 
@@ -372,10 +391,13 @@ void AndroidInput::Controller::bind() {
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingRain],       def.rain);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingPartialFocus],def.partialFocus);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingLogLevel],   def.logLevel);
-    Gothic::settingsSetI(Section,"version",13);
+    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTts],        def.tts);
+    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],  def.ttsFemale);
+    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed],   def.ttsSpeed);
+    Gothic::settingsSetI(Section,"version",14);
     Gothic::flushSettings();
     } else
-  if(Gothic::settingsGetI(Section,"version")<13) {
+  if(Gothic::settingsGetI(Section,"version")<14) {
     // settings saved before the vibration, the scale of the interface, the fast forward, the side steps and the auto lock were added
     const Preferences def;
     const int version = Gothic::settingsGetI(Section,"version");
@@ -413,7 +435,13 @@ void AndroidInput::Controller::bind() {
     // NB fix 203 (the version 13): the normal log
     if(version<13)
       Gothic::settingsSetI(Section,SettingNames[Mobile::SettingLogLevel],def.logLevel);
-    Gothic::settingsSetI(Section,"version",13);
+    // NB fix 320 (the version 14): the reading of the dialogues is off until the player switches it on
+    if(version<14) {
+      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTts],      def.tts);
+      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],def.ttsFemale);
+      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed], def.ttsSpeed);
+      }
+    Gothic::settingsSetI(Section,"version",14);
     Gothic::flushSettings();
     }
   loadHudPlaces();
@@ -722,6 +750,11 @@ void AndroidInput::Controller::applyPreferences() {
   WorldObjects::peacefulFocus.store(pref.peaceful!=0);
   PlayerControl::partialFocus.store(pref.partialFocus!=0);   // NB fix 194
   NbLog::setLevel(pref.logLevel);                             // NB fix 203
+  Tts::mode  .store(pref.tts);                                // NB fix 320
+  Tts::female.store(pref.ttsFemale);
+  Tts::speed .store(pref.ttsSpeed);
+  if(pref.tts==Tts::Off)
+    Tts::stop();
   GameScript::nbAcrobaticPref.store(pref.acrobatic);
   }
 

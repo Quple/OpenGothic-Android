@@ -9,6 +9,7 @@
 
 #include "utils/gthfont.h"
 #include "utils/string_frm.h"
+#include "utils/tts.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
 #include "gothic.h"
@@ -120,6 +121,28 @@ void DialogMenu::tick(uint64_t dt) {
     if(choiceAnimTime<dt)
       choiceAnimTime = 0; else
       choiceAnimTime-=dt;
+    }
+
+  if(ttsLine) {
+    // NB fix 320: the line stays while it is read (the subtitle in its main part), and ends when the reading ends
+    const uint64_t da = dlgAnimation ? ANIM_TIME : 0;
+    if(current.time>0 && Tts::speaking() && ttsHold<current.msgTime*3+4000) {
+      ttsHold += dt;
+      if(current.time<=da+dt+1)
+        current.time = da+dt+2;
+      }
+    else if(current.time>0) {
+      // finished: the next line need not wait for the time that was counted for this one (a reading that failed at once is not cut short)
+      if(ttsHold>=300) {
+        if(current.time>da)
+          current.time = da;
+        for(auto* n:{pl,other,speaker})
+          if(n!=nullptr)
+            n->setAiOutputBarrier(0,false);
+        }
+      ttsLine = false;
+      Tts::stop();
+      }
     }
 
   if(current.time<=dt){
@@ -292,6 +315,19 @@ bool DialogMenu::aiOutput(Npc &npc, std::string_view msg) {
   currentSnd      = soundDevice.load(Resources::loadSoundBuffer(string_frm(msg,".wav")));
   curentIsPl      = (pl==&npc);
   speaker         = &npc;
+
+  // NB fix 320: the reading of the lines by the synthesizer of the phone: the lines without a recording, or all of them (then the
+  // recording is silent). The line lasts as long as it is read.
+  ttsLine = false;
+  ttsHold = 0;
+  if(const int tm = Tts::mode.load(); tm!=Tts::Off) {
+    const bool voiced = !currentSnd.isEmpty();
+    if((tm==Tts::All || !voiced) && Tts::speak(current.txt,int(npc.handle().voice))) {
+      ttsLine = true;
+      if(voiced)
+        currentSnd = SoundEffect();
+      }
+    }
 
   currentSnd.play();
   npc.setAiOutputBarrier(current.msgTime,false);
@@ -476,6 +512,10 @@ void DialogMenu::close() {
   choice.clear();
   state=State::Idle;
   currentSnd = SoundEffect();
+  if(ttsLine) {   // NB fix 320
+    ttsLine = false;
+    Tts::stop();
+    }
   update();
 
   if(prevPl!=nullptr && prevPl==prevNpc){
@@ -528,6 +568,10 @@ void DialogMenu::startTrade() {
 void DialogMenu::stopSounds() {
   // RemoveAllActiveSounds stops voices too, without advancing the phrase or AI.
   currentSnd = SoundEffect();
+  if(ttsLine) {   // NB fix 320
+    ttsLine = false;
+    Tts::stop();
+    }
   }
 
 void DialogMenu::skipPhrase() {
@@ -546,6 +590,10 @@ void DialogMenu::skipPhrase() {
     // Skipping dismisses the voice as well as the subtitle, including trialogs
     // with a scripted camera. Retaining it here overlapped consecutive speakers.
     currentSnd = SoundEffect();
+    if(ttsLine) {   // NB fix 320
+      ttsLine = false;
+      Tts::stop();
+      }
     current.time = 1;
     }
   }

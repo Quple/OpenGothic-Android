@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **320**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **321**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
-2. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
-3. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
-4. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
-5. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
+1. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – 🧪
+2. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
+3. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
+4. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
+5. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
 
 ---
 
@@ -283,6 +283,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 320. Czytanie dialogów głosem telefonu (TTS) – 🧪 (1.12.2026)
+- **Pliki:** `android/java/org/opengothic/app/Tts.java` 🆕 (mostek do `TextToSpeech`), `common/utils/tts.cpp/.h` 🆕 (JNI, cp1250 → UTF‑8, ustawienia), `common/utils/haptics.cpp` (`JNI_OnLoad` szuka też klasy `Tts`), `common/ui/dialogmenu.cpp/.h` (czytanie w `aiOutput`, koniec linii z końcem czytania), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (trzy nowe opcje, wersja ustawień 14), `android/java/.../GameActivity.java` (`Tts.init`), `android/AndroidManifest.xml` (`<queries>` dla usługi TTS).
+- **Zgłoszenie (1.12):** pomysł jak plugin zTTSDialogues (Sefaris, Windows TTS czyta dialogi bez głosu); ma czytać linie bohatera i rozmówcy, z ustawieniami: wył./wł., głos żeński/męski.
+- **Jak działa:** w `DialogMenu::aiOutput` (jedno miejsce dla linii bohatera i NPC) tekst linii idzie do syntezatora mowy telefonu (polski głos, jeśli jest; inaczej język telefonu). Linia trwa tak długo, jak jest czytana: napis zostaje, a gdy czytanie się skończy, dialog idzie dalej (z limitem 3× czas linii + 4 s). Pominięcie linii, zamknięcie dialogu i wyciszenie dźwięków przerywają czytanie.
+- **Opcje (ustawienia):** „Dialogue reading” – wył. (domyślnie) / tylko linie bez nagrań / wszystkie (nagrania są wtedy wyciszone, jak „Zastąp wszystkie dialogi” w pluginie); „Dialogue voice” – mężczyzna / kobieta; „Reading speed” – 70 / 85 / 100 / 115 / 130 / 150%.
+- **Głos:** jeśli telefon ma polskie głosy z „female” i „male” w nazwie, wybierany jest odpowiedni; inaczej płeć daje wysokość głosu (kobieta wyżej, mężczyzna niżej). Każdy rozmówca ma lekko inną wysokość (wg numeru głosu NPC z gry), żeby postacie dało się odróżnić.
+- **Nie zrobione:** czytanie linii poza dialogami (okrzyki, rozmowy NPC między sobą), wybór konkretnego głosu z listy telefonu, własny silnik neuronowy (Piper) jako drugi etap. W podwójnym APK (NewBalanceUpdate) `Tts.init` musi być też w `NbGameActivity`.
+- **Do sprawdzenia:** w telefonie jest polski głos (Ustawienia → Zarządzanie ogólne → Zamiana tekstu na mowę); linie bez nagrań są czytane, napis zostaje do końca czytania; tryb „wszystkie” wycisza nagrania; przycisk pominięcia ucina czytanie; zmiana płci/tempa działa od następnej linii.
 - **Test (data):** czeka.
 
 ### 319. Efekty lotu specjalnych strzał i bełtów – 🧪 (1.12.2026; ogniste/magiczne/zatrute/poświęcone ✅)

@@ -28,6 +28,7 @@ public final class GameActivity extends NativeActivity {
             getWindow().setAttributes(lp);
         }
         Haptics.init(this);
+        Tts.init(this);   // NB fix 320: the reading of the dialogues
         SystemUi.hideBars(this);
     }
 
