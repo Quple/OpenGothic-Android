@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – 🧪
+1. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 2. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
 3. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
 4. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 328. Wytrzymałość dynamiczna: zużycie – 🧪 (1.12.2026)
+### 328. Wytrzymałość dynamiczna: zużycie – ✅ (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbDynamicStamina`, wołane co klatkę w ticku NB).
 - **Zgłoszenie (1.12):** wytrzymałość „Dynamiczna” wcale się nie zużywa; ma się zużywać szybko i płynnie, regenerować szybko, a zużycie ma być o połowę wolniejsze niż regeneracja.
 - **Przyczyna:** w skryptach każde zabranie wytrzymałości (sprint, skok, wspinaczka, pływanie, nurkowanie, blok, ciosy w `Hero_Poisoned` i `PerFrame`) jest za sprawdzeniem `RX_OldStamina` – wywoływane tylko w trybie starym. W trybie dynamicznym zużycie liczył plugin NB (UNION_ABI.DLL; zmienne `RX_StaminaZeroSlow`, `RX_StaminaCombo` ustawia tylko on, w skryptach ich nie ma), a port tego nie miał – zostawała sama regeneracja.
@@ -293,7 +293,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Dopisek 1 (1.12, „spada za wolno, jak piłka po pianie”):** tempo mierzone ze skryptów było za małe (regeneracja skryptów to ok. 0,5% paska na sekundę). Teraz tempo jest stałe: cały pasek schodzi w 2 s (sprint, pływanie, nurkowanie, cios), a po zatrzymaniu wraca dwa razy szybciej – w 1 s (zużycie = połowa tempa regeneracji). Czas z pasa można zmienić w `Gothic.ini`: sekcja `[NB_OG]`, `iStaDrainMs=2000` (ms na cały pasek, od 300; regeneracja zawsze 2× szybciej). Zero – zużycie staje, sprint kończy się (173); pełny pasek – regeneracja staje.
 - **Nie sprawdzone / uproszczenia:** nie odtworzyłem kodu pluginu – nie wiem, ile dokładnie zabierał każdy rodzaj akcji na PC; wszystkie akcje zużywają tak samo (połowa regeneracji), bez wagi pancerza i modyfikatorów skryptów (`TempArmorStamina`), bez „StaminaZeroSlow” (spowolnienie po zejściu do zera) i bez kosztu skoku, wspinaczki i bloku. Jeśli tempo jest złe, proszę o wartości z logu i opis (np. „pasek schodzi z pełnego do zera w X s przy sprincie, na PC w Y s”).
 - **Do sprawdzenia:** wytrzymałość „Dynamiczna (nowa)”: sprint, płynięcie, machanie bronią – pasek schodzi płynnie; po zatrzymaniu wraca dwa razy szybciej, niż schodził; sprint kończy się na zerze.
-- **Test (data):** czeka.
+- **Test (1.12):** potwierdzone – „działa jak na PC” (2 s na pasek, regeneracja 1 s).
 
 ### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – 🧪 (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbSaveBlocked`, `nbSaveBlockedCached`), `common/gothic.cpp` (`quickSave`), `common/ui/savescreen.cpp` (`canSave`), `common/mainwindow.cpp` (przycisk szybkiego zapisu), `common/ui/mobilecontrolsmodel.cpp/.h`, `common/utils/androidinput.h` (ukrywanie przycisku).
@@ -304,7 +304,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Komunikat „Tutaj możesz zapisać...”:** wypisuje go skrypt (`Hero_Poisoned`, `AI_PrintBonus`) tylko gdy `bShowNotice` jest włączone, zapis w dowolnym miejscu wyłączony i `_bCanSave` = 1 – port wypisuje tekst, więc brak komunikatu oznacza, że skrypt w tym miejscu nie uznał go za miejsce zapisu (albo komunikat wyłączony w opcjach NB). Nie zmieniałem tego.
 - **Uwaga / nie sprawdzone:** jakie miejsca skrypt uznaje za dozwolone, wynika z waypointów w skryptach (m.in. Dolina Zaginionych, Lawa, Smocza Wyspa…); w innych miejscach Nightmare bez „zapisu w dowolnym miejscu” może nie dać się zapisać wcale – tak było w oryginale. Jeśli w Nightmare nigdzie nie da się zapisać, w logu będzie linia `NB save: blocked` – proszę o log.
 - **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd. Dyskietka znika w zwykłym miejscu i pojawia się w miejscu zapisu.
-- **Test (data):** czeka.
+- **Test (1.12):** dyskietka znika tam, gdzie zapis jest zablokowany – działa; reszta (komunikat o miejscu zapisu, menu zapisu) czeka.
 
 ### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`execSingle`, wejście na stronę „Gothic”), `common/game/gamescript.cpp` (log `monster stats`).
