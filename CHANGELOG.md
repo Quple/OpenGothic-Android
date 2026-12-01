@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – 🧪
+1. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
 2. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
 3. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
 4. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 324. Płynne przewijanie okna modów + lektor dialogów jako mod JS – 🧪 (1.12.2026)
+### 324. Płynne przewijanie okna modów + lektor dialogów jako mod JS – ✅ (1.12.2026)
 - **Pliki:** `common/ui/imgui/imguibackend.cpp/.h` (`scrollByPixels`, przesunięcie w `newFrame`), `common/ui/modmenu.cpp/.h` (`mobileTouch`), `mods/tts.zip` 🆕 (mod z `manifest.json` i `index.js`; bez folderu źródłowego), `common/scripting/game/game_tts.cpp` 🆕 (obiekt `tts`, zdarzenie `dialog:line`), `common/scripting/gameapi.h`, `game_setup.cpp`, `common/ui/dialogmenu.cpp` (pytanie modów o linię), `common/utils/tts.cpp/.h`, `android/java/.../Tts.java`, `GameActivity.java`, `common/utils/androidinput.cpp/.h`, `common/ui/mobilecontrolsmodel.cpp/.h` (usunięte opcje lektora).
 - **Zgłoszenie (1.12):** „da się w tej konsoli (okno OpenGothic mods) zrobić to samo [płynne przewijanie]?”; lektor (320) ma być skryptem JS w folderze `mods`, dodatkową opcją, a nie na stałe.
 - **Przewijanie – przyczyna:** palec przesuwał okno zdarzeniami „kółko myszy” ImGui, które biblioteka rozkłada na kolejne klatki (jedno zdarzenie na klatkę, po każdym ruchu myszy) i przelicza na wielokrotność 5 linii, ale nie więcej niż 2/3 wysokości okna – stąd skoki i „dociąganie” po zatrzymaniu palca.
@@ -295,7 +295,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Usunięte z ustawień dotyku:** grupa DIALOGUES (Dialogue reading, Dialogue voice, Reading speed) – dawne wartości w pliku ustawień są ignorowane (trzeba ustawić od nowa w modzie). Syntezator Androida startuje dopiero, gdy mod go potrzebuje (`Tts.start()`), nie przy starcie gry.
 - **Nie zrobione:** inne listy z własnym przewijaniem (główne menu, zapisy) bez zmian; bezwładność; `Tts.init` w `NbGameActivity` w podwójnym APK.
 - **Do sprawdzenia:** F10/Mods → przesuń palcem po zakładkach i konsoli: treść jedzie za palcem bez skoków, dotknięcie przycisku i zakładek działa; zainstaluj `tts.zip` w launcherze (Mods → Add a mod), potem w grze Mods → `tts` → Start (albo Auto), zakładka Reader: wybierz „Only lines without a recording” albo „All lines”, rozmowa – linie są czytane jak w 320; wyłączenie moda ucina czytanie, a w ustawieniach nie ma już grupy DIALOGUES.
-- **Test (data):** czeka.
+- **Test (1.12):** działa – okno modów przewija się płynnie, lektor działa po instalacji z `tts.zip`.
 
 ### 323. Płynne przewijanie list w opcjach gry – 🧪 (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp/.h` (`mobileTouch`, `touchRowAt`, `TouchState`), `common/ui/gamemenu_options.cpp` (`paintPanel`).
