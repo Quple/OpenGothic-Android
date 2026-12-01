@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **330**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **331**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
-2. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
-3. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
-4. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
-5. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
+1. **330** – menu „Grafika → Rozdzielczość” działa na telefonie (było nadpisywane ustawieniem ekranu dotykowego); obie pozycje są zsynchronizowane – 🧪
+2. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
+3. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
+4. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
+5. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 330. Rozdzielczość w menu gry działa na telefonie – 🧪 (2.12.2026)
+- **Pliki:** `common/graphics/renderer.cpp` (`setupSettings`).
+- **Zgłoszenie (2.12):** pozycja „Rozdzielczość” w menu („Grafika”) nic nie zmienia.
+- **Przyczyna:** w wersji dotykowej renderer brał rozdzielczość tylko z ustawienia ekranu dotykowego (`MOBILE/resolution`, 25–100%), a wiersz menu zapisuje `INTERNAL/vidResIndex` – ten był nadpisywany przy każdym odczycie.
+- **Poprawka:** obie pozycje są teraz jedną: ta, którą zmieniono ostatnio, wygrywa, a druga idzie za nią (100% / 75% / 50% / 25% ↔ full / 3/4 / 1/2 / 1/4). Przy starcie obowiązuje wartość z ustawień ekranu dotykowego, jak dotąd.
+- **Nie zrobione:** 1,5× i 2,0× (supersampling) – wymagałyby większych buforów renderowania, na telefonach bardzo kosztowne.
+- **Do sprawdzenia:** zmiana „Rozdzielczość” w menu Grafika zmienia ostrość obrazu od razu (i odwrotnie: zmiana w „GRAPHICS” ekranu dotykowego pokazuje się w menu po ponownym wejściu); po restarcie wartość zostaje.
 - **Test (data):** czeka.
 
 ### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – ✅ (1.12.2026)
