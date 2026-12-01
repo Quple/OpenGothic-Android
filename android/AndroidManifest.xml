@@ -24,6 +24,9 @@
         android:usesCleartextTraffic="true"
         android:resizeableActivity="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <!-- simpleperf and perfetto may measure the release build over adb (the time of the frames on the phones of the testers);
+             it changes nothing for the player, a debug build would measure a slower game -->
+        <profileable android:shell="true" />
         <!-- Imports the game files and starts the game -->
         <activity android:name="org.opengothic.app.LauncherActivity" android:exported="true"
             android:screenOrientation="userLandscape"
