@@ -1621,15 +1621,17 @@ void GameMenu::paintTouch(Painter& p) {
     const int xR = x1+ww+int(6*ms);
 
     bool      toggle = false;
-    const int swW    = int(float(W)*0.105f);
+    int       swW    = int(float(W)*0.105f);
     if(choiceRow && strEnumSize(control.handle->text[0])==2) {
-      // long names ("Statyczna (zwykła)") do not fit the half of a switch: a box with arrows, like the lists
-      toggle = true;
+      // the switch is as wide as its longer name needs; long names ("Statyczna (zwykła)") make a box with arrows, like the lists
+      int widest = 0;
       std::vector<char> name;
-      for(int k=0; k<2 && toggle; ++k) {
+      for(int k=0; k<2; ++k) {
         strEnum(control.handle->text[0],k,name);
-        toggle = font.textSize(name.data()).w<=swW/2-int(12*ms);
+        widest = std::max(widest,font.textSize(name.data()).w);
         }
+      swW    = std::max(swW,2*(widest+int(16*ms)));
+      toggle = swW<=int(float(W)*0.17f);
       }
     const int swX      = xR-swW;
     // a box with arrows is as wide as its longest name needs (not wider than a quarter of the screen)
@@ -1642,7 +1644,7 @@ void GameMenu::paintTouch(Painter& p) {
         strEnum(control.handle->text[0],k,name);
         widest = std::max(widest,font.textSize(name.data()).w);
         }
-      boxW = std::clamp(widest+int(90*ms),int(float(W)*0.13f),int(float(W)*0.27f));
+      boxW = std::clamp(widest+int(120*ms),int(float(W)*0.13f),int(float(W)*0.28f));
       }
     const int ctrlLeft = toggle ? swX : (choiceRow ? xR-boxW : x1);
 
@@ -1682,14 +1684,18 @@ void GameMenu::paintTouch(Painter& p) {
               }
             at = end+1;
             }
-          if(lf.textSize(l1).w<=availW && lf.textSize(l2).w<=availW && lf.pixelSize()*2<=rowH-int(3*ms))
+          if(lf.textSize(l1).w<=availW && lf.textSize(l2).w<=availW && lf.pixelSize()*2<=rowH-int(ms))
             break;
           }
         const int ph = lf.pixelSize();
-        const int y1 = yc-ph/2-int(1*ms);
-        const int y2 = yc+ph/2+int(1*ms);
-        lf.drawText(p,left,y1+ph/2,l1);
-        lf.drawText(p,left,y2+ph/2,l2);
+        if(l2.empty()) {
+          lf.drawText(p,left,yc+ph/2,l1);
+          } else {
+          const int y1 = yc-ph/2-int(1*ms);
+          const int y2 = yc+ph/2+int(1*ms);
+          lf.drawText(p,left,y1+ph/2,l1);
+          lf.drawText(p,left,y2+ph/2,l2);
+          }
         }
     }
     if(sliderRow) {
@@ -1806,7 +1812,7 @@ void GameMenu::paintTouch(Painter& p) {
     if(auto sel=selectedItem()) {
       const std::string& hint = sel->handle->text[1];
       if(sel->handle->type==zenkit::MenuItemType::TEXT && !hint.empty())
-        fitLine(hint,ms*0.7f,int(float(W)*0.9f),midX,int(float(H)*0.935f));
+        fitLine(hint,ms*0.7f,int(float(W)*0.9f),midX,int(float(H)*0.925f));
       }
     }
 
