@@ -802,6 +802,31 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
 
   // NB fix 322: the free aiming of the player - the arrow flies to the point of the crosshair (the focus does not matter)
   if(Tempest::Vec3 ap; npc.isPlayer() && playerAim(&ap)) {
+    // the skill: the same chance as of the damage (the skill and the distance); a miss - the arrow flies 3-9 degrees beside the aim
+    {
+      const float dist   = (ap-pos).length();
+      const bool  g2     = Gothic::inst().version().game==2;
+      float       chance = g2 ? float(npc.hitChance(itm.isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW))/100.f
+                              : float(npc.attribute(ATR_DEXTERITY))/100.f;
+      const float refRange = g2 ? float(ReferenceBowRangeG2) : float(ReferenceBowRangeG1);
+      const float maxRange = float(MaxBowRange);
+      float hc = 0.f;
+      if(dist<refRange)
+        hc = 1.f+(chance-1.f)*(dist/refRange); else
+      if(dist<maxRange)
+        hc = chance*(1.f-(dist-refRange)/(maxRange-refRange));
+      const float roll = float(script().rand(100))/100.f;
+      if(dist>1.f && dist<=maxRange && hc<=roll) {
+        const float deg = 3.f+float(script().rand(61))/10.f;
+        const float fi  = float(script().rand(360))*3.14159265f/180.f;
+        const auto  d0  = (ap-pos)/dist;
+        Tempest::Vec3 side = {d0.z,0.f,-d0.x};
+        const float   sl   = side.length();
+        side = sl>0.001f ? side/sl : Tempest::Vec3(1.f,0.f,0.f);
+        const float k = dist*std::tan(deg*3.14159265f/180.f);
+        ap += side*(k*std::cos(fi)) + Tempest::Vec3(0.f,1.f,0.f)*(k*std::sin(fi));
+        }
+      }
     dir = ap-pos;
     float lxz   = std::max(std::sqrt(dir.x*dir.x+dir.z*dir.z),50.f);
     float speed = DynamicWorld::bulletSpeed;

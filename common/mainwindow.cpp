@@ -2823,7 +2823,9 @@ void MainWindow::updateMobileOverlay() {
       const float fw   = float(w()), fh = float(h());
       const float cxp  = fw*0.5f, cyp = fh*Mobile::Special::AimScreenY;
       const float tol  = fh*0.10f;
-      w2->detectNpc(pl2->position(),Mobile::Special::AimRange,[&](Npc& n) {
+      // the range: how far the characters are drawn (the setting of the range of drawing), without a limit - 100 m
+      const float rng  = GameScript::nbNpcDrawRange()>0.f ? GameScript::nbNpcDrawRange() : Mobile::Special::AimRange;
+      w2->detectNpc(pl2->position(),rng,[&](Npc& n) {
         if(&n==pl2 || n.isDown() || n.isDead())
           return;
         auto  c  = n.collosionCenter();

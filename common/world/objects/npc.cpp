@@ -6186,6 +6186,11 @@ bool Npc::shootBow(Interactive* focOverride) {
   b.setDamage(DamageCalculator::rangeDamageValue(*this));
 
   auto rgn = currentRangedWeapon();
+  if(isPlayer() && owner.playerAim()) {
+    b.setHitChance(2.f);   // NB fix 322: the free aiming - the skill is in the scatter of the shot (World::shootBullet), no second roll
+    if(Gothic::inst().version().game==1 && rgn!=nullptr)
+      b.setCritChance(float(talentsVl[rgn->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW])/100.f);
+    } else
   if(Gothic::inst().version().game==1) {
     b.setHitChance(float(hnpc->attribute[ATR_DEXTERITY])/100.f);
     if(rgn!=nullptr && rgn->isCrossbow())

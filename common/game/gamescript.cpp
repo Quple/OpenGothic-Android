@@ -6669,9 +6669,7 @@ void GameScript::tick(uint64_t dt) {
   // NB fix 146: the range of drawing of the characters (NB_OG/npcDistance, the index of the choice) - 4 times a second
   if(tickCount()>=st.npcRangeNext) {
     st.npcRangeNext = tickCount()+250;
-    static const float npcRange[] = {0.f, 3000.f, 4000.f, 5000.f, 6000.f, 7000.f, 10000.f};
-    const int   i     = Gothic::settingsGetI("NB_OG","npcDistance");
-    const float range = (i>0 && i<int(std::size(npcRange))) ? npcRange[i] : 0.f;
+    const float range = nbNpcDrawRange();
     if(range>0 || st.npcRangeOn)   // once more after it is switched off: everyone is drawn again
       world().nbNpcRangeTick(range);
     st.npcRangeOn = range>0;
@@ -9450,6 +9448,12 @@ int32_t GameScript::nbLockMode(const Npc& pl) {
 void GameScript::nbSetFocusMob(Interactive* mob) {
   if(auto it = nbStates.find(this); it!=nbStates.end())
     it->second.focusMob = mob;
+  }
+
+float GameScript::nbNpcDrawRange() {
+  static const float npcRange[] = {0.f, 3000.f, 4000.f, 5000.f, 6000.f, 7000.f, 10000.f};
+  const int i = Gothic::settingsGetI("NB_OG","npcDistance");
+  return (i>0 && i<int(std::size(npcRange))) ? npcRange[i] : 0.f;
   }
 
 void GameScript::nbSetFocusNpc(Npc* npc) {

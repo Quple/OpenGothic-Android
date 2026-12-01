@@ -127,6 +127,8 @@ DamageCalculator::Val DamageCalculator::rangeDamage(Npc& nsrc, Npc& nother, cons
     else
       hitCh = 0;
 
+    if(chance>1.f)
+      hitCh = 1.f;   // NB fix 322: the free aiming - the roll was made by the shot (the scatter), only the maximal range counts
     noHit = (dist>float(MaxBowRange) || hitCh<=hitChance);
 
     if(!g2 && !noHit && !invincible) {

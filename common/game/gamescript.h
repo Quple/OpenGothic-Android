@@ -214,6 +214,7 @@ class GameScript final {
     bool             nbCanBreakLock(const Interactive* mob) const;
     void             nbSetFocusMob(Interactive* mob);
     void             nbSetFocusNpc(Npc* npc);   // NB fix 149
+    static float     nbNpcDrawRange();          // NB fix 322: the range of drawing of the characters in cm (NB fix 146), 0 - without a limit
     void             nbInsertVobTree(std::string_view path);   // NB fix 56 (RX_InsertVobTree)
     void             nbRepairVobTrees();                       // NB fix 165
     int32_t          nbIntVar(std::string_view name);
