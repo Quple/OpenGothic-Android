@@ -802,16 +802,16 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
 
   // NB fix 322: the free aiming of the player - the arrow flies to the point of the crosshair (the focus does not matter)
   if(Tempest::Vec3 ap; npc.isPlayer() && playerAim(&ap)) {
-    // the skill: from 60% of the hit chance the aim is exact (the master always hits the aimed creature), below it the arrow
-    // flies a little beside the aim - the less skill, the bigger the angle (at most 3.5 degrees, minimal)
+    // the skill: the chance of a hit is the skill of the bow / the crossbow from the statistics (15% - 15 shots of 100 fly exactly to
+    // the crosshair); a miss - the arrow flies a little beside the aim (2-6 degrees); there is no second roll at the hit
     {
       const float dist   = (ap-pos).length();
       const bool  g2     = Gothic::inst().version().game==2;
-      const float chance = g2 ? float(npc.hitChance(itm.isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW))/100.f
-                              : float(npc.attribute(ATR_DEXTERITY))/100.f;
-      const float lack   = std::clamp(1.f-chance/0.6f,0.f,1.f);
-      if(dist>1.f && lack>0.f) {
-        const float deg = 3.5f*lack*(0.4f+0.6f*float(script().rand(101))/100.f);
+      const float chance = std::clamp(g2 ? float(npc.hitChance(itm.isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW))/100.f
+                                         : float(npc.attribute(ATR_DEXTERITY))/100.f,0.f,1.f);
+      const float roll   = float(script().rand(100))/100.f;
+      if(dist>1.f && roll>=chance) {
+        const float deg = 2.f+float(script().rand(41))/10.f;
         const float fi  = float(script().rand(360))*3.14159265f/180.f;
         const auto  d0  = (ap-pos)/dist;
         Tempest::Vec3 side = {d0.z,0.f,-d0.x};
