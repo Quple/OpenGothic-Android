@@ -315,6 +315,8 @@ class Controls {
     bool  movementAvailable() const { return availableMovement; }
     bool  held(Key key) const { return refs[size_t(key)]>0; }
     float unit() const { return scale; }
+    float screenWidth()  const { return width; }    // NB fix 321: the page of the settings fills the screen
+    float screenHeight() const { return height; }
     Rect  stickArea() const { return stick; }
     /// The joystick is a floating one: its center is where the finger has landed
     bool  stickActive() const { return joyActive; }

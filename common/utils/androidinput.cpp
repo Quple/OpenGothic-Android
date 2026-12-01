@@ -1322,10 +1322,15 @@ void AndroidInput::Controller::paintButton(Painter& p, Font& font, size_t index)
               }
             }
           if(first==index) {
-            const float pd = 14.f*s;
-            const Mobile::Rect panel = {x0-pd,y0-pd,x1-x0+2*pd,y1-y0+2*pd};
-            fill(p,panel,Color(0.70f,0.52f,0.22f,0.55f));
-            fill(p,{panel.x+s,panel.y+s,panel.w-2*s,panel.h-2*s},Color(0.015f,0.013f,0.012f,0.72f));
+            // the whole screen: a dark backdrop (the menu of the game is behind it) with a thin golden frame
+            (void)x0; (void)y0; (void)x1; (void)y1;
+            const Mobile::Rect panel = {0.f,0.f,controls.screenWidth(),controls.screenHeight()};
+            fill(p,panel,Color(0.012f,0.010f,0.009f,0.94f));
+            const float fr = 10.f*s, fw = std::max(1.f,1.5f*s);
+            fill(p,{fr,fr,panel.w-2*fr,fw},Color(0.70f,0.52f,0.22f,0.6f));
+            fill(p,{fr,panel.h-fr-fw,panel.w-2*fr,fw},Color(0.70f,0.52f,0.22f,0.6f));
+            fill(p,{fr,fr,fw,panel.h-2*fr},Color(0.70f,0.52f,0.22f,0.6f));
+            fill(p,{panel.w-fr-fw,fr,fw,panel.h-2*fr},Color(0.70f,0.52f,0.22f,0.6f));
             }
           setFontSize(p,font,std::min(16.f*s,r.h*0.62f));
           drawAligned(p,font,r,b.label,Color(0.96f,0.76f,0.34f),-1,4.f*s);

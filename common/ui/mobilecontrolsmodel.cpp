@@ -449,8 +449,8 @@ void Controls::buildSettings(const Anchor& a) {
   const float rowH   = (pitch-4.f*scale)/scale;
   const float headH  = (pitch*headK-4.f*scale)/scale;
   // the columns lie between the game menu (the left edge) and the arrow back (the right edge)
-  const float left   = width*0.245f;
-  const float right  = width-100.f*scale;
+  const float left   = 48.f*scale;
+  const float right  = width-112.f*scale;   // the arrow back has the top right corner
   const float gap    = 18.f*scale;
   const float colW   = (right-left-gap)/2.f;
 
