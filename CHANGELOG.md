@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **319**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **320**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – 🧪
-2. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
-3. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
-4. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
-5. **314** – ogłuszanie przeciwników (obalenie na ziemię): ukryty licznik nabija się od ciosów bohatera, pełny obala na ok. 3 s; wyjątki: duże stwory, arena (bossowie też się obalają); przełącznik w ustawieniach –✅
+1. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry) – 🧪
+2. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – 🧪
+3. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
+4. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
+5. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 319. Efekty lotu specjalnych strzał i bełtów – 🧪 (1.12.2026)
+- **Pliki:** `common/graphics/pfx/nbtrail.cpp/.h` (`NbTrail::ammo`, miękki sprite, `makeSprite`), `common/world/bullet.cpp` (konstruktor pocisku).
+- **Zgłoszenie (1.12):** ogniste strzały lecą bez efektu; chciane: magiczne – śnieg, zatrute – zielony dym, ogniste – ogień.
+- **Przyczyna:** skrypty NB ustawiają efekt amunicji (`SPELLFX_FIREARROW`, `SPELLFX_MAGICARROW`, `SPELLFX_MAGICBOLT`, `SPELLFX_POISONARROW`, `SPELLFX_HOLYARROW`, `SPELLFX_HOLYBOLT`), ale nie dostarczają własnego `VisualFx.dat`, a port nic z nich nie rysował.
+- **Poprawka:** pocisk z takim efektem dostaje własne cząsteczki zrobione w kodzie (jak smugę z poprawki 260; bez plików gry): ogień – pomarańczowy żar unoszący się i gasnący, magiczne – biało‑niebieski śnieg opadający za strzałą, zatrute – zielony dym rozrastający się i gasnący, poświęcone – złote iskry. Cząsteczki zostają w świecie za pociskiem; po wbiciu się strzały przestają się pojawiać. Jeśli gra ma też własny efekt z `VisualFx.dat`, leci obok.
+- **Nie ma efektu:** strzały/bełty wybuchające, przebijające, ostre, miażdżące (skrypty nie mają dla nich efektu); lecą ze zwykłą jasną smugą.
+- **Do sprawdzenia:** wygląd i jasność (kolory i ilość cząsteczek łatwo dostroić), czy efekt nie zostaje po trafieniu, czy nie zwalnia gry przy serii strzałów.
 - **Test (data):** czeka.
 
 ### 318. Wybór rodzaju strzał i bełtów – 🧪 (1.12.2026)

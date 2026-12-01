@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_view>
+
 class ParticleFx;
 
 /// NB fix 260: the traces that the PC version draws: a pale streak after the blade of a swing and a bright streak after
@@ -8,4 +10,8 @@ class ParticleFx;
 namespace NbTrail {
   const ParticleFx* arrow();   // a tiny bright dots after the ammunition
   const ParticleFx* sword();   // a wide pale smear after the blade
+  /// NB fix 319: the flight effect of the special ammunition by the name of its effect (SPELLFX_FIREARROW, SPELLFX_MAGICARROW,
+  /// SPELLFX_MAGICBOLT, SPELLFX_POISONARROW, SPELLFX_HOLYARROW, SPELLFX_HOLYBOLT); nullptr for any other. Fire: embers, magic: snow,
+  /// poison: green smoke, holy: gold sparks. The particles stay in the world after the ammunition.
+  const ParticleFx* ammo(std::string_view effect);
   }
