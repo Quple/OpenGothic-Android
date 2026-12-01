@@ -230,13 +230,21 @@ void GameMenu::paintPanel(Painter& p) {
   auto fValue = fontOf(false,int(float(H)*0.036f),Gold);
   const int th = std::max(2,int(float(H)*0.0075f));
 
-  for(int r=0; r<g.visible && size_t(touch.offset+r)<rows.size(); ++r) {
+  // NB fix 323: the list follows the finger by pixels (touch.frac is the part of the first row that has gone up), the rows are cut at the panel
+  if(touch.offset>=int(rows.size())-g.visible)
+    touch.frac = 0;
+  const int sub = int(touch.frac);
+  const Widget* root = this;
+  while(root->owner()!=nullptr)
+    root = root->owner();
+  p.setScissor(0,g.rowsTop,W,g.rowH*g.visible);
+  for(int r=0; r<g.visible+(sub>0 ? 1 : 0) && size_t(touch.offset+r)<rows.size(); ++r) {
     const uint32_t index     = rows[size_t(touch.offset+r)];
     const uint32_t controlId = touchControl(index);
     auto&          item      = hItems[index];
     auto&          control   = hItems[controlId];
     const bool     enabled   = isEnabled(item.handle);
-    const int      top       = g.rowsTop+r*g.rowH;
+    const int      top       = g.rowsTop+r*g.rowH-sub;
     const int      yc        = top+g.rowH/2;
 
     if(&item==selectedItem() && enabled)
@@ -294,12 +302,13 @@ void GameMenu::paintPanel(Painter& p) {
 
     bar(p,g.padX,top+g.rowH-1,W-2*g.padX,1,Hairline);
     }
+  p.setScissor(-place.x,-place.y,root->w(),root->h());
 
   if(rows.size()>size_t(g.visible)) {
     const int bw = std::max(3,int(float(W)*0.004f));
     const int ah = g.rowH*g.visible;
     const int bh = std::max(bw*4,int(float(ah)*float(g.visible)/float(rows.size())));
-    const int by = g.rowsTop+int(float(ah-bh)*float(touch.offset)/float(int(rows.size())-g.visible));
+    const int by = g.rowsTop+int(float(ah-bh)*(float(touch.offset)+touch.frac/float(g.rowH))/float(int(rows.size())-g.visible));
     bar(p,W-bw-4,by,bw,bh,Gold);
     }
   }

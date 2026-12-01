@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **323**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **324**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
-2. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
-3. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
-4. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
-5. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅ (pozycja przycisku po restarcie – 🧪)
+1. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
+2. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
+3. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
+4. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
+5. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 323. Płynne przewijanie list w opcjach gry – 🧪 (1.12.2026)
+- **Pliki:** `common/ui/gamemenu.cpp/.h` (`mobileTouch`, `touchRowAt`, `TouchState`), `common/ui/gamemenu_options.cpp` (`paintPanel`).
+- **Zgłoszenie (1.12):** w ustawieniach gry trzeba kilka razy przesuwać palcem w dół, żeby zjechać na dół listy – zamiast płynnego przesuwania.
+- **Przyczyna:** pionowe przesunięcie po puszczeniu palca dawało jedno zdarzenie „przewiń o 2 wiersze” (`mobileScroll`), więc długa lista (Ustawienia gry ma ponad 20 wierszy) wymagała wielu machnięć.
+- **Poprawka:** lista panelu (Ustawienia gry, Grafika, Dźwięk… – menu osadzone w opcjach) idzie za palcem co do piksela: od przesunięcia o 2,5% wysokości ekranu przesuwa się razem z palcem, wiersze są ucinane na krawędziach panelu, pasek przewijania też się przesuwa płynnie. Po puszczeniu lista zostaje tam, gdzie jest (bez dodatkowego skoku); dotknięcie wiersza i suwaki działają jak dotąd (suwak: poziome przesunięcie, lista: pionowe).
+- **Nie zrobione:** bezwładność (lista nie jedzie dalej po puszczeniu palca); inne listy (główne menu, zapisy, okno modów) mają własne przewijanie.
+- **Do sprawdzenia:** Ustawienia gry → przesuń palcem w dół/górę: lista jedzie za palcem, wiersze nie wchodzą na tytuł; dotknięcie przełącznika po przewinięciu trafia w właściwy wiersz; suwaki nadal się przesuwają w poziomie; pasek po prawej odpowiada położeniu listy.
 - **Test (data):** czeka.
 
 ### 322. Wolne celowanie łukiem, kuszą i czarami – 🧪 (1.12.2026)

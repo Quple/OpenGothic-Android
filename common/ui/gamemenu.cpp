@@ -1242,7 +1242,7 @@ int GameMenu::touchRowAt(float px, float py) const {
     if(px<0 || px>float(w()) || py<float(g.rowsTop) || py>=float(g.rowsTop+g.rowH*g.visible))
       return -1;
     const auto rows = touchRows();
-    const int  n    = touch.offset+int((py-float(g.rowsTop))/float(g.rowH));
+    const int  n    = touch.offset+int((py-float(g.rowsTop)+touch.frac)/float(g.rowH));
     return n>=0 && size_t(n)<rows.size() ? int(rows[size_t(n)]) : -1;
     }
   if(px<float(w())*TouchLeft || px>float(w())*TouchRight ||
@@ -1329,6 +1329,9 @@ void GameMenu::mobileTouch(float px, float py, int phase) {
     touch.dragging = false;
     touch.startX   = px;
     touch.startY   = py;
+    touch.scrolling = false;
+    if(embedded)
+      touch.scrollStart = float(touch.offset*panelGeom().rowH)+touch.frac;   // NB fix 323
 
     const int row = touchRowAt(px,py);
     if(row<0 || !isEnabled(hItems[row].handle) || px<(embedded ? float(panelGeom().trackX0)-float(h())*0.04f : float(w())*TouchControlX))
@@ -1341,6 +1344,29 @@ void GameMenu::mobileTouch(float px, float py, int phase) {
     touch.preview = Gothic::settingsGetF(h->on_chg_set_option_section,h->on_chg_set_option);
     setSelection(row);
     return;
+    }
+
+  // NB fix 323: a vertical swipe in the panel drags the list with the finger (by pixels, not by two rows after the release)
+  if(embedded && touch.list) {
+    const float ddy = py-touch.startY;
+    if(!touch.scrolling && std::abs(ddy)>float(h())*0.025f && std::abs(ddy)>std::abs(px-touch.startX)) {
+      touch.scrolling = true;
+      touch.slider    = -1;
+      touch.dragging  = false;
+      }
+    if(touch.scrolling) {
+      const auto  g    = panelGeom();
+      const int   rows = int(touchRows().size());
+      const float top  = float(std::max(0,rows-g.visible)*g.rowH);
+      const float at   = std::clamp(touch.scrollStart-ddy,0.f,top);
+      touch.offset = int(at/float(g.rowH));
+      touch.frac   = at-float(touch.offset*g.rowH);
+      touch.consumed = true;   // not a tap, no scroll by two rows at the release
+      update();
+      if(phase==2)
+        touch.scrolling = false;
+      return;
+      }
     }
 
   if(touch.slider<0)

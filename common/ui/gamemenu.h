@@ -111,6 +111,9 @@ class GameMenu : public Tempest::Widget {
       float                               preview   = 0;     // slider value, until the finger is released
       bool                                dragging  = false;
       bool                                consumed  = false; // the gesture was a slider drag, not a tap
+      float                               frac      = 0;     // NB fix 323: the list of the panel follows the finger: pixels over the first row
+      float                               scrollStart = 0;   // the place of the list (in pixels) when the finger went down
+      bool                                scrolling = false; // the finger drags the list
       };
     TouchState                            touch;
 
