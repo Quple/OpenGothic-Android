@@ -1174,9 +1174,9 @@ constexpr float TouchRowHeight  = 0.070f;   // NB fix 325: ten rows (the pages o
 constexpr int   TouchRows       = 10;
 constexpr float TouchLabelX     = 0.10f;
 constexpr float TouchControlX   = 0.49f; // sliders react to touches on the right of it
-constexpr float TouchSliderX    = 0.52f;
+constexpr float TouchSliderX    = 0.60f;   // NB fix 326: the controls are on the right side
 constexpr float TouchSliderW    = 0.30f;
-constexpr float TouchChoiceMid  = 0.66f; // a tap on the left of it selects the previous value
+constexpr float TouchChoiceMid  = 0.75f; // a tap on the left of it selects the previous value
 }
 
 // Label and value of a row are separate items, linked through the EFFECTS flag
@@ -1466,8 +1466,8 @@ void GameMenu::mobileTap(float px, float py) {
   if(control.handle->type==zenkit::MenuItemType::CHOICEBOX) {
     const float mid = embedded ? float(panelGeom().valueR)-float(w())*0.12f : float(w())*TouchChoiceMid;
     int         dir = px<mid ? -1 : 1;
-    if(embedded && strEnumSize(control.handle->text[0])==2) {
-      // a switch: a tap changes it, whatever the place
+    if(strEnumSize(control.handle->text[0])==2) {
+      // a switch (Yes/No): a tap changes it, whatever the place
       const bool on = Gothic::settingsGetI(control.handle->on_chg_set_option_section,control.handle->on_chg_set_option)!=0;
       dir = on ? -1 : 1;
       }
@@ -1615,14 +1615,29 @@ void GameMenu::paintTouch(Painter& p) {
       continue;
       }
 
-    // values of the options
+    // values of the options; NB fix 326: all the controls sit on the right side, a switch has its own place at the edge
     const int x1 = int(float(W)*TouchSliderX);
     const int ww = int(float(W)*TouchSliderW);
+    const int xR = x1+ww+int(6*ms);
 
-    // NB fix 325: the label ends where the value begins; a long one is made smaller, then it takes two lines
+    bool      toggle = false;
+    const int swW    = int(float(W)*0.17f);
+    if(choiceRow && strEnumSize(control.handle->text[0])==2) {
+      // long names ("Statyczna (zwykła)") do not fit the half of a switch: a box with arrows, like the lists
+      toggle = true;
+      std::vector<char> name;
+      for(int k=0; k<2 && toggle; ++k) {
+        strEnum(control.handle->text[0],k,name);
+        toggle = font.textSize(name.data()).w<=swW/2-int(12*ms);
+        }
+      }
+    const int swX      = xR-swW;
+    const int ctrlLeft = toggle ? swX : (choiceRow ? x1-int(6*ms) : x1);
+
+    // the label ends where the control begins; a long one is made smaller, then it takes two lines (that fit in the row)
     {
       const float base   = ms*(options ? 0.95f : 1.15f);
-      const int   availW = std::max(40,x1-int(24*ms)-left);
+      const int   availW = std::max(40,ctrlLeft-int(24*ms)-left);
       auto        lf     = font;
       lf.setScale(base);
       const int   tw     = lf.textSize(label).w;
@@ -1655,7 +1670,7 @@ void GameMenu::paintTouch(Painter& p) {
               }
             at = end+1;
             }
-          if(lf.textSize(l1).w<=availW && lf.textSize(l2).w<=availW)
+          if(lf.textSize(l1).w<=availW && lf.textSize(l2).w<=availW && lf.pixelSize()*2<=rowH-int(3*ms))
             break;
           }
         const int ph = lf.pixelSize();
@@ -1684,39 +1699,36 @@ void GameMenu::paintTouch(Painter& p) {
     if(choiceRow) {
       getText(control,textBuf);
       const std::string value = textBuf.data();
-      bool              toggle = strEnumSize(control.handle->text[0])==2;
+      const int         th    = std::max(2,int(2*ms));
       if(toggle) {
-        // NB fix 325: long names ("Statyczna (zwykła)") do not fit the small switch: a box with arrows, like the lists
-        const int pillAvail = int(float(W)*0.17f)-int(70*ms);
-        std::vector<char> name;
-        for(int k=0; k<2 && toggle; ++k) {
-          strEnum(control.handle->text[0],k,name);
-          toggle = font.textSize(name.data()).w<=pillAvail;
-          }
-        }
-      const int         ph     = int(float(rowH)*0.66f);
-      const int         px     = x1-int(6*ms);
-      const int         pw     = toggle ? int(float(W)*0.17f) : ww+int(12*ms);
-      const int         th     = std::max(2,int(2*ms));
-      touchFrame(p,px,yc-ph/2,pw,ph,th,GoldSoft,Color(0.02f,0.03f,0.05f,0.82f));
-
-      const int avail = pw-int(70*ms);
-      auto valueFont  = font;
-      if(font.textSize(value).w>avail && avail>0)
-        valueFont.setScale(ms*0.95f*float(avail)/float(font.textSize(value).w));
-      if(toggle) {
-        const int  r    = ph/2-th-int(3*ms);
+        // NB fix 326: a switch: a plate with a sliding block; the block covers one half, the name is in the other one
         const bool on   = Gothic::settingsGetI(control.handle->on_chg_set_option_section,control.handle->on_chg_set_option)!=0;
-        const int  knob = on ? px+pw-r-th-int(5*ms) : px+r+th+int(5*ms);
-        valueFont.drawText(p,on ? px+int(14*ms) : px+pw-int(14*ms)-valueFont.textSize(value).w,yText,value);
-        touchDiamond(p,float(knob),float(yc),float(r)*1.25f,Color(0.95f,0.80f,0.45f,1.f));
+        const int  ph   = int(float(rowH)*0.62f);
+        const int  pad  = th+int(3*ms);
+        const int  kw   = swW/2-pad;
+        const int  kx   = on ? swX+swW-pad-kw : swX+pad;
+        touchFrame(p,swX,yc-ph/2,swW,ph,th,on ? Gold : GoldSoft,
+                   on ? Color(0.34f,0.25f,0.08f,0.92f) : Color(0.02f,0.03f,0.05f,0.82f));
+        touchFrame(p,kx,yc-ph/2+pad,kw,ph-2*pad,std::max(1,int(1.5f*ms)),
+                   on ? Color(1.00f,0.92f,0.62f,1.f) : Color(0.66f,0.68f,0.74f,1.f),
+                   on ? Gold                         : Color(0.34f,0.36f,0.42f,1.f));
+        const int freeX = on ? swX+th : swX+swW/2;
+        font.drawText(p,freeX+(swW/2-th-font.textSize(value).w)/2,yText,value);
         } else {
+        const int ph = int(float(rowH)*0.66f);
+        const int px = x1-int(6*ms);
+        const int pw = ww+int(12*ms);
+        touchFrame(p,px,yc-ph/2,pw,ph,th,GoldSoft,Color(0.02f,0.03f,0.05f,0.82f));
+        const int avail = pw-int(70*ms);
+        auto valueFont  = font;
+        if(font.textSize(value).w>avail && avail>0)
+          valueFont.setScale(ms*0.95f*float(avail)/float(font.textSize(value).w));
         valueFont.drawText(p,px+pw/2-valueFont.textSize(value).w/2,yText,value);
         font.drawText(p,px+int(14*ms),yText,"<");
         font.drawText(p,px+pw-int(14*ms)-font.textSize(">").w,yText,">");
         }
       }
-    touchDivider(p,left,int(float(W)*0.88f),yy+rowH,ms,Hairline,3.f);
+    touchDivider(p,left,xR+int(10*ms),yy+rowH,ms,Hairline,3.f);
     }
 
   // NB fix 325: the explanations of the page (the texts of the script that are not buttons) and the hint of the chosen row;
@@ -1746,7 +1758,7 @@ void GameMenu::paintTouch(Painter& p) {
       };
     if(!infos.empty()) {
       if(rows.size()>=8) {
-        fitLine(infos.front()->handle->text[0],ms*0.7f,int(float(W)*0.9f),midX,int(float(H)*0.185f));
+        fitLine(infos.front()->handle->text[0],ms*0.62f,int(float(W)*0.9f),midX,int(float(H)*0.197f));
         } else {
         // there is room under the rows: all the lines, wrapped
         auto f = Resources::font(Resources::FontType::Normal,ms*0.75f);
@@ -1782,7 +1794,7 @@ void GameMenu::paintTouch(Painter& p) {
     if(auto sel=selectedItem()) {
       const std::string& hint = sel->handle->text[1];
       if(sel->handle->type==zenkit::MenuItemType::TEXT && !hint.empty())
-        fitLine(hint,ms*0.8f,int(float(W)*0.9f),midX,int(float(H)*0.945f));
+        fitLine(hint,ms*0.7f,int(float(W)*0.9f),midX,int(float(H)*0.935f));
       }
     }
 
