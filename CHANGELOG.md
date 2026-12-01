@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **327**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **328**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
-2. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
-3. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
-4. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
-5. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
+1. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
+2. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
+3. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
+4. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
+5. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
 
 ---
 
@@ -283,6 +283,16 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – 🧪 (1.12.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbSaveBlocked`), `common/gothic.cpp` (`quickSave`), `common/ui/savescreen.cpp` (`canSave`), `common/mainwindow.cpp` (przycisk szybkiego zapisu).
+- **Zgłoszenie (1.12):** gdy „zapisywanie w dowolnym miejscu” jest wyłączone, przy zbliżeniu do miejsca zapisu nie ma komunikatu, przycisk zapisu działa, a przycisk szybkiego zapisu działa wszędzie.
+- **Przyczyna:** skrypty NB liczą, gdzie wolno zapisać (`RX_CheckCanSavePlace` → zmienna `_bCanSave`, opcja `AST/bCanSaveGame`), a blokadę zapisu i szybkiego zapisu robił plugin NB (UNION_ABI.DLL). Port tego nie robił, więc zapis działał zawsze.
+- **Poprawka:** przed szybkim zapisem (ikona dyskietki, F5) i w menu zapisu port wywołuje `RX_CheckCanSavePlace`. Gdy „zapis w dowolnym miejscu” jest wyłączony (`RX_CanSaveCheck` = 0: Nightmare albo opcja gry „Zapisywanie w dowolnym miejscu”) i skrypt nie uznał miejsca za dozwolone (`_bCanSave` = 0), zapis jest zablokowany: szybki zapis pokazuje komunikat skryptu „Nie można teraz zapisać!”, a w menu zapisu przycisk jest wyłączony z napisem o niemożności zapisu. Gdy zapis w dowolnym miejscu jest włączony, nic się nie zmienia (reszta reguł skryptów – walka, broń w ręku – bez zmian). W logu: `NB save: blocked (...)`.
+- **Komunikat „Tutaj możesz zapisać...”:** wypisuje go skrypt (`Hero_Poisoned`, `AI_PrintBonus`) tylko gdy `bShowNotice` jest włączone, zapis w dowolnym miejscu wyłączony i `_bCanSave` = 1 – port wypisuje tekst, więc brak komunikatu oznacza, że skrypt w tym miejscu nie uznał go za miejsce zapisu (albo komunikat wyłączony w opcjach NB). Nie zmieniałem tego.
+- **Uwaga / nie sprawdzone:** jakie miejsca skrypt uznaje za dozwolone, wynika z waypointów w skryptach (m.in. Dolina Zaginionych, Lawa, Smocza Wyspa…); w innych miejscach Nightmare bez „zapisu w dowolnym miejscu” może nie dać się zapisać wcale – tak było w oryginale. Jeśli w Nightmare nigdzie nie da się zapisać, w logu będzie linia `NB save: blocked` – proszę o log.
+- **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd.
 - **Test (data):** czeka.
 
 ### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)

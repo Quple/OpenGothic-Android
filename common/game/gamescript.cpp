@@ -1402,6 +1402,36 @@ bool GameScript::dmaSaveDisabled() const {
   return dma!=nullptr && dma->saveDisabled();
   }
 
+/// NB fix 327: the scripts of NB decide where the game can be saved (RX_CheckCanSavePlace: _bCanSave). When "save anywhere"
+/// is off (Nightmare, or the option of the game), saving is allowed only near the places of the scripts ("Tutaj mozesz
+/// zapisac..."); the plugin of NB blocked the save and the quick save everywhere else. With "save anywhere" on nothing is
+/// blocked here (the other rules of the scripts - a fight, the weapon in the hand - stay as they were).
+bool GameScript::nbSaveBlocked(std::string* msg) {
+  if(nbStates.find(this)==nbStates.end())
+    return false;
+  auto* fn = vm.find_symbol_by_name("RX_CHECKCANSAVEPLACE");
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION || world().player()==nullptr)
+    return false;
+  try {
+    vm.call_function<void>(fn);
+    }
+  catch(const std::exception& e) {
+    Log::e("NB: RX_CheckCanSavePlace failed: ",e.what());
+    return false;
+    }
+  if(nbIntVar("RX_CANSAVECHECK")!=0)
+    return false;          // save anywhere
+  if(nbIntVar("_BCANSAVE")!=0)
+    return false;          // a place of the scripts
+  Log::i("NB save: blocked (save anywhere off, not at a place of the scripts), level ",nbIntVar("CURRENTLEVEL"),", nightmare ",
+         nbIntVar("RX_NIGHTMARE"),", bCanSaveLeg ",Gothic::settingsGetI("AST","bCanSaveLeg"));
+  if(msg!=nullptr) {
+    auto* s = vm.find_symbol_by_name("RX_STR_CANTSAVENOW");
+    *msg = (s!=nullptr && s->type()==zenkit::DaedalusDataType::STRING) ? std::string(s->get_string(0)) : std::string("Nie mo\xBFna teraz zapisa\xE6!");
+    }
+  return true;
+  }
+
 bool GameScript::dmaLoadDisabled() const {
   return dma!=nullptr && dma->loadDisabled();
   }

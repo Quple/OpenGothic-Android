@@ -2472,7 +2472,8 @@ void MainWindow::onMobileAction(int id) {
     if(mobileContext()==Mobile::Mode::Game && pl!=nullptr && w!=nullptr && !pl->isDown() &&
        !dialogs.isActive() && w->currentCs()==nullptr && !w->script().dmaSaveDisabled()) {
       const int n = Gothic::inst().quickSave();
-      Gothic::inst().onPrint("Quick save "+std::to_string(n));
+      if(n>=0)
+        Gothic::inst().onPrint("Quick save "+std::to_string(n));
       }
     return;
     }

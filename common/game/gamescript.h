@@ -130,6 +130,7 @@ class GameScript final {
     bool         dmaTrialogFinishPending() const;
     bool         dmaUnderwaterPickup() const;
     bool         dmaSaveDisabled() const;
+    bool         nbSaveBlocked(std::string* msg = nullptr);   // NB fix 327: saving only at the places of the scripts
     bool         dmaLoadDisabled() const;
     bool         dmaInCamera() const;
     bool         dmaCutsceneMenuBlocked() const;

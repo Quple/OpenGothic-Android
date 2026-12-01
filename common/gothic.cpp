@@ -744,6 +744,14 @@ void Gothic::updateAnimation(uint64_t dt) {
   }
 
 int Gothic::quickSave() {
+  // NB fix 327: without "save anywhere" the quick save works only where the scripts of NB allow
+  if(auto* w = world()) {
+    std::string msg;
+    if(w->script().nbSaveBlocked(&msg)) {
+      onPrint(msg);
+      return -1;
+      }
+    }
   std::string file;
   const size_t n = SaveStore::nextQuick(file);
   save(file,"Quick save "+std::to_string(n));

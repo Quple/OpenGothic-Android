@@ -99,7 +99,7 @@ bool SaveScreen::canSave() const {
   auto* w = Gothic::inst().world();
   if(w==nullptr || w->currentCs()!=nullptr)
     return false;
-  return !w->script().dmaSaveDisabled();
+  return !w->script().dmaSaveDisabled() && !w->script().nbSaveBlocked();   // NB fix 327
   }
 
 bool SaveScreen::canLoad() const {
