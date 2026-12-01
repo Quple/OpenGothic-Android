@@ -11068,6 +11068,11 @@ bool GameScript::nbHeroDodge(Npc& hero, int32_t damageType) {
   return true;
   }
 
+std::string GameScript::nbItemName(size_t cls) {
+  auto* sym = vm.find_symbol_by_index(uint32_t(cls));
+  return sym!=nullptr ? std::string(sym->name()) : std::string();
+  }
+
 // NB fix 318: the choice of the ammunition (the keys of the plugin: RX_QuickPanel_Arrows / RX_QuickPanel_Bolts call EquipArrow / EquipBolt of the
 // scripts, which put the type into C_ITEM.MUNITION of the bow and write "Używasz ognistych strzał..."). The shot takes the ammunition of
 // MUNITION of the weapon in the hand (Npc::shootBow). The shadow bow and the magic crossbow of the Shadow Hunters are not in it, as in the scripts.

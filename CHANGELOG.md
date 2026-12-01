@@ -15,8 +15,8 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry) – ✅
-2. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – 🧪
+1. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
+2. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
 3. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
 4. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
 5. **315** – opcja „Obrażenia otrzymywane” (100 / 75 / 50 / 35%): łagodzi trudność na Androidzie na każdym zapisie, bez zmian w potworach – 🧪
@@ -285,22 +285,22 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 319. Efekty lotu specjalnych strzał i bełtów – ✅ (1.12.2026)
-- **Pliki:** `common/graphics/pfx/nbtrail.cpp/.h` (`NbTrail::ammo`, miękki sprite, `makeSprite`), `common/world/bullet.cpp` (konstruktor pocisku).
+### 319. Efekty lotu specjalnych strzał i bełtów – 🧪 (1.12.2026; ogniste/magiczne/zatrute/poświęcone ✅)
+- **Pliki:** `common/graphics/pfx/nbtrail.cpp/.h` (`NbTrail::ammo`, miękki sprite, `makeSprite`), `common/world/bullet.cpp` (konstruktor pocisku), `common/game/gamescript.cpp/.h` (`nbItemName`).
 - **Zgłoszenie (1.12):** ogniste strzały lecą bez efektu; chciane: magiczne – śnieg, zatrute – zielony dym, ogniste – ogień.
 - **Przyczyna:** skrypty NB ustawiają efekt amunicji (`SPELLFX_FIREARROW`, `SPELLFX_MAGICARROW`, `SPELLFX_MAGICBOLT`, `SPELLFX_POISONARROW`, `SPELLFX_HOLYARROW`, `SPELLFX_HOLYBOLT`), ale nie dostarczają własnego `VisualFx.dat`, a port nic z nich nie rysował.
 - **Poprawka:** pocisk z takim efektem dostaje własne cząsteczki zrobione w kodzie (jak smugę z poprawki 260; bez plików gry): ogień – pomarańczowy żar unoszący się i gasnący, magiczne – biało‑niebieski śnieg opadający za strzałą, zatrute – zielony dym rozrastający się i gasnący, poświęcone – złote iskry. Cząsteczki zostają w świecie za pociskiem; po wbiciu się strzały przestają się pojawiać. Jeśli gra ma też własny efekt z `VisualFx.dat`, leci obok.
-- **Nie ma efektu:** strzały/bełty wybuchające, przebijające, ostre, miażdżące (skrypty nie mają dla nich efektu); lecą ze zwykłą jasną smugą.
+- **Reszta amunicji (skrypty nie dają jej efektu, więc rozpoznawana po nazwie przedmiotu):** wybuchające strzały i bełty – gorące iskry, które odlatują i opadają; przebijające – zimne stalowe błyski; ostre – czerwone iskry ostrza; miażdżące – szare obłoczki kurzu. Zwykłe strzały i bełty zostają z jasną smugą (poprawka 260), kusza Łowców Cieni z efektem gry.
 - **Do sprawdzenia:** wygląd i jasność (kolory i ilość cząsteczek łatwo dostroić), czy efekt nie zostaje po trafieniu, czy nie zwalnia gry przy serii strzałów.
-- **Test (1.12):** działa; efekty mają być po prostu ładne, nie odwzorowywać PC.
+- **Test (1.12):** ogniste, magiczne, zatrute i poświęcone działają; efekty mają być po prostu ładne, nie odwzorowywać PC. Wybuchające, przebijające, ostre i miażdżące – czekają na test.
 
-### 318. Wybór rodzaju strzał i bełtów – 🧪 (1.12.2026)
+### 318. Wybór rodzaju strzał i bełtów – ✅ (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbAmmoWeapon`, `nbAmmoChoices`, `nbAmmoPick`), `common/ui/mobilecontrolsmodel.cpp/.h` (przycisk `Special::Ammo`, lista `AmmoPick`), `common/utils/androidinput.cpp/.h` (ikona strzały, rysowanie listy), `common/mainwindow.cpp/.h` (`ammoMenuOpen`, obsługa, dostępność).
 - **Zgłoszenie (1.12):** brak przełączania strzał/bełtów (ogniste, trujące, poświęcone, przebijające…); na PC robi to panel pluginu.
 - **Jak działa:** przy założonym łuku albo kuszy pojawia się przycisk „AMMO” (strzała na czarnym kole, obok przycisku przywołańców). Dotknięcie otwiera listę rodzajów po jego lewej (łuk: zwykłe, ogniste, magiczne, poświęcone, zatrute, wybuchające; kusza: zwykłe, magiczne, poświęcone, przebijające, ostre, miażdżące, wybuchające) z liczbą w plecaku; aktualny jest oznaczony „>”. Kierunek listy zależy od położenia przycisku (można go przesunąć w edycji układu): w górnej połowie ekranu lista rozwija się w dół, w dolnej – w górę. Lista zaczyna się nad paskiem szybkich slotów (pierwsza pozycja „Zwykłe” była pod nim i nie było jej widać). Wybór woła skrypty NB `EQUIPARROW` / `EQUIPBOLT` (te same co panel pluginu), więc skrypt sam wypisuje „Używasz …”.
 - **Komunikaty portu:** żółty „Już używasz: …”, czerwony „Nie masz takich strzał/bełtów: …”. Łuk cieni i magiczna kusza Łowców Cieni są pominięte (jak w skryptach). Strzał używa amunicji z `MUNITION` broni w ręku, bez zmian w strzelaniu.
 - **Do sprawdzenia:** przycisk pojawia się tylko z łukiem/kuszą w ręku i znika po zmianie broni; zmiana na ogniste strzały → komunikat i strzał ogniem; brak strzał → czerwony komunikat bez zmiany.
-- **Test (data):** czeka.
+- **Test (1.12):** działa (lista, komunikaty, kierunek listy).
 
 ### 317. Uniki bohatera – 🧪 (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroDodgeChance`, `nbHeroDodge`), `common/world/objects/npc.cpp` (`takeDamage`), `common/game/nboptions.h` (`[NB_OG] bDodge`), `common/game/nbtexts.h` (`sDodge`).

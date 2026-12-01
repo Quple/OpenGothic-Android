@@ -221,6 +221,7 @@ class GameScript final {
     int32_t          nbHeroDodgeChance(Npc& hero);            // NB fix 317: the chance of the hero to dodge a blow, %
     bool             nbHeroDodge(Npc& hero, int32_t damageType);   // NB fix 317: the roll of the dodge, the blow is cancelled
     void             nbDodgePotionTick(uint64_t now);
+    std::string      nbItemName(size_t cls);    // NB fix 319: the name of an instance of an item (ITRW_PIERCINGBOLT...)
     bool             nbAmmoWeapon(Npc& hero, bool* crossbow=nullptr);   // NB fix 318: a bow or a crossbow of the choice of the ammunition is equipped
     std::vector<NbAmmoChoice> nbAmmoChoices(Npc& hero);                // NB fix 318: the kinds of arrows/bolts of the weapon
     void             nbAmmoPick(Npc& hero, int index);                  // NB fix 318: EquipArrow/EquipBolt of the scripts + the message          // NB fix 317: the potion Zamiec counts down

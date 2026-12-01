@@ -13,5 +13,7 @@ namespace NbTrail {
   /// NB fix 319: the flight effect of the special ammunition by the name of its effect (SPELLFX_FIREARROW, SPELLFX_MAGICARROW,
   /// SPELLFX_MAGICBOLT, SPELLFX_POISONARROW, SPELLFX_HOLYARROW, SPELLFX_HOLYBOLT); nullptr for any other. Fire: embers, magic: snow,
   /// poison: green smoke, holy: gold sparks. The particles stay in the world after the ammunition.
-  const ParticleFx* ammo(std::string_view effect);
+  /// NB fix 319: the ammunition without an effect in the scripts gets one by the name of its instance (ITRW_EXPLOSIVEARROW, ITRW_EXPLOSIVEBOLT,
+  /// ITRW_PIERCINGBOLT, ITRW_SHARPBOLT, ITRW_CRUSHINGBOLT): sparks, steel glints, dust.
+  const ParticleFx* ammo(std::string_view effect, std::string_view item=std::string_view());
   }

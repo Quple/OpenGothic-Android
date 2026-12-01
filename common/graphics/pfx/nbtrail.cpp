@@ -145,14 +145,14 @@ static std::unique_ptr<ParticleFx> makeSprite(const SpriteDesc& d) {
   return fx;
   }
 
-const ParticleFx* NbTrail::ammo(std::string_view effect) {
+const ParticleFx* NbTrail::ammo(std::string_view effect, std::string_view item) {
   std::string n(effect);
   for(auto& c:n)
     c = char(std::toupper(static_cast<unsigned char>(c)));
   auto has = [&](const char* k) { return n.find(k)!=std::string::npos; };
 
   // the additive-light material of the engine is lifted (see sword()), so the colors and the alphas are dark and low
-  static std::unique_ptr<ParticleFx> fire, snow, poison, holy;
+  static std::unique_ptr<ParticleFx> fire, snow, poison, holy, blast, steel, edge, dust;
   if(has("FIREARROW")) {
     if(fire==nullptr)
       fire = makeSprite({"NB_AMMO_FIRE",90.f,420.f,0.012f,0.01f, 13.f,0.25f, Vec3(255,110,30),Vec3(120,20,0), 0.55f,0.f,
@@ -176,6 +176,35 @@ const ParticleFx* NbTrail::ammo(std::string_view effect) {
       holy = makeSprite({"NB_AMMO_HOLY",70.f,700.f,0.02f,0.015f, 6.f,0.5f, Vec3(255,215,110),Vec3(200,140,40), 0.6f,0.f,
                          Vec3(0.f,0.00001f,0.f), Material::AdditiveLight});
     return holy.get();
+    }
+  // by the instance of the item (the scripts give no effect to them)
+  std::string in(item);
+  for(auto& c:in)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  auto is = [&](const char* k) { return in.find(k)!=std::string::npos; };
+  if(is("EXPLOSIVE")) {      // hot sparks that fly out and fall
+    if(blast==nullptr)
+      blast = makeSprite({"NB_AMMO_BLAST",110.f,500.f,0.05f,0.04f, 5.f,0.3f, Vec3(255,170,50),Vec3(150,40,0), 0.6f,0.f,
+                          Vec3(0.f,-0.00006f,0.f), Material::AdditiveLight});
+    return blast.get();
+    }
+  if(is("PIERCING")) {       // steel glints: a thin cold streak
+    if(steel==nullptr)
+      steel = makeSprite({"NB_AMMO_STEEL",80.f,350.f,0.004f,0.003f, 5.f,0.4f, Vec3(200,225,255),Vec3(120,140,180), 0.55f,0.f,
+                          Vec3(), Material::AdditiveLight});
+    return steel.get();
+    }
+  if(is("SHARP")) {          // a red edge: sparks of a whetstone
+    if(edge==nullptr)
+      edge = makeSprite({"NB_AMMO_EDGE",70.f,380.f,0.012f,0.01f, 5.f,0.4f, Vec3(255,80,70),Vec3(120,20,20), 0.55f,0.f,
+                         Vec3(), Material::AdditiveLight});
+    return edge.get();
+    }
+  if(is("CRUSHING")) {       // a heavy bolt: grey dust puffs
+    if(dust==nullptr)
+      dust = makeSprite({"NB_AMMO_DUST",35.f,800.f,0.008f,0.006f, 8.f,2.6f, Vec3(150,135,115),Vec3(90,80,70), 0.5f,0.f,
+                         Vec3(0.f,-0.00001f,0.f), Material::Transparent});
+    return dust.get();
     }
   return nullptr;
   }

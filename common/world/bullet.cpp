@@ -34,7 +34,7 @@ Bullet::Bullet(World& owner, const Item& itm, const Vec3& pos)
     setView(owner.addView(itm.handle()));
     // the magic and the fire ammunition (SPELLFX_ARROW, SPELLFX_FIREARROW, SPELLFX_BOLT) flies with its effect
     // NB fix 319: the special ammunition (fire, magic, poison, holy) gets its own flight effect made in the code
-    if(const ParticleFx* amFx = NbTrail::ammo(itm.handle().effect)) {
+    if(const ParticleFx* amFx = NbTrail::ammo(itm.handle().effect,owner.script().nbItemName(itm.clsId()))) {
       nbTrail = PfxEmitter(owner,amFx);
       nbTrail.setLooped(true);
       nbTrail.setActive(true);
@@ -45,7 +45,7 @@ Bullet::Bullet(World& owner, const Item& itm, const Vec3& pos)
         e.setObjectMesh(&view);
         setView(std::move(e));
         }
-      } else {
+      } else if(nbTrail.isEmpty()) {
       // NB fix 260: a plain arrow or bolt flies with a bright streak, as on the PC
       nbTrail = PfxEmitter(owner,NbTrail::arrow());
       nbTrail.setLooped(true);
