@@ -19,7 +19,7 @@ Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 2. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
 3. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 4. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
-5. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
+5. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅ (pozycja przycisku po restarcie – 🧪)
 
 ---
 
@@ -291,7 +291,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Jak działa:** gdy bohater trzyma łuk, kuszę albo czar-pocisk (kula ognia, lodowa strzała itp.), nad środkiem ekranu (27% wysokości od góry, mniej więcej na wysokości imienia postaci w fokusie) pojawia się celownik: równe V dla łuku i kuszy (jego dolny czubek to celowany punkt), trzy małe ptaszki ułożone w mały trójkąt, każdy skierowany czubkiem do środka, dla czarów (oba celowniki mniejsze niż w pierwszej wersji). Zielony oznacza żywą postać w zasięgu rysowania postaci z ustawień (domyślnie 50 m, „bez limitu” – 100 m) w pobliżu celownika (koło o promieniu ok. 10% wysokości ekranu – sam promień jest zbyt cienki, żeby trafić), biały – brak postaci lub poza zasięgiem; wszystko ma ciemny obrys. Promień celowania przechodzi przez sam celownik. Strzały i czary lecą w punkt, na który wskazuje: pierwsze trafienie promienia z kamery (teren, obiekt), miejsce stworzenia na promieniu albo punkt 80 m dalej. Strzała leci po łuku z poprawką na grawitację, czar prosto, oba z pochyleniem w górę i w dół (dotąd bez celu strzały leciały poziomo). Fokus nie ma znaczenia: bohater nie obraca się do stworzenia w fokusie, czar nie goni celu.
 - **Zablokowany cel (Z/lock):** celowanie jak dotąd – do zablokowanego stworzenia, bez celownika. Czary nie będące pociskami (leczenie, przywołania itd.) i broń biała bez zmian.
 - **Opcja:** „Free aiming” w grupie CONTROLS, domyślnie ON; OFF przywraca dotychczasowe celowanie w fokus.
-- **Umiejętność:** przy wolnym celowaniu łukiem/kuszą szansa trafienia liczona jest raz, w momencie strzału (te same wartości co dotąd: umiejętność i odległość). Mistrz trafia w punkt celownika, amator czasem pudłuje – strzała leci wtedy 3–9° obok celownika (na boki albo nad/pod cel). Drugiego losowania przy trafieniu już nie ma; liczy się tylko maksymalny zasięg łuku (45 m).
+- **Umiejętność:** przy wolnym celowaniu łukiem/kuszą od 60% szansy trafienia (wartość z umiejętności postaci) celowanie jest dokładne – mistrz zawsze trafia w to, na co celuje. Poniżej 60% strzała leci minimalnie obok celownika (im mniejsza umiejętność, tym większy kąt, maks. 3,5°). Nie ma już losowania trafienia (na zasięgu strzału liczy się tylko maksymalny zasięg łuku, 45 m).
 - **Nie zrobione:** przybliżenie kamery przy celowaniu, przesunięcie celownika palcem; zielony nie rozróżnia wrogów od przyjaznych postaci (każda żywa postać w zasięgu).
 - **Do sprawdzenia:** celownik widać z łukiem, kuszą i runą pocisku (nie widać z mieczem ani przy leczeniu); strzały i czary lecą w środek celownika, także w górę i w dół; w wroga w fokusie bez blokady też trafiają tam, gdzie celownik; blokada celu nadal działa; opcja OFF wraca do starego zachowania; magiczne i ogniste strzały nadal mają efekty.
 - **Test (data):** czeka.
@@ -331,6 +331,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Komunikaty portu:** żółty „Już używasz: …”, czerwony „Nie masz takich strzał/bełtów: …”. Łuk cieni i magiczna kusza Łowców Cieni są pominięte (jak w skryptach). Strzał używa amunicji z `MUNITION` broni w ręku, bez zmian w strzelaniu.
 - **Do sprawdzenia:** przycisk pojawia się tylko z łukiem/kuszą w ręku i znika po zmianie broni; zmiana na ogniste strzały → komunikat i strzał ogniem; brak strzał → czerwony komunikat bez zmiany.
 - **Test (1.12):** działa (lista, komunikaty, kierunek listy).
+- **Poprawka (1.12):** pozycja przycisku „AMMO” ustawiona w edytorze HUD resetowała się po restarcie gry (`ammo` nie było na liście zapisywanych przycisków, `HudIds`) – teraz jest zapisywana razem z rozmiarem i ukryciem – 🧪.
 
 ### 317. Uniki bohatera – 🧪 (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbHeroDodgeChance`, `nbHeroDodge`), `common/world/objects/npc.cpp` (`takeDamage`), `common/game/nboptions.h` (`[NB_OG] bDodge`), `common/game/nbtexts.h` (`sDodge`).

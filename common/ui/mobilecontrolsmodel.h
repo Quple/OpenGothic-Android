@@ -143,7 +143,7 @@ inline float hotbarSlot(float buttons) {
 constexpr const char* HudIds[] = {
   "menu", "character", "speed", "log", "map", "sneak", "walk", "stepleft", "stepright", "stepforward", "stepback",
   "action", "hitleft", "hitright", "block", "jump", "inventory", "target", "spells", "weapon", "quicksave", "human",
-  "sprint", "bar_hp", "bar_stamina", "bar_mana", "quickattack", "logmark"
+  "sprint", "bar_hp", "bar_stamina", "bar_mana", "quickattack", "logmark", "ammo"   // NB fix 318: "ammo" is saved too
   };
 constexpr int HudIdCount = int(sizeof(HudIds)/sizeof(HudIds[0]));
 
