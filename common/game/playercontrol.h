@@ -62,6 +62,7 @@ class PlayerControl final {
     static constexpr float    QuickSpeedOrc   = QuickSpeed;   // NB fix 329: the orcish weapons keep 2.3
     float          quickSpeedNow = QuickSpeed;
     static float   quickMeleeSpeed(const Npc& pl);
+    static bool    isSpear(const Npc& pl);   // NB fix 329: QUICK is off with a spear (its animation is too fast, the hero looks slow)
 
     void  onKeyPressed (KeyCodec::Action a, Tempest::Event::KeyType key, KeyCodec::Mapping mapping);
     void  onKeyReleased(KeyCodec::Action a, KeyCodec::Mapping mapping);

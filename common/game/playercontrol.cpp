@@ -415,6 +415,28 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
   return QuickSpeedMelee;   // NB fix 329: was QuickSpeed (2.3)
   }
 
+/// NB fix 329: a spear in the hand (not the halberd, not an orcish weapon) - QUICK does not work with it
+bool PlayerControl::isSpear(const Npc& pl) {
+  auto* w = Gothic::inst().world();
+  if(w==nullptr || w->script().nbIntVar("AIV_HALLBERD")>0)
+    return false;
+  if(auto* it = const_cast<Npc&>(pl).currentMeleeWeapon(); it!=nullptr) {
+    const std::string nm = w->script().nbItemName(it->clsId());
+    if(nm.find("ORC")!=std::string::npos && nm.find("ORCSLAYER")==std::string::npos)
+      return false;
+    if(nm.find("SPEER")!=std::string::npos)
+      return true;
+    }
+  for(auto& n:pl.overlayNames()) {
+    std::string s = n;
+    for(auto& c:s)
+      c = char(std::toupper(static_cast<unsigned char>(c)));
+    if(s.find("SPST")!=std::string::npos)
+      return true;
+    }
+  return false;
+  }
+
 /// NB fix 300: the times of the quick attack are the ticks of the world; a loaded save (or another world) starts the count of the
 /// ticks again, and a time kept from before it was far ahead - QUICK did nothing for as long (the log 32af2d7d: "swing at 17188").
 /// None of them can lie far in the future, so a time that does is dropped
@@ -435,6 +457,8 @@ void PlayerControl::quickAttack() {
   auto pl = w!=nullptr ? w->player() : nullptr;
   if(pl==nullptr)
     return;
+  if(isSpear(*pl))
+    return;   // NB fix 329: no QUICK with a spear
   const auto ws = pl->weaponState();
   nbQuickTimesSane(w->tickCount());   // NB fix 300
   // NB fix 293 (diagnostics): what the tap finds - the quick attack of the sword stopped working until the next start

@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie ×0,6 (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – 🧪
+1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – 🧪
 2. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 3. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
 4. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
@@ -293,7 +293,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Dopisek 3 (1.12):** włócznie ×0,2 za wolno → ×0,5 (`QuickSpeedSpear`, do dostrojenia).
 - **Dopisek 4 (1.12):** ×0,65 za szybko, ×0,5 lekko za wolno → włócznie ×0,57 (środek).
 - **Dopisek 5 (1.12):** włócznie ×0,6 (wybór użytkownika).
-- **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,0, włócznią ×0,6; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
+- **Dopisek 6 (1.12):** włócznia ma animację przy ziemi, więc Quick wygląda źle przy każdym tempie – Quick jest wyłączony z włócznią w ręku (przycisk znika, dotknięcie nic nie robi; `PlayerControl::isSpear`). Halabarda i broń orków ją zachowują. Tempo ×0,6 zostaje w kodzie, nieużywane.
+- **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,0, włócznia – przycisk Quick znika; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
 - **Test (data):** czeka.
 
 ### 328. Wytrzymałość dynamiczna: zużycie – ✅ (1.12.2026)

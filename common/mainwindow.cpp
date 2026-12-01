@@ -2727,7 +2727,7 @@ void MainWindow::updateMobileAvailability() {
             ++spellCount;
           }
         spells = ws==WeaponState::Mage && spellCount>1;
-        quick  = melee || (ws==WeaponState::Mage && pl->attribute(ATR_MANA)>0);   // NB fix 103
+        quick  = (melee && !PlayerControl::isSpear(*pl)) || (ws==WeaponState::Mage && pl->attribute(ATR_MANA)>0);   // NB fix 103, 329 (a spear: no QUICK)
         }
       if(free && !pl->isInAir() && !pl->isJump())
         allowed |= keyMask(Key::Jump);
