@@ -16,7 +16,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
-2. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
+2. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
 3. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
 4. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
 5. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
@@ -295,7 +295,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** wytrzymałość „Dynamiczna (nowa)”: sprint, płynięcie, machanie bronią – pasek schodzi płynnie; po zatrzymaniu wraca dwa razy szybciej, niż schodził; sprint kończy się na zerze.
 - **Test (1.12):** potwierdzone – „działa jak na PC” (2 s na pasek, regeneracja 1 s).
 
-### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – 🧪 (1.12.2026)
+### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – ✅ (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbSaveBlocked`, `nbSaveBlockedCached`), `common/gothic.cpp` (`quickSave`), `common/ui/savescreen.cpp` (`canSave`), `common/mainwindow.cpp` (przycisk szybkiego zapisu), `common/ui/mobilecontrolsmodel.cpp/.h`, `common/utils/androidinput.h` (ukrywanie przycisku).
 - **Zgłoszenie (1.12):** gdy „zapisywanie w dowolnym miejscu” jest wyłączone, przy zbliżeniu do miejsca zapisu nie ma komunikatu, przycisk zapisu działa, a przycisk szybkiego zapisu działa wszędzie.
 - **Przyczyna:** skrypty NB liczą, gdzie wolno zapisać (`RX_CheckCanSavePlace` → zmienna `_bCanSave`, opcja `AST/bCanSaveGame`), a blokadę zapisu i szybkiego zapisu robił plugin NB (UNION_ABI.DLL). Port tego nie robił, więc zapis działał zawsze.
@@ -304,7 +304,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Komunikat „Tutaj możesz zapisać...”:** wypisuje go skrypt (`Hero_Poisoned`, `AI_PrintBonus`) tylko gdy `bShowNotice` jest włączone, zapis w dowolnym miejscu wyłączony i `_bCanSave` = 1 – port wypisuje tekst, więc brak komunikatu oznacza, że skrypt w tym miejscu nie uznał go za miejsce zapisu (albo komunikat wyłączony w opcjach NB). Nie zmieniałem tego.
 - **Uwaga / nie sprawdzone:** jakie miejsca skrypt uznaje za dozwolone, wynika z waypointów w skryptach (m.in. Dolina Zaginionych, Lawa, Smocza Wyspa…); w innych miejscach Nightmare bez „zapisu w dowolnym miejscu” może nie dać się zapisać wcale – tak było w oryginale. Jeśli w Nightmare nigdzie nie da się zapisać, w logu będzie linia `NB save: blocked` – proszę o log.
 - **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd. Dyskietka znika w zwykłym miejscu i pojawia się w miejscu zapisu.
-- **Test (1.12):** dyskietka znika tam, gdzie zapis jest zablokowany – działa; komunikat „Tutaj możesz zapisać...” pojawia się dopiero po pewnym czasie w miejscu zapisu (działa, ale z opóźnieniem – prawdopodobnie przez rytm sprawdzania skryptów w porcie: tyknięcie co 500 ms, `RX_CheckCanSavePlace` raz na sekundę); menu zapisu czeka.
+- **Test (1.12):** dyskietka znika tam, gdzie zapis jest zablokowany – działa; komunikat „Tutaj możesz zapisać...” pojawia się dopiero po pewnym czasie w miejscu zapisu (działa, ale z opóźnieniem – prawdopodobnie przez rytm sprawdzania skryptów w porcie: tyknięcie co 500 ms, `RX_CheckCanSavePlace` raz na sekundę); menu zapisu czeka. **Potwierdzone (1.12): całość 327 działa.**
 
 ### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`execSingle`, wejście na stronę „Gothic”), `common/game/gamescript.cpp` (log `monster stats`).
@@ -383,14 +383,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** w telefonie jest polski głos (Ustawienia → Zarządzanie ogólne → Zamiana tekstu na mowę); linie bez nagrań są czytane, napis zostaje do końca czytania; tryb „wszystkie” wycisza nagrania; przycisk pominięcia ucina czytanie; zmiana płci/tempa działa od następnej linii.
 - **Test (1.12):** działa, bez opóźnień.
 
-### 319. Efekty lotu specjalnych strzał i bełtów – 🧪 (1.12.2026; ogniste/magiczne/zatrute/poświęcone ✅)
+### 319. Efekty lotu specjalnych strzał i bełtów – ✅ (1.12.2026)
 - **Pliki:** `common/graphics/pfx/nbtrail.cpp/.h` (`NbTrail::ammo`, miękki sprite, `makeSprite`), `common/world/bullet.cpp` (konstruktor pocisku), `common/game/gamescript.cpp/.h` (`nbItemName`).
 - **Zgłoszenie (1.12):** ogniste strzały lecą bez efektu; chciane: magiczne – śnieg, zatrute – zielony dym, ogniste – ogień.
 - **Przyczyna:** skrypty NB ustawiają efekt amunicji (`SPELLFX_FIREARROW`, `SPELLFX_MAGICARROW`, `SPELLFX_MAGICBOLT`, `SPELLFX_POISONARROW`, `SPELLFX_HOLYARROW`, `SPELLFX_HOLYBOLT`), ale nie dostarczają własnego `VisualFx.dat`, a port nic z nich nie rysował.
 - **Poprawka:** pocisk z takim efektem dostaje własne cząsteczki zrobione w kodzie (jak smugę z poprawki 260; bez plików gry): ogień – pomarańczowy żar unoszący się i gasnący, magiczne – biało‑niebieski śnieg opadający za strzałą, zatrute – zielony dym rozrastający się i gasnący, poświęcone – złote iskry. Cząsteczki zostają w świecie za pociskiem; po wbiciu się strzały przestają się pojawiać. Jeśli gra ma też własny efekt z `VisualFx.dat`, leci obok.
 - **Reszta amunicji (skrypty nie dają jej efektu, więc rozpoznawana po nazwie przedmiotu):** wybuchające strzały i bełty – gorące iskry, które odlatują i opadają; przebijające – zimne stalowe błyski; ostre – czerwone iskry ostrza; miażdżące – szare obłoczki kurzu. Zwykłe strzały i bełty zostają z jasną smugą (poprawka 260), kusza Łowców Cieni z efektem gry.
 - **Do sprawdzenia:** wygląd i jasność (kolory i ilość cząsteczek łatwo dostroić), czy efekt nie zostaje po trafieniu, czy nie zwalnia gry przy serii strzałów.
-- **Test (1.12):** ogniste, magiczne, zatrute i poświęcone działają; efekty mają być po prostu ładne, nie odwzorowywać PC. Wybuchające, przebijające, ostre i miażdżące – czekają na test.
+- **Test (1.12):** ogniste, magiczne, zatrute i poświęcone działają; efekty mają być po prostu ładne, nie odwzorowywać PC. Wybuchające, przebijające, ostre i miażdżące – czekają na test. **Potwierdzone (1.12): całość 319.**
 
 ### 318. Wybór rodzaju strzał i bełtów – ✅ (1.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbAmmoWeapon`, `nbAmmoChoices`, `nbAmmoPick`), `common/ui/mobilecontrolsmodel.cpp/.h` (przycisk `Special::Ammo`, lista `AmmoPick`), `common/utils/androidinput.cpp/.h` (ikona strzały, rysowanie listy), `common/mainwindow.cpp/.h` (`ammoMenuOpen`, obsługa, dostępność).
@@ -427,12 +427,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** po zakończeniu gry (Torlof/Jack/Jorgen/Greg) po „Gratulacje…” pojawiają się napisy, a po nich menu główne. Muzyka jest wyłączona przez skrypt (`musicEnabled=0`) – ew. do przywrócenia.
 - **Test (30.11.2026):** napisy się wyświetlają, interfejs schowany, SKIP działa – potwierdzone przez użytkownika.
 
-### 315. Obrażenia otrzymywane – łagodzenie trudności na Androidzie – 🧪 (30.11.2026)
+### 315. Obrażenia otrzymywane – łagodzenie trudności na Androidzie – ✅ (30.11.2026)
 - **Pliki:** `common/game/damagecalculator.cpp` (`damageValue`), `common/game/nboptions.h` (`[NB_OG] damageTaken`, wybór w „Ustawieniach gry”).
 - **Powód:** gra na Nightmare (potwory ×2 siła, ×1,5 życie i ochrona), a sterowanie dotykowe jest gorsze niż na PC; zmiana trudności na starym zapisie nie zmieni statystyk potworów, które już je dostały (`AIVAR[89]`), więc dodany jest osobny suwak po stronie portu.
 - **Działanie:** obrażenia od wrogów (broń, strzały, czary – wszystko co liczy `damageValue`) wobec bohatera mnożone przez 100% / 75% / 50% / 35% (min. 1). Obrażenia bohatera, statystyki potworów, krwawienie i trucizna bez zmian. Domyślnie 100%, działa od razu, na każdym zapisie.
 - **Do sprawdzenia:** w „Ustawieniach gry” pozycja „Obrażenia otrzymywane”; po ustawieniu 50% ten sam cios wroga zadaje połowę obrażeń (log poziom 2: `DMG2` pokazuje `value` przed skalowaniem, w grze widać po pasku zdrowia).
-- **Test (data):** czeka.
+- **Test (1.12):** potwierdzone.
 
 ### 314. Ogłuszanie przeciwników (obalanie na ziemię) – ✅ (30.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbStaggerOnHit`, `NbState::Stagger`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/game/nboptions.h`.
@@ -692,14 +692,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** walka z Li'Kerhem przy 75 / 50 / 25 %: wstają dwa szkielety, jedna seria kul ze ściany, po zabiciu obu boss od razu wraca do walki, bije z bliska i nie wiruje. W logu (Full) linie `[ctx] likerh:`. Jeśli wciąż się obraca – film z walki z bliska i log.
 - **Test (data):** czeka.
 
-### 268. Łucznik-potwór nie strzela do bohatera – diagnostyka – 🧪 (28.11.2026)
+### 268. Łucznik-potwór nie strzela do bohatera – diagnostyka – ✅ (28.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
 - **Zgłoszenie (28.11):** w kopalni orków „Przeklęty szkielet łucznik” nie strzela do bohatera.
 - **Skrypty NB:** to `SKELETON_BOW_STRONG` (gildia SKELETON, 3500 HP, `AIVRX_IS_MONSTER_ARCHER` = 1, `AIVRX_NPC_RANGE_ONLY` = TRUE, łuk 29817 i 10 strzał). `ZS_MM_Attack_Loop` woła `B_SelectWeapon`, które kończy się `RX_SelectWeaponNpc` (port: wybór łuku, fix 31).
 - **Log (`nbcalls.txt`):** łucznik wchodzi w `ZS_MM_Attack` (339713, 342453, 379737), potem co ok. 1 s tylko `B_MM_AssessBody` z celem „Demoniczny nieumarły ork” / „Demoniczny szkielet rycerz”, `ZS_MM_Attack_End` (376347, 407671, 409040). Funkcje logowane w tym pliku nie pokazują, czy łucznik wyjął łuk, więc przyczyny nie ustaliłem.
 - **Zmiana:** tylko diagnostyka. `RX_SelectWeaponNpc` dla łuczników-potworów zapisuje co 3 s linię `[ctx] archer '…' vs '…' ws= ammo= dist= ranged= melee= wantRanged= wantMelee= timer= rangeOnly=`. Zachowanie gry bez zmian.
 - **Do sprawdzenia:** ustaw w opcjach „Log” na pełny (Full), podejdź do łucznika w kopalni orków, postój kilka sekund w jego zasięgu i wyślij log (linie `[ctx] archer`). Z nich widać, czy łucznik ma strzały, czy wybiera łuk i co go blokuje.
-- **Test (data):** czeka.
+- **Test (1.12):** na Androidzie łucznik strzelał – błąd występował tylko na PC (nie w porcie); zamknięte.
 
 ### 267. Szybki atak halabardą wolniejszy: ×1,3 zamiast ×2,3 – 🧪 (28.11.2026)
 - **Pliki:** `common/game/playercontrol.h/.cpp`.
