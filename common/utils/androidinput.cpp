@@ -1567,7 +1567,7 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
         tick(tx,ty,w,th,a+pi*0.5f);                  // the tip towards the middle (the V open away from it)
         }
       } else {
-      tick(cx,cy+0.45f*13.f*s,13.f*s,std::max(2.5f,2.6f*s),0.f);
+      tick(cx,cy,13.f*s,std::max(2.5f,2.6f*s),0.f);   // the bottom of the V is the aimed point
       }
     }
 
