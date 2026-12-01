@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne, włócznie i pałka ×1,3 (było ×2,3); broń orków zostaje ×2,3 – 🧪
+1. **329** – szybki atak (Quick): bronie jedno- i dwuręczne, włócznie i pałka ×0,65 (było ×2,3, potem ×1,3); broń orków zostaje ×2,3 – 🧪
 2. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 3. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
 4. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
@@ -288,8 +288,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 ### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – 🧪 (1.12.2026)
 - **Pliki:** `common/game/playercontrol.h/.cpp` (`quickMeleeSpeed`, `QuickSpeedMelee`).
 - **Zgłoszenie (1.12):** pałka (×2,3) ma być ×1,3, a skoro to dotyczy wszystkich broni z tym tempem – także stalowa włócznia i Srebrny Księżyc (te dwie najpierw były ×1,15, potem doprecyzowane).
-- **Zmiana:** każda broń, która miała ×2,3 (jednoręczne, dwuręczne, włócznie, pałka), ma ×1,3 (`QuickSpeedMelee`); broń orków zostaje ×2,3 (`QuickSpeedOrc`) – rozpoznawana po nazwie instancji (zawiera `ORC`, bez `ORCSLAYER`) lub po nakładce stylu orków `HUMANS_AXEST2`. Pierwsza wersja zwolniła też broń orków – tak nie miało być (gracz z Discorda zauważył, że ×2,3 dotyczyło tylko jej). Bez zmian: halabarda ×1,3 (267), szpada ×1,3 (266), szabla ×1,15 (stała, wcześniej liczona jako połowa 2,3), czary ×1,3.
-- **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,3; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
+- **Zmiana:** każda broń, która miała ×2,3 (jednoręczne, dwuręczne, włócznie, pałka), ma ×1,3 (`QuickSpeedMelee`); **Dopisek 1 (1.12):** ×1,3 wciąż za szybko – o połowę wolniej, czyli ×0,65 (poniżej zwykłego tempa animacji; halabarda, szpada, szabla, czary i broń orków bez zmian); broń orków zostaje ×2,3 (`QuickSpeedOrc`) – rozpoznawana po nazwie instancji (zawiera `ORC`, bez `ORCSLAYER`) lub po nakładce stylu orków `HUMANS_AXEST2`. Pierwsza wersja zwolniła też broń orków – tak nie miało być (gracz z Discorda zauważył, że ×2,3 dotyczyło tylko jej). Bez zmian: halabarda ×1,3 (267), szpada ×1,3 (266), szabla ×1,15 (stała, wcześniej liczona jako połowa 2,3), czary ×1,3.
+- **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×0,65; broń orków (np. topór lub miecz orków) nadal szybka ×2,3; halabarda ×1,3.
 - **Test (data):** czeka.
 
 ### 328. Wytrzymałość dynamiczna: zużycie – ✅ (1.12.2026)
