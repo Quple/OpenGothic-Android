@@ -389,15 +389,6 @@ void PlayerControl::tickFocus() {
 float PlayerControl::quickMeleeSpeed(const Npc& pl) {
   if(auto* w = Gothic::inst().world(); w!=nullptr && w->script().nbIntVar("AIV_HALLBERD")>0)
     return QuickSpeedHalberd;   // NB fix 267
-  // NB fix 329: by the weapon itself (the instance of the script): the club and the spears have their own tempo
-  if(auto* w = Gothic::inst().world(); w!=nullptr)
-    if(auto* it = const_cast<Npc&>(pl).currentMeleeWeapon(); it!=nullptr) {
-      const std::string nm = w->script().nbItemName(it->clsId());
-      if(nm=="ITMW_1H_MACE_L_03" || nm=="ITMW_NAGELKEULE")   // the club ("Pałka")
-        return QuickSpeedClub;
-      if(nm=="ITMW_SPEER" || nm=="ITMW_SPEER_SILVER")        // the steel spear and Srebrny Księżyc
-        return QuickSpeedSpear;
-      }
   for(auto& n:pl.overlayNames()) {
     std::string s = n;
     for(auto& c:s)
@@ -407,7 +398,7 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
     if(s.find("1HDEXST")!=std::string::npos)
       return QuickSpeedSaber;
     }
-  return QuickSpeed;
+  return QuickSpeedMelee;   // NB fix 329: was QuickSpeed (2.3)
   }
 
 /// NB fix 300: the times of the quick attack are the ticks of the world; a loaded save (or another world) starts the count of the

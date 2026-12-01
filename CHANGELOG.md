@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **329** – szybki atak (Quick): pałka ×1,3, stalowa włócznia i Srebrny Księżyc ×1,15 (po nazwie broni) – 🧪
+1. **329** – szybki atak (Quick): wszystkie bronie, które miały ×2,3 (jedno- i dwuręczne, włócznie, pałka, orkowe), mają teraz ×1,3 – 🧪
 2. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 3. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
 4. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
@@ -285,11 +285,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 329. Tempo szybkiego ataku: pałka, stalowa włócznia, Srebrny Księżyc – 🧪 (1.12.2026)
-- **Pliki:** `common/game/playercontrol.h/.cpp` (`quickMeleeSpeed`).
-- **Zgłoszenie (1.12):** pałka (`Pałka`, 15 obrażeń) miała ×2,3 – ma być ×1,3; stalowa włócznia i Srebrny Księżyc o połowę wolniej.
-- **Zmiana:** tempo wybierane też po instancji broni w ręku: `ITMW_1H_MACE_L_03` i `ITMW_NAGELKEULE` (obie zwą się „Pałka”) = ×1,3 (`QuickSpeedClub`); `ITMW_SPEER` (Stalowa włócznia) i `ITMW_SPEER_SILVER` (Srebrny Księżyc) = ×1,15, czyli połowa ×2,3 (`QuickSpeedSpear`). Halabarda (×1,3, 267), szabla, szpada i reszta bez zmian. Pałka nie dzieli ustawień z włóczniami (to inne nakładki animacji), więc dwie zmiany są niezależne.
-- **Do sprawdzenia:** szybki atak pałką ×1,3, włócznią i Srebrnym Księżycem ×1,15; po zmianie na inną broń wraca ×2,3.
+### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – 🧪 (1.12.2026)
+- **Pliki:** `common/game/playercontrol.h/.cpp` (`quickMeleeSpeed`, `QuickSpeedMelee`).
+- **Zgłoszenie (1.12):** pałka (×2,3) ma być ×1,3, a skoro to dotyczy wszystkich broni z tym tempem – także stalowa włócznia i Srebrny Księżyc (te dwie najpierw były ×1,15, potem doprecyzowane).
+- **Zmiana:** każda broń, która miała ×2,3 (jednoręczne, dwuręczne, włócznie, pałka, orkowe), ma ×1,3 (`QuickSpeedMelee`). Bez zmian: halabarda ×1,3 (267), szpada ×1,3 (266), szabla ×1,15 (stała, wcześniej liczona jako połowa 2,3), czary ×1,3.
+- **Uwaga:** broń orków miała ×2,3 i była uznana za dobrą (267) – teraz też ×1,3; jeśli ma wrócić do ×2,3, wystarczy reguła po nazwie instancji (`ITMW_2H_ORC*`).
+- **Do sprawdzenia:** szybki atak pałką, włócznią, Srebrnym Księżycem i zwykłymi mieczami ×1,3.
 - **Test (data):** czeka.
 
 ### 328. Wytrzymałość dynamiczna: zużycie – ✅ (1.12.2026)
