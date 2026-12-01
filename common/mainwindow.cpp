@@ -2796,8 +2796,10 @@ void MainWindow::updateMobileOverlay() {
   if(on) {
     auto inv = cam->viewProj();
     inv.inverse();
-    const float   ay = 2.f*Mobile::Special::AimScreenY-1.f;   // the screen y goes down: the crosshair is above the middle
-    Tempest::Vec3 a(0.f,ay,0.f), b(0.f,ay,0.5f);     // the near and the far point of the crosshair
+    float afx = 0.f, afy = 0.f;
+    androidControls.aimFraction(afx,afy);            // the place of the crosshair (the player drags it in the editor of the HUD)
+    const float   ax = 2.f*afx-1.f, ay = 2.f*afy-1.f;   // the screen y goes down
+    Tempest::Vec3 a(ax,ay,0.f), b(ax,ay,0.5f);       // the near and the far point of the crosshair
     inv.project(a);
     inv.project(b);
     auto dir = b-a;
@@ -2821,7 +2823,7 @@ void MainWindow::updateMobileOverlay() {
       // green: a living creature in range is near the crosshair (a ray is too thin for a hit: a circle of the screen)
       const auto  vp   = cam->viewProj();
       const float fw   = float(w()), fh = float(h());
-      const float cxp  = fw*0.5f, cyp = fh*Mobile::Special::AimScreenY;
+      const float cxp  = fw*afx, cyp = fh*afy;
       const float tol  = fh*0.10f;
       // the range: how far the characters are drawn (the setting of the range of drawing), without a limit - 100 m
       const float rng  = GameScript::nbNpcDrawRange()>0.f ? GameScript::nbNpcDrawRange() : Mobile::Special::AimRange;

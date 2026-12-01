@@ -1243,6 +1243,16 @@ void AndroidInput::Controller::paintButton(Painter& p, Font& font, size_t index)
     stroke(p,ax+ro*0.17f,ay-ro*0.17f,ax+ro*0.46f,ay-ro*0.12f,th*0.8f,w);
     return;
     }
+  // NB fix 322: the mark of the crosshair in the editor of the HUD - a V on a dark circle, it is dragged to the place of the crosshair
+  if(b.special==Mobile::Special::AimMark) {
+    const float cx = r.x+r.w/2, cy = r.y+r.h/2;
+    const float ro = std::min(r.w,r.h)*0.46f;
+    disc(p,cx,cy,ro,Color(0.f,0.f,0.f,0.5f));
+    const float th = std::max(2.5f,ro*0.14f), w = ro*0.55f;
+    stroke(p,cx-w,cy-w*0.62f+ro*0.2f,cx,cy+ro*0.2f,th,Color(1.f,1.f,1.f,0.95f));
+    stroke(p,cx,cy+ro*0.2f,cx+w,cy-w*0.62f+ro*0.2f,th,Color(1.f,1.f,1.f,0.95f));
+    return;
+    }
   // NB fix 131: the button of the summoned creatures - three small figures on a black circle; its choices are words
   if(b.special==Mobile::Special::Summons) {
     const float cx = r.x+r.w/2, cy = r.y+r.h/2;
@@ -1529,7 +1539,9 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
   // ticks of a spell; green when a creature in range is under it, white otherwise
   if(hud.aimCross && controls.gameLayout() && !controls.settingsVisible()) {
     const float s  = controls.unit();
-    const float cx = screenW*0.5f, cy = screenH*Mobile::Special::AimScreenY;
+    float fx = 0.f, fy = 0.f;
+    controls.aimFraction(fx,fy);   // where the player has put it in the editor of the HUD
+    const float cx = screenW*fx, cy = screenH*fy;
     const Color edge(0.f,0.f,0.f,0.7f);
     const Color col = hud.aimInRange ? Color(0.30f,0.95f,0.30f,0.95f) : Color(1.f,1.f,1.f,0.95f);
     // a V of the half width w pointing along the angle ang (the tip at (x, y)): both arms of the same length
