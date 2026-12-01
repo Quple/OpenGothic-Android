@@ -313,6 +313,7 @@ struct NbState {
   uint32_t                                    enterLocWorld = 0;   // NB fix 139: RX_OnEnterLoc_* called for this world
   uint64_t                                    cutsceneNextCheck = 0;   // NB fix 143
   uint64_t                                    npcRangeNext      = 0;   // NB fix 146
+  uint64_t                                    ammoNext          = 0;   // NB fix 318: the check of the ammunition
   bool                                        npcRangeOn        = false;
   bool                                        cutsceneActive    = false;
   uint64_t                                    spellsNextCheck = 0;
@@ -6666,6 +6667,12 @@ void GameScript::tick(uint64_t dt) {
 
   nbSummonsFollowTick();   // NB fix 131
 
+  // NB fix 318: the chosen kind of the arrows ran out - back to the other one (twice a second)
+  if(tickCount()>=st.ammoNext) {
+    st.ammoNext = tickCount()+500;
+    nbAmmoAutoTick();
+    }
+
   // NB fix 146: the range of drawing of the characters (NB_OG/npcDistance, the index of the choice) - 4 times a second
   if(tickCount()>=st.npcRangeNext) {
     st.npcRangeNext = tickCount()+250;
@@ -11125,6 +11132,28 @@ std::vector<NbAmmoChoice> GameScript::nbAmmoChoices(Npc& hero) {
     fill(bolts,std::size(bolts)); else
     fill(arrows,std::size(arrows));
   return ret;
+  }
+
+// NB fix 318: the kind in MUNITION of the bow ran out (the poisoned ones are over): there is nothing to shoot with, the button of the shot was gone.
+// The first kind that is left is taken (the plain ones come first)
+void GameScript::nbAmmoAutoTick() {
+  auto* hero = world().player();
+  if(hero==nullptr || hero->isDown())
+    return;
+  const auto list = nbAmmoChoices(*hero);
+  if(list.empty())
+    return;
+  size_t cur = list.size();
+  for(size_t i=0; i<list.size(); ++i)
+    if(list[i].current)
+      cur = i;
+  if(cur==list.size() || list[cur].count>0)
+    return;
+  for(size_t i=0; i<list.size(); ++i)
+    if(list[i].count>0) {
+      nbAmmoPick(*hero,int(i));
+      return;
+      }
   }
 
 void GameScript::nbAmmoPick(Npc& hero, int index) {

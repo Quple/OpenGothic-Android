@@ -331,6 +331,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Komunikaty portu:** żółty „Już używasz: …”, czerwony „Nie masz takich strzał/bełtów: …”. Łuk cieni i magiczna kusza Łowców Cieni są pominięte (jak w skryptach). Strzał używa amunicji z `MUNITION` broni w ręku, bez zmian w strzelaniu.
 - **Do sprawdzenia:** przycisk pojawia się tylko z łukiem/kuszą w ręku i znika po zmianie broni; zmiana na ogniste strzały → komunikat i strzał ogniem; brak strzał → czerwony komunikat bez zmiany.
 - **Test (1.12):** działa (lista, komunikaty, kierunek listy).
+- **Poprawka 2 (1.12):** znikał przycisk strzału z łukiem: wybrane zatrute strzały skończyły się (0 w plecaku), a rodzaj zostawał ustawiony – bez amunicji nie ma czym strzelać, więc akcja była niedostępna. Teraz, gdy skończy się wybrany rodzaj strzał/bełtów, port sam przełącza na następny, który jest w plecaku (zwykłe są pierwsze), i pokazuje komunikat skryptu „Używasz…” – 🧪.
 - **Poprawka (1.12):** pozycja przycisku „AMMO” ustawiona w edytorze HUD resetowała się po restarcie gry (`ammo` nie było na liście zapisywanych przycisków, `HudIds`) – teraz jest zapisywana razem z rozmiarem i ukryciem – 🧪.
 
 ### 317. Uniki bohatera – 🧪 (30.11.2026)
