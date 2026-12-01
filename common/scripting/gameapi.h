@@ -24,6 +24,7 @@ void installWorld (JSContext* ctx);   // world
 void installQuests(JSContext* ctx);   // quests
 void installScreen(JSContext* ctx);   // screen
 void installInput (JSContext* ctx);   // input
+void installTts   (JSContext* ctx);   // tts, the speech synthesizer of the phone, see game_tts.cpp
 void installTouch (JSContext* ctx);   // touch, the controls of the touch interface, see game_touch.cpp
 void installCombat(JSContext* ctx);   // combat, numbers of damage and health in a fight, see game_combat.cpp
 void installUi    (JSContext* ctx);   // ui, the tabs of the menu of the mods, see game_ui.cpp
@@ -52,6 +53,9 @@ void tick();
 /// The hidden visuals (VisualFilter) are applied to this world, the frame does not need to do it again
 void noteVisualFilter(const World* world);
 void keyEvent(const Tempest::KeyEvent& e, bool down);
+/// A line of a dialogue starts (dialog:line: text, speaker, voice, player, recorded). True when a mod reads it with tts.speak:
+/// the line then lasts as long as it is read, and its recording is silent. Texts are the ones of the game (CP1250).
+bool dialogLine(std::string_view text, int voice, std::string_view speaker, bool isPlayer, bool recorded);
 bool isKeyDown(std::string_view name);
 std::string keyName(int key);
 

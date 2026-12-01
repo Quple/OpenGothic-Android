@@ -71,9 +71,6 @@ struct Preferences {
   int rain        = 2;   // the rain of the outdoor worlds: 0 off, 1 light, 2 normal, 3 heavy
   int partialFocus = 0;  // NB fix 194: 1 - the side steps do not turn the hero to his target (only the action key does)
   int logLevel     = 1;  // NB fix 203: the log - 0 quiet, 1 normal, 2 full
-  int tts          = 0;  // NB fix 320: the reading of the dialogues - 0 off, 1 the lines without a recording, 2 all
-  int ttsFemale    = 0;  // NB fix 320: the voice of the reading - 0 a man, 1 a woman
-  int ttsSpeed     = 100;// NB fix 320: the speed of the reading, percent
   int freeAim      = 1;  // NB fix 322: the free aiming of the bow, the crossbow and the spells
   int padStyle    = 0;   // the left stick of a gamepad: 0 walks where it points (a diagonal), 1 as the touch stick (a turn, a side step with a weapon drawn)
   };

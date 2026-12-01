@@ -111,9 +111,6 @@ enum Setting : int {
   SettingRain,
   SettingPartialFocus, // NB fix 194: the side steps in the fight do not turn the hero to his target
   SettingLogLevel,     // NB fix 203: the log - quiet, normal, full
-  SettingTts,          // NB fix 320: the reading of the dialogues - off, only the lines without a recording, all
-  SettingTtsGender,    // NB fix 320: the voice of the reading - a man, a woman
-  SettingTtsSpeed,     // NB fix 320: the speed of the reading, percent
   SettingFreeAim,      // NB fix 322: the free aiming of the bow, the crossbow and the spells (the crosshair in the middle)
   SettingCount
   };

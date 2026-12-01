@@ -22,7 +22,6 @@
 #include "game/gamescript.h"
 #include "game/playercontrol.h"
 #include "utils/nblog.h"
-#include "utils/tts.h"
 #include "resources.h"
 #include "winpad.h"
 #include "scripting/modhost.h"
@@ -57,7 +56,7 @@ const char* const IconFiles[AndroidInput::IconCount] = {
 
 const char* const SettingNames[Mobile::SettingCount] = {
   "buttons", "resolution", "shadows", "effects", "fps", "deadzone", "sensitivity", "vibration", "gui",
-  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel", "tts", "ttsgender", "ttsspeed", "freeaim"
+  "speed", "hudnumbers", "hudxp", "strafe", "autolock", "peacefulfocus", "acrobatic", "reflections", "padstyle", "rain", "partialfocus", "loglevel", "freeaim"
   };
 
 // Gives access to the dispatch functions of SystemApi
@@ -201,21 +200,14 @@ int nextValue(int setting, int value) {
       return value>=3 ? 0 : value+1;
     case Mobile::SettingLogLevel:
       return value>=2 ? 0 : value+1;
-    case Mobile::SettingTts:
-      return value>=2 ? 0 : value+1;
-    case Mobile::SettingTtsGender:
     case Mobile::SettingFreeAim:
       return value ? 0 : 1;
-    case Mobile::SettingTtsSpeed:
-      return value<85 ? 85 : value<100 ? 100 : value<115 ? 115 : value<130 ? 130 : value<150 ? 150 : 70;
     }
   return value;
   }
 
 std::string settingText(int setting, const std::string& label) {
   int value = Gothic::settingsGetI(Section,SettingNames[setting]);
-  if(setting==Mobile::SettingTtsSpeed && value<50)
-    value = 100;   // NB fix 321: the speed that was never saved is the normal one
   if(setting==Mobile::SettingEffects)
     return value ? "SSAO effects: ON" : "SSAO effects: OFF";
   if(setting==Mobile::SettingVibration)
@@ -236,12 +228,6 @@ std::string settingText(int setting, const std::string& label) {
     return value ? "Auto lock on weapon draw: ON" : "Auto lock on weapon draw: OFF";
   if(setting==Mobile::SettingLogLevel)
     return value<=0 ? "Log: quiet (problems only)" : value==1 ? "Log: normal" : "Log: full (everything)";
-  if(setting==Mobile::SettingTts)
-    return value<=0 ? "Dialogue reading: OFF" : value==1 ? "Dialogue reading: lines without voice" : "Dialogue reading: ALL lines";
-  if(setting==Mobile::SettingTtsGender)
-    return value ? "Dialogue voice: woman" : "Dialogue voice: man";
-  if(setting==Mobile::SettingTtsSpeed)
-    return "Reading speed: "+std::to_string(value)+"%";
   if(setting==Mobile::SettingFreeAim)
     return value ? "Free aiming: ON" : "Free aiming: OFF";
   if(setting==Mobile::SettingPartialFocus)
@@ -367,12 +353,12 @@ SettingView splitSetting(int setting, const std::string& text) {
     const std::string t(tail);
     return text.size()>t.size() && text.compare(text.size()-t.size(),t.size(),t)==0;
     };
-  if(setting!=Mobile::SettingTts && ends(": ON")) {
+  if(ends(": ON")) {
     v.name = text.substr(0,text.size()-4);
     v.toggle = 1;
     return v;
     }
-  if(setting!=Mobile::SettingTts && ends(": OFF")) {
+  if(ends(": OFF")) {
     v.name = text.substr(0,text.size()-5);
     v.toggle = 0;
     return v;
@@ -435,12 +421,6 @@ AndroidInput::Preferences AndroidInput::preferences() {
   // NB fix 203 (the version 13): the level of the log
   if(Gothic::settingsGetI(Section,"version")>=13)
     ret.logLevel = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingLogLevel]),0,2);
-  // NB fix 320 (the version 14): the reading of the dialogues
-  if(Gothic::settingsGetI(Section,"version")>=14) {
-    ret.tts       = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTts]),0,2);
-    ret.ttsFemale = Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsGender])!=0 ? 1 : 0;
-    ret.ttsSpeed  = std::clamp(Gothic::settingsGetI(Section,SettingNames[Mobile::SettingTtsSpeed]),50,200);
-    }
   // NB fix 322 (the version 15): the free aiming
   if(Gothic::settingsGetI(Section,"version")>=15)
     ret.freeAim = Gothic::settingsGetI(Section,SettingNames[Mobile::SettingFreeAim])!=0 ? 1 : 0;
@@ -471,9 +451,6 @@ void AndroidInput::Controller::bind() {
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingRain],       def.rain);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingPartialFocus],def.partialFocus);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingLogLevel],   def.logLevel);
-    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTts],        def.tts);
-    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],  def.ttsFemale);
-    Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed],   def.ttsSpeed);
     Gothic::settingsSetI(Section,SettingNames[Mobile::SettingFreeAim],    def.freeAim);
     Gothic::settingsSetI(Section,"version",15);
     Gothic::flushSettings();
@@ -516,12 +493,6 @@ void AndroidInput::Controller::bind() {
     // NB fix 203 (the version 13): the normal log
     if(version<13)
       Gothic::settingsSetI(Section,SettingNames[Mobile::SettingLogLevel],def.logLevel);
-    // NB fix 320 (the version 14): the reading of the dialogues is off until the player switches it on
-    if(version<14) {
-      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTts],      def.tts);
-      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsGender],def.ttsFemale);
-      Gothic::settingsSetI(Section,SettingNames[Mobile::SettingTtsSpeed], def.ttsSpeed);
-      }
     // NB fix 322 (the version 15): the free aiming is on
     if(version<15)
       Gothic::settingsSetI(Section,SettingNames[Mobile::SettingFreeAim],def.freeAim);
@@ -835,11 +806,6 @@ void AndroidInput::Controller::applyPreferences() {
   PlayerControl::partialFocus.store(pref.partialFocus!=0);   // NB fix 194
   PlayerControl::freeAim.store(pref.freeAim!=0);             // NB fix 322
   NbLog::setLevel(pref.logLevel);                             // NB fix 203
-  Tts::mode  .store(pref.tts);                                // NB fix 320
-  Tts::female.store(pref.ttsFemale);
-  Tts::speed .store(pref.ttsSpeed);
-  if(pref.tts==Tts::Off)
-    Tts::stop();
   GameScript::nbAcrobaticPref.store(pref.acrobatic);
   }
 
@@ -1043,8 +1009,6 @@ void AndroidInput::Controller::onSpecial(int id) {
   if(0<=setting && setting<Mobile::SettingCount) {
     const char* name = SettingNames[setting];
     int         cur  = Gothic::settingsGetI(Section,name);
-    if(setting==Mobile::SettingTtsSpeed && cur<50)
-      cur = 100;   // NB fix 321: never saved
     const int   next = nextValue(setting,cur);
     Resources::device().waitIdle();
     Gothic::settingsSetI(Section,name,next);

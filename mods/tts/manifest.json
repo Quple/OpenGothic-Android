@@ -1,0 +1,10 @@
+{
+  "id": "tts",
+  "name": "Dialogue reader",
+  "version": "1.0.0",
+  "author": "OpenGothic",
+  "description": "Reads the lines of the dialogues aloud with the speech synthesizer of the phone (Android): only the lines without a recording, or all of them. Tab \"Reader\" of the menu of the mods.",
+  "main": "index.js",
+  "apiVersion": 1,
+  "game": ["G1", "G2"]
+}

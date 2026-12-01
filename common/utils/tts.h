@@ -1,28 +1,28 @@
 #pragma once
 
-#include <atomic>
 #include <string_view>
 
 #ifdef __ANDROID__
 #include <jni.h>
 #endif
 
-/// NB fix 320: the reading of the dialogues with the speech synthesizer of the phone (android/java/org/opengothic/app/Tts.java).
+/// NB fix 320: the speech synthesizer of the phone (android/java/org/opengothic/app/Tts.java). The game does not read anything
+/// by itself: the mod mods/tts does it (the object `tts` of the mods, common/scripting/game/game_tts.cpp).
 /// Does nothing on platforms without it.
 namespace Tts {
-  enum Mode : int { Off=0, Unvoiced=1, All=2 };   // Unvoiced: the lines without a recording; All: every line, the recordings are silent
-
-  extern std::atomic<int> mode;     // the setting "Dialogue reading"
-  extern std::atomic<int> female;   // the setting "Dialogue voice": 0 man, 1 woman
-  extern std::atomic<int> speed;    // the setting "Reading speed", percent
 
 #ifdef __ANDROID__
   void onLoad(JavaVM* vm, JNIEnv* env);   // from JNI_OnLoad: finds the class of the application
 #endif
 
-  /// Reads the text of the game (cp1250). Returns true when the line is being read.
+  /// Starts the synthesizer (the first call only), it needs a moment before it is ready
+  void start();
+  bool ready();
+
+  /// Reads a text (UTF-8). Returns true when the line is being read.
   /// `character` is a number of the speaker (the voice of the NPC): the same speaker has the same pitch every time.
-  bool speak(std::string_view text, int character);
+  /// `female`: 0 a man, 1 a woman; `speed` in percent.
+  bool speak(std::string_view text, int character, bool female, int speed);
   void stop();
   bool speaking();
   }

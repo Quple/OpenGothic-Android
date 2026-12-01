@@ -9,6 +9,7 @@
 
 #include "utils/gthfont.h"
 #include "utils/string_frm.h"
+#include "scripting/gameapi.h"
 #include "utils/tts.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
@@ -316,13 +317,13 @@ bool DialogMenu::aiOutput(Npc &npc, std::string_view msg) {
   curentIsPl      = (pl==&npc);
   speaker         = &npc;
 
-  // NB fix 320: the reading of the lines by the synthesizer of the phone: the lines without a recording, or all of them (then the
-  // recording is silent). The line lasts as long as it is read.
+  // NB fix 320: a mod (mods/tts) may read the line with the synthesizer of the phone (the event dialog:line). The line then lasts
+  // as long as it is read, and its recording is silent.
   ttsLine = false;
   ttsHold = 0;
-  if(const int tm = Tts::mode.load(); tm!=Tts::Off) {
+  {
     const bool voiced = !currentSnd.isEmpty();
-    if((tm==Tts::All || !voiced) && Tts::speak(current.txt,int(npc.handle().voice))) {
+    if(Scripting::game::dialogLine(current.txt,int(npc.handle().voice),npc.displayName(),pl==&npc,voiced)) {
       ttsLine = true;
       if(voiced)
         currentSnd = SoundEffect();

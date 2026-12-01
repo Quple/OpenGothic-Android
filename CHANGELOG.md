@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **324**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **325**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
-2. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
-3. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
-4. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
-5. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
+1. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – 🧪
+2. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
+3. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
+4. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
+5. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 
 ---
 
@@ -285,6 +285,18 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
+### 324. Płynne przewijanie okna modów + lektor dialogów jako mod JS – 🧪 (1.12.2026)
+- **Pliki:** `common/ui/imgui/imguibackend.cpp/.h` (`scrollByPixels`, przesunięcie w `newFrame`), `common/ui/modmenu.cpp/.h` (`mobileTouch`), `mods/tts/` 🆕 (`manifest.json`, `index.js`), `common/scripting/game/game_tts.cpp` 🆕 (obiekt `tts`, zdarzenie `dialog:line`), `common/scripting/gameapi.h`, `game_setup.cpp`, `common/ui/dialogmenu.cpp` (pytanie modów o linię), `common/utils/tts.cpp/.h`, `android/java/.../Tts.java`, `GameActivity.java`, `CMakeLists.txt` (mod `tts` w programie), `common/utils/androidinput.cpp/.h`, `common/ui/mobilecontrolsmodel.cpp/.h` (usunięte opcje lektora).
+- **Zgłoszenie (1.12):** „da się w tej konsoli (okno OpenGothic mods) zrobić to samo [płynne przewijanie]?”; lektor (320) ma być skryptem JS w folderze `mods`, dodatkową opcją, a nie na stałe.
+- **Przewijanie – przyczyna:** palec przesuwał okno zdarzeniami „kółko myszy” ImGui, które biblioteka rozkłada na kolejne klatki (jedno zdarzenie na klatkę, po każdym ruchu myszy) i przelicza na wielokrotność 5 linii, ale nie więcej niż 2/3 wysokości okna – stąd skoki i „dociąganie” po zatrzymaniu palca.
+- **Przewijanie – poprawka:** od przesunięcia o 2,5% wysokości ekranu zawartość idzie za palcem co do piksela: przesunięcie jest wykonywane w następnej klatce bezpośrednio na oknie pod palcem (najbliższe okno lub zakładka, która da się przewinąć; gdy dojedzie do końca – okno nadrzędne). Dotknięcie przycisku działa jak dotąd (drżenie palca to nadal dotknięcie). Okno konsoli (log) przewija się tak samo.
+- **Lektor jako mod:** gra niczego nie czyta sama. `DialogMenu` przy każdej linii wysyła do modów zdarzenie `dialog:line` (`{text, speaker, voice, player, recorded}`, tekst w UTF‑8); mod, który wywoła `tts.speak(text, {voice, female, speed})`, „przejmuje” linię: napis zostaje do końca czytania, nagranie jest wyciszone (to samo zachowanie co w 320). Nowy obiekt `tts` dla modów: `start()`, `isReady()`, `speak()`, `stop()`, `speaking()` (poza Androidem nic nie robi). Mod `tts` jest w programie (jak `coop` i `devtools`), więc działa w telefonie bez folderu; włącza się w oknie modów (Mods → Start, „Auto” = start z grą), bo mody są domyślnie wyłączone.
+- **Mod `tts` (zakładka „Reader”):** czytanie: wył. (domyślnie) / tylko linie bez nagrań / wszystkie; głos: mężczyzna / kobieta; szybkość 50–200% (przyciski wolniej/szybciej co 10%); przycisk „Test”; komenda konsoli `tts [tekst]`. Ustawienia zapamiętuje mod (`storage`), nie ustawienia gry.
+- **Usunięte z ustawień dotyku:** grupa DIALOGUES (Dialogue reading, Dialogue voice, Reading speed) – dawne wartości w pliku ustawień są ignorowane (trzeba ustawić od nowa w modzie). Syntezator Androida startuje dopiero, gdy mod go potrzebuje (`Tts.start()`), nie przy starcie gry.
+- **Nie zrobione:** inne listy z własnym przewijaniem (główne menu, zapisy) bez zmian; bezwładność; `Tts.init` w `NbGameActivity` w podwójnym APK.
+- **Do sprawdzenia:** F10/Mods → przesuń palcem po zakładkach i konsoli: treść jedzie za palcem bez skoków, dotknięcie przycisku i zakładek działa; Mods → `tts` → Start (albo Auto), zakładka Reader: wybierz „Only lines without a recording” albo „All lines”, rozmowa – linie są czytane jak w 320; wyłączenie moda ucina czytanie, a w ustawieniach nie ma już grupy DIALOGUES.
+- **Test (data):** czeka.
+
 ### 323. Płynne przewijanie list w opcjach gry – 🧪 (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp/.h` (`mobileTouch`, `touchRowAt`, `TouchState`), `common/ui/gamemenu_options.cpp` (`paintPanel`).
 - **Zgłoszenie (1.12):** w ustawieniach gry trzeba kilka razy przesuwać palcem w dół, żeby zjechać na dół listy – zamiast płynnego przesuwania.
@@ -316,7 +328,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** czy nic się nie zlewa na Twoim ekranie, czy tekst jest czytelny, czy wszystkie wiersze działają (dotknięcie zmienia wartość), czy układ jest dobry w grze (strona ustawień z menu pauzy) i w menu głównym; wiersz „Fast forward” w CONTROLS pojawia się tylko, gdy mod go włącza.
 - **Test (1.12):** wygląda dobrze na pełnym ekranie.
 
-### 320. Czytanie dialogów głosem telefonu (TTS) – ✅ (1.12.2026)
+### 320. Czytanie dialogów głosem telefonu (TTS) – ✅ (1.12.2026; od 324 jako mod JS `mods/tts`, bez opcji w ustawieniach)
 - **Pliki:** `android/java/org/opengothic/app/Tts.java` 🆕 (mostek do `TextToSpeech`), `common/utils/tts.cpp/.h` 🆕 (JNI, cp1250 → UTF‑8, ustawienia), `common/utils/haptics.cpp` (`JNI_OnLoad` szuka też klasy `Tts`), `common/ui/dialogmenu.cpp/.h` (czytanie w `aiOutput`, koniec linii z końcem czytania), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (trzy nowe opcje, wersja ustawień 14), `android/java/.../GameActivity.java` (`Tts.init`), `android/AndroidManifest.xml` (`<queries>` dla usługi TTS).
 - **Zgłoszenie (1.12):** pomysł jak plugin zTTSDialogues (Sefaris, Windows TTS czyta dialogi bez głosu); ma czytać linie bohatera i rozmówcy, z ustawieniami: wył./wł., głos żeński/męski.
 - **Jak działa:** w `DialogMenu::aiOutput` (jedno miejsce dla linii bohatera i NPC) tekst linii idzie do syntezatora mowy telefonu (polski głos, jeśli jest; inaczej język telefonu). Linia trwa tak długo, jak jest czytana: napis zostaje, a gdy czytanie się skończy, dialog idzie dalej (z limitem 3× czas linii + 4 s). Pominięcie linii, zamknięcie dialogu i wyciszenie dźwięków przerywają czytanie.

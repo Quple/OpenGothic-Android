@@ -28,7 +28,7 @@ public final class GameActivity extends NativeActivity {
             getWindow().setAttributes(lp);
         }
         Haptics.init(this);
-        Tts.init(this);   // NB fix 320: the reading of the dialogues
+        Tts.init(this);   // NB fix 320: the synthesizer is started later, by a mod that needs it (mods/tts)
         SystemUi.hideBars(this);
     }
 

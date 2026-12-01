@@ -15,13 +15,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * NB fix 320: reads the lines of the dialogues with the speech synthesizer of the phone (the engine calls it from common/utils/tts.cpp).
+ * NB fix 320: the speech synthesizer of the phone (the engine calls it from common/utils/tts.cpp). It is an extra of the mods (mods/tts):
+ * init() only remembers the application, the synthesizer is started by start() when a mod asks for it.
  * The voice of a gender: when the voices of the language say it in their names (female / male), such a voice is taken; otherwise the
  * pitch of the only voice tells the gender (higher for a woman, lower for a man).
  */
 public final class Tts {
     private static final String TAG = "OpenGothicTts";
     private static volatile TextToSpeech tts;
+    private static volatile Context appContext;
     private static volatile boolean ready;
     private static volatile boolean speaking;
     private static volatile int utterance;
@@ -34,10 +36,15 @@ public final class Tts {
     }
 
     static void init(Context context) {
-        if (tts != null)
+        appContext = context.getApplicationContext();
+    }
+
+    /** Starts the synthesizer (once). The first lines are not read until it is ready, see isReady(). */
+    public static synchronized void start() {
+        if (tts != null || appContext == null)
             return;
         try {
-            tts = new TextToSpeech(context.getApplicationContext(), status -> {
+            tts = new TextToSpeech(appContext, status -> {
                 if (status != TextToSpeech.SUCCESS) {
                     Log.w(TAG, "the speech synthesizer did not start: " + status);
                     return;
@@ -120,6 +127,8 @@ public final class Tts {
      * @return true when the line is being read
      */
     public static boolean speak(String text, int female, float pitch, float rate) {
+        if (tts == null)
+            start();
         final TextToSpeech t = tts;
         if (t == null || !ready || text == null || text.isEmpty())
             return false;

@@ -64,6 +64,7 @@ void game::setup() {
     installScreen(ctx);
     installInput(ctx);
     installTouch(ctx);
+    installTts(ctx);
     installCombat(ctx);
     installUi(ctx);
     installDebug(ctx);

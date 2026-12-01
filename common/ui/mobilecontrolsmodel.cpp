@@ -407,14 +407,13 @@ void Controls::buildSettings(const Anchor& a) {
     "Button size", "3D resolution", "Shadow quality", "SSAO effects",
     "FPS limit", "Joystick deadzone", "Camera sensitivity", "Vibration", "GUI scale",
     "Fast forward", "HP/Mana numbers", "XP counter", "Step buttons", "Auto lock", "Peaceful targets", "Acrobatics",
-    "Water reflections", "Gamepad movement", "Rain", "Partial focus", "Log", "Dialogue reading", "Dialogue voice", "Reading speed", "Free aiming"
+    "Water reflections", "Gamepad movement", "Rain", "Partial focus", "Log", "Free aiming"
     };
   // NB fix 321: two columns with titled groups (it was one column of 24 bars that shrank until they touched)
   struct Group { const char* title; int column; std::vector<int> rows; bool hud; };
   std::vector<Group> groups = {
     {"GRAPHICS",  0, {SettingResolution,SettingShadows,SettingEffects,SettingReflections,SettingRain,SettingFps}, false},
     {"INTERFACE", 0, {SettingButtons,SettingGui,SettingHudNumbers,SettingHudXp}, false},
-    {"DIALOGUES", 0, {SettingTts,SettingTtsGender,SettingTtsSpeed}, false},
     {"CONTROLS",  1, {SettingDeadzone,SettingSensitivity,SettingVibration,SettingPadStyle,SettingStrafe,SettingAutoLock,
                       SettingPeaceful,SettingPartialFocus,SettingSpeed}, false},
     {"SYSTEM",    1, {SettingLogLevel}, true}   // the editor of the HUD is the last row
