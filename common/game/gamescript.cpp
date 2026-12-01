@@ -177,6 +177,7 @@ struct NbState {
   // the loops that the Union plugin calls by the name (UNION_ABI.DLL):
   // a timer of 500 ms: RX_Main_CycleTrigger, at the next tick b_gettime, and again; PerFrame every frame
   zenkit::DaedalusSymbol*  getTime         = nullptr;
+  bool                     saveChecked     = false;   // NB fix 327: B_GetTime (RX_CheckCanSavePlace) has run at least once
   zenkit::DaedalusSymbol*  perFrame        = nullptr;
   zenkit::DaedalusSymbol*  checkMenu       = nullptr;
   zenkit::DaedalusSymbol*  gamePaused      = nullptr; // GamePaused: the HUD of the scripts, the plugin calls it every frame
@@ -1430,6 +1431,14 @@ bool GameScript::nbSaveBlocked(std::string* msg) {
     *msg = (s!=nullptr && s->type()==zenkit::DaedalusDataType::STRING) ? std::string(s->get_string(0)) : std::string("Nie mo\xBFna teraz zapisa\xE6!");
     }
   return true;
+  }
+
+/// the state from the last tick of the scripts (B_GetTime calls RX_CheckCanSavePlace once a second): for the button of the quick save
+bool GameScript::nbSaveBlockedCached() {
+  auto nb = nbStates.find(this);
+  if(nb==nbStates.end() || !nb->second.saveChecked)
+    return false;
+  return nbIntVar("RX_CANSAVECHECK")==0 && nbIntVar("_BCANSAVE")==0;
   }
 
 bool GameScript::dmaLoadDisabled() const {
@@ -6691,6 +6700,7 @@ void GameScript::tick(uint64_t dt) {
       if(st.unionCycle>=2) {
         st.unionCycle = 0;
         callNb(st.getTime);
+        st.saveChecked = true;
         }
       }
   }

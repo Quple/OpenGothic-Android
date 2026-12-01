@@ -2675,6 +2675,8 @@ void MainWindow::updateMobileAvailability() {
   }
   // NB fix 143: the button "POMIŃ" while a scene of New Balance can be skipped
   androidControls.skipScene(mode==Mobile::Mode::Game && w!=nullptr && w->script().nbCutsceneActive());
+  // NB fix 327: the button of the quick save only where the scripts allow saving ("save anywhere" off)
+  androidControls.quickSave(!(mode==Mobile::Mode::Game && w!=nullptr && w->script().nbSaveBlockedCached()));
   }
   }
 

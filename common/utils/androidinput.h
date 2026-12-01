@@ -126,6 +126,7 @@ class Controller {
     void  sprint(bool available) { controls.sprint(available); }
     void  summons(bool have, bool open) { controls.summons(have,open); }   // NB fix 131
     void  skipScene(bool available) { controls.skipScene(available); }    // NB fix 143
+    void  quickSave(bool available) { controls.quickSave(available); }   // NB fix 327
     void  ammo(bool have, bool open, const std::vector<std::string>& labels) { controls.ammo(have,open,labels); }   // NB fix 318
     bool  held(Mobile::Key key) const { return controls.held(key); }        // NB fix 133
     bool  stickHeld() const { return controls.stickActive(); }              // NB fix 134

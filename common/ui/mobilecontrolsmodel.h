@@ -262,6 +262,7 @@ class Controls {
     /// NB fix 131: the hero has summoned creatures; the choices of their button are open
     void  summons(bool have, bool open);
     void  skipScene(bool available);   // NB fix 143
+    void  quickSave(bool available);   // NB fix 327: hidden where the scripts do not allow saving
     /// NB fix 318: a bow or a crossbow is equipped (the button); the kinds of the ammunition (the labels) when its menu is open
     void  ammo(bool have, bool open, const std::vector<std::string>& labels);
     /// The scripts have a bar of the stamina (New Balance): it is in the editor of the HUD (NB fix 42)
@@ -433,6 +434,7 @@ class Controls {
     bool     ammoMenu          = false;
     std::vector<std::string> ammoLabels;
     bool     availableSkip     = false;   // NB fix 143
+    bool     availableQuickSave = true;   // NB fix 327
 
     Rect     stick;
     std::map<int,Finger>                 fingers;

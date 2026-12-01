@@ -292,6 +292,7 @@ class GameScript final {
     void             nbSummonsFollowTick();
     /// NB fix 143: a scene of New Balance can be skipped now (RX_IsCutsceneActive), and its skip (Script_Use_Button_Cutscene)
     bool             nbCutsceneActive();
+    bool             nbSaveBlockedCached();                    // NB fix 327: the same as nbSaveBlocked, from the last tick of the scripts (cheap)
     void             nbSkipCutscene();
     void             nbBodiesTick();   // NB fix 136: the empty bodies go away
     /// NB fix 138: the ore that is left in a vein (iron, gold, magic ore); -1 - not a vein. A vein not touched yet is full

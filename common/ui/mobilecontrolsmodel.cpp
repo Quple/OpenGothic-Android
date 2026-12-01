@@ -212,6 +212,13 @@ void Controls::skipScene(bool available) {
   applyAvailability();
   }
 
+void Controls::quickSave(bool available) {
+  if(availableQuickSave==available)
+    return;
+  availableQuickSave = available;
+  applyAvailability();
+  }
+
 void Controls::summons(bool have, bool open) {
   if(availableSummons==have && summonMenu==open)
     return;
@@ -1196,7 +1203,9 @@ void Controls::applyAvailability() {
       usable = availableTarget; else
     if(b.special==Special::Spell)
       usable = availableSpells; else
-    if(b.special==Special::Speed || b.special==Special::LoadSave || b.special==Special::QuickSave || b.special==Special::LogMark)
+    if(b.special==Special::QuickSave)
+      usable = availableQuickSave; else   // NB fix 327
+    if(b.special==Special::Speed || b.special==Special::LoadSave || b.special==Special::LogMark)
       usable = true; else
     if(b.special==Special::Sprint)
       usable = availableMovement; else

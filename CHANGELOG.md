@@ -17,9 +17,9 @@ Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – 🧪
 2. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
-3. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – 🧪
+3. **325** – strony nowej gry (Gothic, Nightmare, SnC): czytelne etykiety (długie nazwy zmniejszane lub w dwóch liniach zamiast ucinania), przełącznik „Wytrzymałość” z długimi nazwami działa, opisy stron i podpowiedzi wierszy, wszystkie 10 wierszy na ekranie, nowe przełączniki Tak/Nie po prawej stronie (dotknięcie zmienia wartość), a przede wszystkim wybrany poziom trudności (Gothic / Nightmare) jest teraz zapisywany – ✅
 4. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
-5. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
+5. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – ✅
 
 ---
 
@@ -286,13 +286,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Test (data):** czeka.
 
 ### 327. Zapisywanie tylko w wyznaczonych miejscach (zapis w dowolnym miejscu wyłączony) – 🧪 (1.12.2026)
-- **Pliki:** `common/game/gamescript.cpp/.h` (`nbSaveBlocked`), `common/gothic.cpp` (`quickSave`), `common/ui/savescreen.cpp` (`canSave`), `common/mainwindow.cpp` (przycisk szybkiego zapisu).
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbSaveBlocked`, `nbSaveBlockedCached`), `common/gothic.cpp` (`quickSave`), `common/ui/savescreen.cpp` (`canSave`), `common/mainwindow.cpp` (przycisk szybkiego zapisu), `common/ui/mobilecontrolsmodel.cpp/.h`, `common/utils/androidinput.h` (ukrywanie przycisku).
 - **Zgłoszenie (1.12):** gdy „zapisywanie w dowolnym miejscu” jest wyłączone, przy zbliżeniu do miejsca zapisu nie ma komunikatu, przycisk zapisu działa, a przycisk szybkiego zapisu działa wszędzie.
 - **Przyczyna:** skrypty NB liczą, gdzie wolno zapisać (`RX_CheckCanSavePlace` → zmienna `_bCanSave`, opcja `AST/bCanSaveGame`), a blokadę zapisu i szybkiego zapisu robił plugin NB (UNION_ABI.DLL). Port tego nie robił, więc zapis działał zawsze.
 - **Poprawka:** przed szybkim zapisem (ikona dyskietki, F5) i w menu zapisu port wywołuje `RX_CheckCanSavePlace`. Gdy „zapis w dowolnym miejscu” jest wyłączony (`RX_CanSaveCheck` = 0: Nightmare albo opcja gry „Zapisywanie w dowolnym miejscu”) i skrypt nie uznał miejsca za dozwolone (`_bCanSave` = 0), zapis jest zablokowany: szybki zapis pokazuje komunikat skryptu „Nie można teraz zapisać!”, a w menu zapisu przycisk jest wyłączony z napisem o niemożności zapisu. Gdy zapis w dowolnym miejscu jest włączony, nic się nie zmienia (reszta reguł skryptów – walka, broń w ręku – bez zmian). W logu: `NB save: blocked (...)`.
+- **Dopisek 1 (przycisk znika):** ikona szybkiego zapisu (dyskietka) jest teraz ukryta, gdy zapis jest zablokowany, i pojawia się dopiero w dozwolonym miejscu. Stan bierze się z ostatniego tyknięcia skryptów (raz na sekundę), więc przycisk reaguje z opóźnieniem do ok. 1 s; skrót F5 nadal pokazuje komunikat o niemożności zapisu.
 - **Komunikat „Tutaj możesz zapisać...”:** wypisuje go skrypt (`Hero_Poisoned`, `AI_PrintBonus`) tylko gdy `bShowNotice` jest włączone, zapis w dowolnym miejscu wyłączony i `_bCanSave` = 1 – port wypisuje tekst, więc brak komunikatu oznacza, że skrypt w tym miejscu nie uznał go za miejsce zapisu (albo komunikat wyłączony w opcjach NB). Nie zmieniałem tego.
 - **Uwaga / nie sprawdzone:** jakie miejsca skrypt uznaje za dozwolone, wynika z waypointów w skryptach (m.in. Dolina Zaginionych, Lawa, Smocza Wyspa…); w innych miejscach Nightmare bez „zapisu w dowolnym miejscu” może nie dać się zapisać wcale – tak było w oryginale. Jeśli w Nightmare nigdzie nie da się zapisać, w logu będzie linia `NB save: blocked` – proszę o log.
-- **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd.
+- **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd. Dyskietka znika w zwykłym miejscu i pojawia się w miejscu zapisu.
 - **Test (data):** czeka.
 
 ### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)
@@ -306,7 +307,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** wejdź na Nightmare, ustaw „Zapisywanie w dowolnym miejscu” = Tak, wróć i wybierz Gothic: ustaw PN na 5 – po awansie na 2. poziom powinno być 5 (log: LP per level 5, nightmare 0); w Nightmare PN idą z tabeli (10 na początku).
 - **Test (data):** czeka.
 
-### 325. Strony nowej gry: czytelność i działanie opcji – 🧪 (1.12.2026)
+### 325. Strony nowej gry: czytelność i działanie opcji – ✅ (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`paintTouch`, `execSingle`), `common/ui/gamemenu_main.cpp` (`visibleRows`).
 - **Zgłoszenie (1.12, 3 zrzuty):** gracze piszą, że większość opcji nowej gry nie działa i są nieczytelne (strony „Gothic”, „Gothic” 2/2, „Nightmare”).
 - **Czytelność:** (1) etykiety były ucinane w połowie ekranu („Doświadczenie za przeciwn…”, „Włącz potrzeby (Głód/Pragnienie/…”) – teraz etykieta ma całe miejsce do wartości; za długa jest zmniejszana (do ok. 74%), a gdy to za mało – dzielona na dwie linie (najmniej ok. 40% rozmiaru); (2) wiersz „Wytrzymałość” miał pustą ramkę z maleńkim napisem pod spodem: dwie opcje o długich nazwach („Statyczna (zwykła)|Dynamiczna (nowa)”) trafiały do wąskiego przełącznika ON/OFF i były zmniejszane do 38% – teraz taki wiersz ma szeroką ramkę ze strzałkami < >, jak listy; wąski przełącznik zostaje tylko dla krótkich nazw (Nie/Tak, 50%/100%); (3) teksty skryptu, których lista dotykowa nie pokazywała, są widoczne: opis strony pod tytułem („- Zaawansowany poziom trudności, nie dla początkujących.”, „Zaleca się ustawić wszystko na 100%”), na stronie SnC wszystkie opisy trybów pod wierszami, a podpowiedź zaznaczonego wiersza (np. „Zdrowie potworów, postaci i bossów”, „Rekomendowane ‘Nie’”) na dole; (4) na ekranie jest 10 wierszy zamiast 9 (wiersz niższy o 10%): na stronach trudności są wszystkie opcje, „Dalej” i „Wróć”, a licznik „1 – 9 / 10” znika. Dotyczy też innych ustawień z listą dotykową.
@@ -317,7 +318,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka:** otwarcie strony „Gothic” zapisuje `bMainDiff` = 0, strony „Nightmare” = 1 (i `bNewLegPlusNB` = 0; „Nightmare +” – 1/1). Opcje zapisują się jak dotąd (`AST/…` w `Gothic.ini`) i są wczytywane przez skrypty.
 - **Nie sprawdzone / uwaga:** wartość `bMainDiff` (0 Gothic, 1 Nightmare) wynika z odczytu skryptów (`DIFF` = 1 włącza gałąź Nightmare: `RX_NIGHTMARE`, `REALMODE`…), nie z testu w grze. Opcje, które realizuje sam plugin (a nie skrypty), mogą nadal nie działać – lista do sprawdzenia: bBossSpeed (+15% prędkości bossów, `RX_UpdateBossSpeed`), bUseNewMonsters (dodatkowi przeciwnicy – `RX_NewMonsterSpawn`), bMixItemsInLocations (losowe rośliny – `RX_InitModData`), bOptionTraps (pułapki – `ACTIVATE_TRAP`), bOptionSleep (limit snu – `PC_SleepTime_Recover`).
 - **Do sprawdzenia:** Nowa gra → Gothic: wszystkie wiersze czytelne, bez ucięć; „Wytrzymałość bohatera” ma szeroką ramkę i nazwę; Nightmare: opis pod tytułem; po rozpoczęciu gry i rozmowie z Xardasem (log `monster stats`: Nightmare – hp ratio 150, power 200, prot 150, nightmare 1; Gothic – wartości z opcji); potrzeby (głód/pragnienie) i limit snu zgodne z wyborem.
-- **Test (data):** czeka.
+- **Test (1.12):** działa – strony nowej gry czytelne, przełączniki działają, poziom trudności zapisywany.
 
 ### 324. Płynne przewijanie okna modów + lektor dialogów jako mod JS – ✅ (1.12.2026)
 - **Pliki:** `common/ui/imgui/imguibackend.cpp/.h` (`scrollByPixels`, przesunięcie w `newFrame`), `common/ui/modmenu.cpp/.h` (`mobileTouch`), `mods/tts.zip` 🆕 (mod z `manifest.json` i `index.js`; bez folderu źródłowego), `common/scripting/game/game_tts.cpp` 🆕 (obiekt `tts`, zdarzenie `dialog:line`), `common/scripting/gameapi.h`, `game_setup.cpp`, `common/ui/dialogmenu.cpp` (pytanie modów o linię), `common/utils/tts.cpp/.h`, `android/java/.../Tts.java`, `GameActivity.java`, `common/utils/androidinput.cpp/.h`, `common/ui/mobilecontrolsmodel.cpp/.h` (usunięte opcje lektora).
@@ -331,14 +332,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** F10/Mods → przesuń palcem po zakładkach i konsoli: treść jedzie za palcem bez skoków, dotknięcie przycisku i zakładek działa; zainstaluj `tts.zip` w launcherze (Mods → Add a mod), potem w grze Mods → `tts` → Start (albo Auto), zakładka Reader: wybierz „Only lines without a recording” albo „All lines”, rozmowa – linie są czytane jak w 320; wyłączenie moda ucina czytanie, a w ustawieniach nie ma już grupy DIALOGUES.
 - **Test (1.12):** działa – okno modów przewija się płynnie, lektor działa po instalacji z `tts.zip`.
 
-### 323. Płynne przewijanie list w opcjach gry – 🧪 (1.12.2026)
+### 323. Płynne przewijanie list w opcjach gry – ✅ (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp/.h` (`mobileTouch`, `touchRowAt`, `TouchState`), `common/ui/gamemenu_options.cpp` (`paintPanel`).
 - **Zgłoszenie (1.12):** w ustawieniach gry trzeba kilka razy przesuwać palcem w dół, żeby zjechać na dół listy – zamiast płynnego przesuwania.
 - **Przyczyna:** pionowe przesunięcie po puszczeniu palca dawało jedno zdarzenie „przewiń o 2 wiersze” (`mobileScroll`), więc długa lista (Ustawienia gry ma ponad 20 wierszy) wymagała wielu machnięć.
 - **Poprawka:** lista panelu (Ustawienia gry, Grafika, Dźwięk… – menu osadzone w opcjach) idzie za palcem co do piksela: od przesunięcia o 2,5% wysokości ekranu przesuwa się razem z palcem, wiersze są ucinane na krawędziach panelu, pasek przewijania też się przesuwa płynnie. Po puszczeniu lista zostaje tam, gdzie jest (bez dodatkowego skoku); dotknięcie wiersza i suwaki działają jak dotąd (suwak: poziome przesunięcie, lista: pionowe).
 - **Nie zrobione:** bezwładność (lista nie jedzie dalej po puszczeniu palca); inne listy (główne menu, zapisy, okno modów) mają własne przewijanie.
 - **Do sprawdzenia:** Ustawienia gry → przesuń palcem w dół/górę: lista jedzie za palcem, wiersze nie wchodzą na tytuł; dotknięcie przełącznika po przewinięciu trafia w właściwy wiersz; suwaki nadal się przesuwają w poziomie; pasek po prawej odpowiada położeniu listy.
-- **Test (data):** czeka.
+- **Test (1.12):** potwierdzone przez użytkownika.
 
 ### 322. Wolne celowanie łukiem, kuszą i czarami – ✅ (1.12.2026; szansa z umiejętności, wytrzymałość, przesuwanie celownika palcem, opcje moda potwierdzone)
 - **Pliki:** `common/mainwindow.cpp` (punkt celu z kamery co klatkę), `common/world/world.cpp/.h` (`setPlayerAim`, `playerAim`, strzał i czar do punktu celu), `common/world/objects/npc.cpp` (`commitSpell`), `common/game/playercontrol.cpp/.h` (`freeAim`, `freeAimNow`; bohater nie obraca się do fokusu), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (celownik, opcja „Free aiming”, wersja ustawień 15).
