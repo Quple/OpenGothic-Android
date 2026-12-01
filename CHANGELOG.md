@@ -17,7 +17,7 @@ Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
 1. **324** – okno modów (F10) przewija się za palcem co do piksela; lektor dialogów (320) przeniesiony z ustawień do osobnego moda JS `mods/tts` (zakładka „Reader”, dodatkowa opcja, nie na stałe) – ✅
 2. **323** – płynne przewijanie list w opcjach gry (Ustawienia gry, Grafika…): lista idzie za palcem co do piksela, zamiast skoku o dwa wiersze po puszczeniu – 🧪
-3. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – 🧪
+3. **322** – wolne celowanie łukiem, kuszą i czarami-pociskami: celownik nad środkiem ekranu (V dla łuku/kuszy, trzy ptaszki dla magii; zielony – cel w zasięgu, biały – nie), strzały i czary lecą w to miejsce (z pochyleniem); opcja „Free aiming” – ✅
 4. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
 5. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 
@@ -306,7 +306,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Ustawienia gry → przesuń palcem w dół/górę: lista jedzie za palcem, wiersze nie wchodzą na tytuł; dotknięcie przełącznika po przewinięciu trafia w właściwy wiersz; suwaki nadal się przesuwają w poziomie; pasek po prawej odpowiada położeniu listy.
 - **Test (data):** czeka.
 
-### 322. Wolne celowanie łukiem, kuszą i czarami – 🧪 (1.12.2026)
+### 322. Wolne celowanie łukiem, kuszą i czarami – ✅ (1.12.2026; szansa z umiejętności, wytrzymałość, przesuwanie celownika palcem, opcje moda potwierdzone)
 - **Pliki:** `common/mainwindow.cpp` (punkt celu z kamery co klatkę), `common/world/world.cpp/.h` (`setPlayerAim`, `playerAim`, strzał i czar do punktu celu), `common/world/objects/npc.cpp` (`commitSpell`), `common/game/playercontrol.cpp/.h` (`freeAim`, `freeAimNow`; bohater nie obraca się do fokusu), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (celownik, opcja „Free aiming”, wersja ustawień 15).
 - **Zgłoszenie (1.12, zrzuty z PC):** wolne celowanie magią i łukiem/kuszą z celownikiem; uwagi po pierwszym teście: ptaszek ma być równy (V), dla magii trzy ptaszki, zielony = cel w zasięgu, biały = nie, wyżej (na wysokości napisu z imieniem w fokusie).
 - **Jak działa:** gdy bohater trzyma łuk, kuszę albo czar-pocisk (kula ognia, lodowa strzała itp.), nad środkiem ekranu (27% wysokości od góry, mniej więcej na wysokości imienia postaci w fokusie) pojawia się celownik: równe V dla łuku i kuszy (jego dolny czubek to celowany punkt), trzy małe ptaszki ułożone w mały trójkąt, każdy skierowany czubkiem do środka, dla czarów (oba celowniki mniejsze niż w pierwszej wersji). Zielony oznacza żywą postać w zasięgu rysowania postaci z ustawień (domyślnie 50 m, „bez limitu” – 100 m) w pobliżu celownika (koło o promieniu ok. 10% wysokości ekranu – sam promień jest zbyt cienki, żeby trafić), biały – brak postaci lub poza zasięgiem; wszystko ma ciemny obrys. Promień celowania przechodzi przez sam celownik. Strzały i czary lecą w punkt, na który wskazuje: pierwsze trafienie promienia z kamery (teren, obiekt), miejsce stworzenia na promieniu albo punkt 80 m dalej. Strzała leci po łuku z poprawką na grawitację, czar prosto, oba z pochyleniem w górę i w dół (dotąd bez celu strzały leciały poziomo). Fokus nie ma znaczenia: bohater nie obraca się do stworzenia w fokusie, czar nie goni celu.
@@ -317,7 +317,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Umiejętność:** przy wolnym celowaniu łukiem/kuszą szansa trafienia to umiejętność z panelu statystyk (15% – 15 strzałów na 100 leci dokładnie w celownik, 60% – 60, 90% – 90; w Gothic I zręczność). Losowanie jest raz, przy strzale, bez wpływu odległości. Chybiony strzał leci 2–6° obok celownika (na boki, nad albo pod cel). Przy trafieniu nie ma drugiego losowania; liczy się tylko maksymalny zasięg łuku (45 m).
 - **Nie zrobione:** przybliżenie kamery przy celowaniu, przesunięcie celownika palcem; zielony nie rozróżnia wrogów od przyjaznych postaci (każda żywa postać w zasięgu).
 - **Do sprawdzenia:** celownik widać z łukiem, kuszą i runą pocisku (nie widać z mieczem ani przy leczeniu); strzały i czary lecą w środek celownika, także w górę i w dół; w wroga w fokusie bez blokady też trafiają tam, gdzie celownik; blokada celu nadal działa; opcja OFF wraca do starego zachowania; magiczne i ogniste strzały nadal mają efekty.
-- **Test (data):** czeka.
+- **Test (1.12):** działa: celownik, przesuwanie palcem, szansa z umiejętności, spadek wytrzymałości i przełączniki w opcjach moda.
 
 ### 321. Nowa strona ustawień + naprawa „Reading speed: 0%” – ✅ (1.12.2026)
 - **Pliki:** `common/ui/mobilecontrolsmodel.cpp/.h` (`buildSettings`: dwie kolumny z grupami na cały ekran, `Special::Heading`, `screenWidth/Height`), `common/utils/androidinput.cpp` (rysowanie wierszy, tytułów i panelu, przełączniki, `splitSetting`, `settingText`).
