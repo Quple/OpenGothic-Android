@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – 🧪
+1. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – ✅
 2. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
 3. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
 4. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
@@ -285,14 +285,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 321. Nowa strona ustawień + naprawa „Reading speed: 0%” – 🧪 (1.12.2026)
+### 321. Nowa strona ustawień + naprawa „Reading speed: 0%” – ✅ (1.12.2026)
 - **Pliki:** `common/ui/mobilecontrolsmodel.cpp/.h` (`buildSettings`: dwie kolumny z grupami na cały ekran, `Special::Heading`, `screenWidth/Height`), `common/utils/androidinput.cpp` (rysowanie wierszy, tytułów i panelu, przełączniki, `splitSetting`, `settingText`).
 - **Zgłoszenie (1.12, zrzut ekranu):** 24 wiersze w jednej kolumnie zlewały się (kurczyły się, aż prawie się stykały); prośba o ładniejszy wygląd w stylu OpenGothic. Na zrzucie też „Reading speed: 0%”.
 - **Wygląd:** strona na cały ekran (ciemne tło zasłania menu gry, cienka złota ramka, strzałka powrotu w prawym górnym rogu, „Mods” w lewym dolnym); dwie kolumny z tytułami grup: lewa GRAPHICS (rozdzielczość 3D, cienie, SSAO, odbicia wody, deszcz, FPS), INTERFACE (rozmiar przycisków, skala GUI, liczby HP/many, licznik XP), DIALOGUES (czytanie, głos, szybkość); prawa CONTROLS (martwa strefa, czułość kamery, wibracje, ruch padem, kroki, auto‑lock, spokojne stworzenia, częściowy focus, przewijanie) i SYSTEM (log, edycja HUD). Wiersz ma nazwę po lewej (jasna), wartość po prawej (złota), przełączniki ON/OFF jako suwaki (złoty = włączone), cienką linię pod spodem i złoty pasek z lewej; tytuł grupy ma złotą linię. Wiersze mają równą wysokość i odstępy.
 - **Naprawa:** „Reading speed: 0%” – wartość, która nigdy nie została zapisana (po aktualizacji ustawień), jest teraz traktowana jako 100%; pierwsze dotknięcie wiersza daje 85%.
 - **Nie zmienione:** nazwy wierszy nadal po angielsku, jak były; przycisk „Mods” i strzałka powrotu bez zmian.
 - **Do sprawdzenia:** czy nic się nie zlewa na Twoim ekranie, czy tekst jest czytelny, czy wszystkie wiersze działają (dotknięcie zmienia wartość), czy układ jest dobry w grze (strona ustawień z menu pauzy) i w menu głównym; wiersz „Fast forward” w CONTROLS pojawia się tylko, gdy mod go włącza.
-- **Test (data):** czeka.
+- **Test (1.12):** wygląda dobrze na pełnym ekranie.
 
 ### 320. Czytanie dialogów głosem telefonu (TTS) – ✅ (1.12.2026)
 - **Pliki:** `android/java/org/opengothic/app/Tts.java` 🆕 (mostek do `TextToSpeech`), `common/utils/tts.cpp/.h` 🆕 (JNI, cp1250 → UTF‑8, ustawienia), `common/utils/haptics.cpp` (`JNI_OnLoad` szuka też klasy `Tts`), `common/ui/dialogmenu.cpp/.h` (czytanie w `aiOutput`, koniec linii z końcem czytania), `common/utils/androidinput.cpp/.h` + `common/ui/mobilecontrolsmodel.cpp/.h` (trzy nowe opcje, wersja ustawień 14), `android/java/.../GameActivity.java` (`Tts.init`), `android/AndroidManifest.xml` (`<queries>` dla usługi TTS).
