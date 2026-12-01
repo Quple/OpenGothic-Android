@@ -396,6 +396,8 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
       const std::string nm = w->script().nbItemName(it->clsId());
       if(nm.find("ORC")!=std::string::npos && nm.find("ORCSLAYER")==std::string::npos)
         return QuickSpeedOrc;
+      if(nm.find("SPEER")!=std::string::npos)   // the spears (ITMW_SPEER*, ...)
+        return QuickSpeedSpear;
       }
   for(auto& n:pl.overlayNames()) {
     std::string s = n;
@@ -407,6 +409,8 @@ float PlayerControl::quickMeleeSpeed(const Npc& pl) {
       return QuickSpeedSaber;
     if(s.find("AXEST2")!=std::string::npos)
       return QuickSpeedOrc;   // NB fix 329
+    if(s.find("SPST")!=std::string::npos)
+      return QuickSpeedSpear;   // NB fix 329: the style of the spear
     }
   return QuickSpeedMelee;   // NB fix 329: was QuickSpeed (2.3)
   }

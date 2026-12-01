@@ -56,8 +56,9 @@ class PlayerControl final {
     // NB fix 267: the halberd shares the overlay (HUMANS_AXEST2 / Humans_SPST*) with the orcish weapon and the spear, so it is
     // told by the script flag AIV_HALLBERD (set by EQUIP_2H_*_HALLEBERDE, cleared by RX_UnequipWeapon)
     static constexpr float    QuickSpeedHalberd = 1.3f;
-    // NB fix 329: every other melee weapon (one-handed, two-handed, spears, club) 0.65 (was QuickSpeed 2.3, then 1.3)
-    static constexpr float    QuickSpeedMelee = 0.65f;   // 1.3 was still too fast (1.12)
+    // NB fix 329: every other melee weapon (one-handed, two-handed, spears, club) 1.0 (was QuickSpeed 2.3, then 1.3, 0.65)
+    static constexpr float    QuickSpeedMelee = 1.0f;    // 1.3 too fast, 0.65 too slow (1.12)
+    static constexpr float    QuickSpeedSpear = 0.2f;    // the spears were far too fast
     static constexpr float    QuickSpeedOrc   = QuickSpeed;   // NB fix 329: the orcish weapons keep 2.3
     float          quickSpeedNow = QuickSpeed;
     static float   quickMeleeSpeed(const Npc& pl);
