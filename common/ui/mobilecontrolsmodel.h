@@ -77,7 +77,9 @@ namespace Special {
     LogMark       = 54,  // NB fix 199: a marker in the log (MARK)
     // NB fix 318: the choice of the arrows/bolts - the button (with a bow or a crossbow) and its kinds (up to 7), 56..62
     Ammo          = 55,
-    AmmoPick      = 56
+    AmmoPick      = 56,
+    // NB fix 321: the title of a group on the page of the settings (62 is the last of the kinds of the ammunition)
+    Heading       = 63
     };
   constexpr int AmmoPickCount = 7;
   }

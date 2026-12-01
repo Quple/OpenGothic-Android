@@ -212,7 +212,9 @@ int nextValue(int setting, int value) {
   }
 
 std::string settingText(int setting, const std::string& label) {
-  const int value = Gothic::settingsGetI(Section,SettingNames[setting]);
+  int value = Gothic::settingsGetI(Section,SettingNames[setting]);
+  if(setting==Mobile::SettingTtsSpeed && value<50)
+    value = 100;   // NB fix 321: the speed that was never saved is the normal one
   if(setting==Mobile::SettingEffects)
     return value ? "SSAO effects: ON" : "SSAO effects: OFF";
   if(setting==Mobile::SettingVibration)
@@ -313,6 +315,78 @@ void drawCentered(Painter& p, Font& font, const Mobile::Rect& r, const std::stri
 
   p.setBrush(Brush(color));
   p.drawText(int(r.x+(r.w-float(right-left))/2)-left,int(r.y+(r.h-float(top-bottom))/2)+top,label);
+  }
+
+// NB fix 321: the page of the settings - a row has the name on the left and the value on the right (a switch for ON/OFF)
+int textWidth(Font& font, const std::string& label) {
+  int pen = 0;
+  for(unsigned char ch:label)
+    pen += font.letterGeometry(char32_t(ch)).advance.x;
+  return pen;
+  }
+
+/// align: -1 on the left edge of the rectangle, 1 on the right edge, 0 in the middle
+void drawAligned(Painter& p, Font& font, const Mobile::Rect& r, const std::string& label, const Color& color, int align, float pad) {
+  const float w = float(textWidth(font,label));
+  Mobile::Rect t = r;
+  t.w = w;
+  t.x = align<0 ? r.x+pad : align>0 ? r.x+r.w-pad-w : r.x+(r.w-w)/2;
+  drawCentered(p,font,t,label,color);
+  }
+
+void disc(Painter& p, float cx, float cy, float radius, const Color& color) {
+  p.setBrush(Brush(color));
+  for(int i=0; i<24; ++i) {
+    const float t0 = float(i)*float(M_PI)/12.f, t1 = float(i+1)*float(M_PI)/12.f+0.02f;
+    p.drawTriangle(cx,cy,0.f,0.f, cx+std::cos(t0)*radius,cy+std::sin(t0)*radius,0.f,0.f, cx+std::cos(t1)*radius,cy+std::sin(t1)*radius,0.f,0.f);
+    }
+  }
+
+/// A switch: a rounded bar and a knob that sits on the right when it is on
+void toggleSwitch(Painter& p, float x, float y, float w, float h, bool on, float alpha) {
+  const Color bar = on ? Color(0.80f,0.58f,0.20f,0.95f*alpha) : Color(0.20f,0.18f,0.16f,0.95f*alpha);
+  const float rad = h/2;
+  disc(p,x+rad,y+rad,rad,bar);
+  disc(p,x+w-rad,y+rad,rad,bar);
+  fill(p,{x+rad,y,w-2*rad,h},bar);
+  const float kr = rad-std::max(2.f,h*0.14f);
+  disc(p,on ? x+w-rad : x+rad,y+rad,kr,on ? Color(1.f,0.93f,0.72f,alpha) : Color(0.55f,0.52f,0.47f,alpha));
+  }
+
+struct SettingView {
+  std::string name, value;
+  int         toggle = -1;   // -1 no switch, 0 off, 1 on
+  };
+
+SettingView splitSetting(int setting, const std::string& text) {
+  SettingView v;
+  auto ends = [&](const char* tail) {
+    const std::string t(tail);
+    return text.size()>t.size() && text.compare(text.size()-t.size(),t.size(),t)==0;
+    };
+  if(setting!=Mobile::SettingTts && ends(": ON")) {
+    v.name = text.substr(0,text.size()-4);
+    v.toggle = 1;
+    return v;
+    }
+  if(setting!=Mobile::SettingTts && ends(": OFF")) {
+    v.name = text.substr(0,text.size()-5);
+    v.toggle = 0;
+    return v;
+    }
+  size_t at = text.find(": ");
+  size_t len = 2;
+  if(at==std::string::npos) {
+    at  = text.rfind("   ");
+    len = 3;
+    }
+  if(at==std::string::npos) {
+    v.name = text;
+    return v;
+    }
+  v.name  = text.substr(0,at);
+  v.value = text.substr(at+len);
+  return v;
   }
 
 }
@@ -956,7 +1030,10 @@ void AndroidInput::Controller::onSpecial(int id) {
   const int setting = id-Mobile::Special::FirstSetting;
   if(0<=setting && setting<Mobile::SettingCount) {
     const char* name = SettingNames[setting];
-    const int   next = nextValue(setting,Gothic::settingsGetI(Section,name));
+    int         cur  = Gothic::settingsGetI(Section,name);
+    if(setting==Mobile::SettingTtsSpeed && cur<50)
+      cur = 100;   // NB fix 321: never saved
+    const int   next = nextValue(setting,cur);
     Resources::device().waitIdle();
     Gothic::settingsSetI(Section,name,next);
     Gothic::flushSettings();
@@ -1221,6 +1298,64 @@ void AndroidInput::Controller::paintButton(Painter& p, Font& font, size_t index)
     if(game && Key::One<=b.key && b.key<=Key::Zero) {
       paintHotbarSlot(p,font,index);
       return;
+      }
+
+    // NB fix 321: the page of the settings - titled groups, rows with the name on the left and the value on the right
+    if(controls.settingsVisible()) {
+      const int  st    = b.special-Mobile::Special::FirstSetting;
+      const bool isSet = 0<=st && st<Mobile::SettingCount;
+      if(isSet || b.special==Mobile::Special::EditHud || b.special==Mobile::Special::Heading) {
+        const Color gold(1.0f,0.82f,0.45f);
+        // the panel behind all of it is drawn with the first title
+        if(b.special==Mobile::Special::Heading) {
+          const auto& all = controls.buttons();
+          size_t first = all.size();
+          float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+          for(size_t i=0; i<all.size(); ++i) {
+            const auto& o = all[i];
+            const int   k = o.special-Mobile::Special::FirstSetting;
+            if(o.special==Mobile::Special::Heading || o.special==Mobile::Special::EditHud || (0<=k && k<Mobile::SettingCount)) {
+              if(first==all.size())
+                first = i;
+              x0 = std::min(x0,o.rect.x);          y0 = std::min(y0,o.rect.y);
+              x1 = std::max(x1,o.rect.x+o.rect.w); y1 = std::max(y1,o.rect.y+o.rect.h);
+              }
+            }
+          if(first==index) {
+            const float pd = 14.f*s;
+            const Mobile::Rect panel = {x0-pd,y0-pd,x1-x0+2*pd,y1-y0+2*pd};
+            fill(p,panel,Color(0.70f,0.52f,0.22f,0.55f));
+            fill(p,{panel.x+s,panel.y+s,panel.w-2*s,panel.h-2*s},Color(0.015f,0.013f,0.012f,0.72f));
+            }
+          setFontSize(p,font,std::min(16.f*s,r.h*0.62f));
+          drawAligned(p,font,r,b.label,Color(0.96f,0.76f,0.34f),-1,4.f*s);
+          const float th = std::max(1.f,1.5f*s);
+          fill(p,{r.x,r.y+r.h-th,r.w,th},Color(0.75f,0.55f,0.24f,0.45f));
+          fill(p,{r.x,r.y+r.h-th,std::min(r.w,56.f*s),th},Color(1.0f,0.80f,0.36f,0.95f));
+          return;
+          }
+        const std::string text = isSet ? settingText(st,b.label) : b.label;
+        const SettingView view = isSet ? splitSetting(st,text) : SettingView{b.label,"",-1};
+        const float       pad  = 14.f*s;
+        fill(p,r,active ? Color(0.32f,0.21f,0.07f,0.93f) : Color(0.05f,0.044f,0.037f,0.82f));
+        const float th = std::max(1.f,s);
+        fill(p,{r.x,r.y+r.h-th,r.w,th},Color(0.55f,0.42f,0.20f,0.30f));
+        fill(p,{r.x,r.y,std::max(2.f,3.f*s),r.h},view.toggle==1 || !isSet ? Color(0.90f,0.66f,0.24f,0.95f) : Color(0.45f,0.34f,0.17f,0.75f));
+        setFontSize(p,font,std::min(18.f*s,r.h*0.6f));
+        if(!isSet) {
+          drawCentered(p,font,r,view.name,gold);
+          return;
+          }
+        drawAligned(p,font,r,view.name,Color(0.93f,0.89f,0.79f),-1,pad);
+        if(view.toggle>=0) {
+          const float sh = std::min(26.f*s,r.h*0.56f);
+          toggleSwitch(p,r.x+r.w-pad-sh*2,r.y+(r.h-sh)/2,sh*2,sh,view.toggle==1,1.f);
+          } else {
+          const bool off = view.value=="OFF";
+          drawAligned(p,font,r,view.value,off ? Color(0.62f,0.58f,0.50f) : gold,1,pad);
+          }
+        return;
+        }
       }
 
     // Plain text button with a border

@@ -409,28 +409,67 @@ void Controls::buildSettings(const Anchor& a) {
     "Fast forward", "HP/Mana numbers", "XP counter", "Step buttons", "Auto lock", "Peaceful targets", "Acrobatics",
     "Water reflections", "Gamepad movement", "Rain", "Partial focus", "Log", "Dialogue reading", "Dialogue voice", "Reading speed"
     };
-  // The speed is not a part of the vanilla game: its row is there only when a mod has asked for it
-  std::vector<int> rows;
-  for(int i=0; i<SettingCount; ++i) {
-    if(i==SettingSpeed && !featureSpeed)
-      continue;
-    if(i==SettingAcrobatic)
-      continue;   // NB fix 108: in the menu of the game, the page "Ustawienia gry i sterowanie"
-    if(i==SettingHudXp && featureSprint)
-      continue;   // NB fix 137: New Balance has the bar of the experience, switched in the menu of the game
-    rows.push_back(i);
+  // NB fix 321: two columns with titled groups (it was one column of 24 bars that shrank until they touched)
+  struct Group { const char* title; int column; std::vector<int> rows; bool hud; };
+  std::vector<Group> groups = {
+    {"GRAPHICS",  0, {SettingResolution,SettingShadows,SettingEffects,SettingReflections,SettingRain,SettingFps}, false},
+    {"INTERFACE", 0, {SettingButtons,SettingGui,SettingHudNumbers,SettingHudXp}, false},
+    {"DIALOGUES", 0, {SettingTts,SettingTtsGender,SettingTtsSpeed}, false},
+    {"CONTROLS",  1, {SettingDeadzone,SettingSensitivity,SettingVibration,SettingPadStyle,SettingStrafe,SettingAutoLock,
+                      SettingPeaceful,SettingPartialFocus,SettingSpeed}, false},
+    {"SYSTEM",    1, {SettingLogLevel}, true}   // the editor of the HUD is the last row
+    };
+  for(auto& g:groups) {
+    std::vector<int> rows;
+    for(int i:g.rows) {
+      if(i==SettingSpeed && !featureSpeed)
+        continue;   // The speed is not a part of the vanilla game: its row is there only when a mod has asked for it
+      if(i==SettingAcrobatic)
+        continue;   // NB fix 108: in the menu of the game, the page "Ustawienia gry i sterowanie"
+      if(i==SettingHudXp && featureSprint)
+        continue;   // NB fix 137: New Balance has the bar of the experience, switched in the menu of the game
+      rows.push_back(i);
+      }
+    g.rows = std::move(rows);
     }
-  // the last row opens the editor of the HUD
-  const int   count = int(rows.size())+1;
+
   // The rows shrink when there are too many of them for the height of the screen (every new setting adds a row)
-  const float pitch = std::min(40.f*scale,(a.b-a.t-36.f*scale)/float(std::max(count-1,1)));
-  const float rowH  = std::min(36.f*scale,pitch-2.f*scale)/scale;
-  float       y     = a.t;
-  for(int i:rows) {
-    add(width*0.22f,y,560,rowH,labels[i],Key::Enter).special = Special::FirstSetting+i;
-    y += pitch;
+  const float groupGap = 12.f*scale;
+  const float headK    = 0.8f;
+  float       pitch    = 46.f*scale;
+  for(int c=0; c<2; ++c) {
+    float units = 0, gaps = 0;
+    for(auto& g:groups)
+      if(g.column==c) {
+        units += headK+float(g.rows.size()+(g.hud ? 1 : 0));
+        gaps  += groupGap;
+        }
+    pitch = std::min(pitch,(a.b-a.t-36.f*scale-gaps)/std::max(units,1.f));
     }
-  add(width*0.22f,y,560,rowH,"Edit HUD layout",Key::Enter).special = Special::EditHud;
+  const float rowH   = (pitch-4.f*scale)/scale;
+  const float headH  = (pitch*headK-4.f*scale)/scale;
+  // the columns lie between the game menu (the left edge) and the arrow back (the right edge)
+  const float left   = width*0.245f;
+  const float right  = width-100.f*scale;
+  const float gap    = 18.f*scale;
+  const float colW   = (right-left-gap)/2.f;
+
+  float y[2] = {a.t,a.t};
+  for(auto& g:groups) {
+    float& yy = y[g.column];
+    const float x = left+float(g.column)*(colW+gap);
+    add(x,yy,colW/scale,headH,g.title,Key::Enter).special = Special::Heading;
+    yy += pitch*headK;
+    for(int i:g.rows) {
+      add(x,yy,colW/scale,rowH,labels[i],Key::Enter).special = Special::FirstSetting+i;
+      yy += pitch;
+      }
+    if(g.hud) {
+      add(x,yy,colW/scale,rowH,"Edit HUD layout",Key::Enter).special = Special::EditHud;
+      yy += pitch;
+      }
+    yy += groupGap;
+    }
 
   // The menu of the mods, bottom left: it is never covered by the rows, they start at 22% of the width
   add(a.l,a.b-36.f*scale,150,36,"Mods",Key::Enter).special = Special::Mods;

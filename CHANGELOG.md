@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **321**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **322**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
-2. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
-3. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
-4. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
-5. **316** – napisy końcowe (credits) po ukończeniu gry: przewijają się na czarnym ekranie bez interfejsu, przycisk SKIP pomija, potem powrót do menu – ✅
+1. **321** – nowa strona ustawień: dwie kolumny z grupami (GRAPHICS, INTERFACE, DIALOGUES, CONTROLS, SYSTEM), nazwa po lewej, wartość po prawej, przełączniki ON/OFF; naprawione „Reading speed: 0%” – 🧪
+2. **320** – czytanie dialogów głosem telefonu (Android TTS, jak plugin zTTSDialogues): linie bohatera i rozmówców, opcje: wył. / linie bez nagrań / wszystkie, głos męski/żeński, szybkość – ✅
+3. **319** – efekty lotu specjalnych strzał i bełtów: ogniste (żar), magiczne (śnieg), zatrute (zielony dym), poświęcone (złote iskry); wybuchające (iskry), przebijające (stalowe błyski), ostre (czerwone), miażdżące (kurz) – 🧪
+4. **318** – przycisk „AMMO” przy założonym łuku/kuszy: lista rodzajów strzał/bełtów (ogniste, magiczne, poświęcone, zatrute, wybuchające, przebijające…) z liczbą w plecaku, komunikat o zmianie / braku – ✅
+5. **317** – uniki bohatera jak na PC: zbroja (5 / 10 / 15%), umiejętność „Unik” (+2 / +5%), mikstura „Zamieć” (50%), przewrotki („Szybkie reagowanie” 25%, unik z łukiem 20%); udany unik anuluje cios, napis „Unik!”, „Unik (%)” w opisie zbroi; przełącznik w ustawieniach – 🧪
 
 ---
 
@@ -283,6 +283,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 321. Nowa strona ustawień + naprawa „Reading speed: 0%” – 🧪 (1.12.2026)
+- **Pliki:** `common/ui/mobilecontrolsmodel.cpp/.h` (`buildSettings`: dwie kolumny z grupami, `Special::Heading`), `common/utils/androidinput.cpp` (rysowanie wierszy, tytułów i panelu, przełączniki, `splitSetting`, `settingText`).
+- **Zgłoszenie (1.12, zrzut ekranu):** 24 wiersze w jednej kolumnie zlewały się (kurczyły się, aż prawie się stykały); prośba o ładniejszy wygląd w stylu OpenGothic. Na zrzucie też „Reading speed: 0%”.
+- **Wygląd:** panel w ciemnym tle ze złotą ramką; dwie kolumny z tytułami grup: lewa GRAPHICS (rozdzielczość 3D, cienie, SSAO, odbicia wody, deszcz, FPS), INTERFACE (rozmiar przycisków, skala GUI, liczby HP/many, licznik XP), DIALOGUES (czytanie, głos, szybkość); prawa CONTROLS (martwa strefa, czułość kamery, wibracje, ruch padem, kroki, auto‑lock, spokojne stworzenia, częściowy focus, przewijanie) i SYSTEM (log, edycja HUD). Wiersz ma nazwę po lewej (jasna), wartość po prawej (złota), przełączniki ON/OFF jako suwaki (złoty = włączone), cienką linię pod spodem i złoty pasek z lewej; tytuł grupy ma złotą linię. Wiersze mają równą wysokość i odstępy.
+- **Naprawa:** „Reading speed: 0%” – wartość, która nigdy nie została zapisana (po aktualizacji ustawień), jest teraz traktowana jako 100%; pierwsze dotknięcie wiersza daje 85%.
+- **Nie zmienione:** nazwy wierszy nadal po angielsku, jak były; przycisk „Mods” i strzałka powrotu bez zmian.
+- **Do sprawdzenia:** czy nic się nie zlewa na Twoim ekranie, czy tekst jest czytelny, czy wszystkie wiersze działają (dotknięcie zmienia wartość), czy układ jest dobry w grze (strona ustawień z menu pauzy) i w menu głównym; wiersz „Fast forward” w CONTROLS pojawia się tylko, gdy mod go włącza.
 - **Test (data):** czeka.
 
 ### 320. Czytanie dialogów głosem telefonu (TTS) – ✅ (1.12.2026)
