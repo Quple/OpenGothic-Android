@@ -30,7 +30,7 @@ constexpr float    HudGap = 3.f;   // layout units, multiplied by Controls::unit
 
 /// A button of the HUD (not the DONE and RESET, not the hotbar) that blocks the way of the others
 bool isHudIcon(const Button& b) {
-  return !b.id.empty() && b.visible && !b.bar && b.id!="aim";   // the mark of the crosshair is not solid
+  return !b.id.empty() && b.visible && !b.bar;
   }
 
 /// true when a round button of the HUD with the center (px,py) and the radius r touches another one
@@ -553,7 +553,7 @@ void Controls::buildGame(const Anchor&) {
     const auto it = places.find(id);
     if(it!=places.end())
       place = it->second;
-    const bool hidden = place.hidden && std::string(id)!="menu" && std::string(id)!="aim";
+    const bool hidden = place.hidden && std::string(id)!="menu";
     if(hidden && !editing)
       return;
     if(place.placed) {
@@ -642,13 +642,6 @@ void Controls::buildGame(const Anchor&) {
         o.id      = std::string("summon")+std::to_string(i);
         }
       }
-    }
-
-  // NB fix 322: the crosshair of the free aiming is dragged in the editor of the HUD (during the game it is only drawn)
-  if(editing) {
-    float fx = 0.f, fy = 0.f;
-    aimFraction(fx,fy);
-    icon("aim", fx*width, fy*height, 56, "AIM", Key::Enter, false, Special::AimMark);
     }
 
   // NB fix 318: the choice of the arrows/bolts (New Balance): the button with a bow or a crossbow in the hands slot; its kinds are
@@ -881,6 +874,17 @@ void Controls::joystick(float x, float y, float ox, float oy) {
     }
   }
 
+void Controls::aimFraction(float& fx, float& fy) const {
+  fx = std::clamp(Special::AimScreenX+aimDx,0.08f,0.92f);
+  fy = std::clamp(Special::AimScreenY+aimDy,0.08f,0.85f);
+  }
+
+void Controls::aimActive(bool on) {
+  aimOn = on;
+  if(!on)
+    aimDx = aimDy = 0.f;
+  }
+
 void Controls::move(int id, float x, float y) {
   auto it = fingers.find(id);
   if(it==fingers.end() || it->second.blocked)
@@ -906,6 +910,12 @@ void Controls::move(int id, float x, float y) {
     auto& button = layout[size_t(f.button)];
     if(!button.hold && (!button.rect.contains(x,y) || std::hypot(x-f.startX,y-f.startY)>TapSlop*scale))
       f.cancelled = true;
+    // NB fix 322: the finger that holds the button of the shot moves the crosshair (the finger may leave the button), the shot
+    // flies on the release; the crosshair stays where it was left until the weapon is put away
+    if(aimOn && button.hold && button.key==Key::Action && current==Mode::Game && std::hypot(x-f.startX,y-f.startY)>TapSlop*scale) {
+      aimDx = std::clamp(aimDx+(x-f.x)/width, Special::AimScreenX-0.92f, 0.92f-Special::AimScreenX);
+      aimDy = std::clamp(aimDy+(y-f.y)/height,Special::AimScreenY-0.85f, 0.85f-Special::AimScreenY);
+      }
     }
   f.x = x;
   f.y = y;
@@ -1130,7 +1140,7 @@ void Controls::tick(uint64_t now) {
       if(!f.drag || f.moved || f.held || f.holdAt==0 || now<f.holdAt || f.button<0 || size_t(f.button)>=layout.size())
         continue;
       const auto id = layout[size_t(f.button)].id;
-      if(id.empty() || id=="menu" || id=="aim")
+      if(id.empty() || id=="menu")
         continue;
       f.held = true;
       auto& place = places[id];
@@ -1245,16 +1255,6 @@ void Controls::downEditor(int id, float x, float y, uint64_t now) {
   fingers.emplace(id,f);
   }
 
-void Controls::aimFraction(float& fx, float& fy) const {
-  fx = Special::AimScreenX;
-  fy = Special::AimScreenY;
-  const auto it = places.find("aim");
-  if(it!=places.end() && it->second.placed) {
-    fx = std::clamp(it->second.x,0.05f,0.95f);
-    fy = std::clamp(it->second.y,0.05f,0.95f);
-    }
-  }
-
 void Controls::moveEditor(Finger& f, float x, float y) {
   f.x = x;
   f.y = y;
@@ -1269,8 +1269,8 @@ void Controls::moveEditor(Finger& f, float x, float y) {
   auto&       b  = layout[size_t(f.button)];
   float       cx = x-f.grabX;
   float       cy = y-f.grabY;
-  if(b.bar || b.id=="aim") {
-    // a status bar and the mark of the crosshair are not solid: they only stay on the screen
+  if(b.bar) {
+    // a status bar is not solid: it only stays on the screen
     cx = std::clamp(cx,b.rect.w/2,width -b.rect.w/2);
     cy = std::clamp(cy,b.rect.h/2,height-b.rect.h/2);
     } else
@@ -1289,9 +1289,6 @@ void Controls::upEditor(const Finger& f) {
     p.placed = true;
     p.x      = (b.rect.x+b.rect.w/2)/width;
     p.y      = (b.rect.y+b.rect.h/2)/height;
-    } else
-  if(b.id=="aim") {
-    return;   // a tap on the mark does nothing (no sizes, it is not hidden)
     } else
   if(f.held) {
     // it was hidden or shown by the hold

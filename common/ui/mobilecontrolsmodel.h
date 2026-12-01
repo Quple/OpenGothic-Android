@@ -79,14 +79,12 @@ namespace Special {
     Ammo          = 55,
     AmmoPick      = 56,
     // NB fix 321: the title of a group on the page of the settings (62 is the last of the kinds of the ammunition)
-    Heading       = 63,
-    // NB fix 322: the mark of the crosshair of the free aiming in the editor of the HUD (it is dragged like a button)
-    AimMark       = 47
+    Heading       = 63
     };
   constexpr int AmmoPickCount = 7;
   /// NB fix 322: the crosshair of the free aiming stands at this part of the height of the screen (from the top): a bit above the middle
   constexpr float AimScreenY = 0.27f;
-  constexpr float AimScreenX = 0.5f;   // and the place of it from the left, until the player drags it in the editor of the HUD
+  constexpr float AimScreenX = 0.5f;   // and from the left; a finger held on the button of the shot moves the crosshair from here
   /// NB fix 322: a creature near the crosshair is in range (green) when it is not farther than the range of drawing of the characters; this one is for "without a limit" (cm, 100 m)
   constexpr float AimRange = 10000.f;
   }
@@ -146,8 +144,7 @@ inline float hotbarSlot(float buttons) {
 constexpr const char* HudIds[] = {
   "menu", "character", "speed", "log", "map", "sneak", "walk", "stepleft", "stepright", "stepforward", "stepback",
   "action", "hitleft", "hitright", "block", "jump", "inventory", "target", "spells", "weapon", "quicksave", "human",
-  "sprint", "bar_hp", "bar_stamina", "bar_mana", "quickattack", "logmark", "ammo",   // NB fix 318: "ammo" is saved too
-  "aim"                                             // NB fix 322: the place of the crosshair of the free aiming
+  "sprint", "bar_hp", "bar_stamina", "bar_mana", "quickattack", "logmark", "ammo"   // NB fix 318: "ammo" is saved too
   };
 constexpr int HudIdCount = int(sizeof(HudIds)/sizeof(HudIds[0]));
 
@@ -280,8 +277,11 @@ class Controls {
     /// The places of the buttons of the HUD that the player has set (the settings are kept by the owner)
     void  hudPlaces(const std::map<std::string,HudPlace>& places);
     const std::map<std::string,HudPlace>& hudPlaces() const { return places; }
-    /// NB fix 322: the place of the crosshair of the free aiming, 0..1 of the screen (the editor of the HUD moves it)
+    /// NB fix 322: the place of the crosshair of the free aiming, 0..1 of the screen: the middle at 27% of the height, moved by the finger
+    /// that holds the button of the shot (the same finger aims and shoots on release)
     void  aimFraction(float& fx, float& fy) const;
+    /// The crosshair is on: the finger on the button of the shot moves it. Off (the weapon is put away) - back to the middle.
+    void  aimActive(bool on);
     /// true once after the player has moved, hidden or shown a button, or has put everything back
     bool  takeHudChanged();
     /// The editor of the HUD is open: the buttons of the game are drawn and are dragged, a tap hides or shows one
@@ -421,6 +421,8 @@ class Controls {
     bool     editing    = false;      // the editor of the HUD
     bool     hudChanged = false;
     std::map<std::string,HudPlace> places;
+    bool                           aimOn = false;   // NB fix 322
+    float                          aimDx = 0.f, aimDy = 0.f;
     float    guiScale   = 1;
 
     uint64_t availableKeys     = ~uint64_t(0);

@@ -2797,7 +2797,7 @@ void MainWindow::updateMobileOverlay() {
     auto inv = cam->viewProj();
     inv.inverse();
     float afx = 0.f, afy = 0.f;
-    androidControls.aimFraction(afx,afy);            // the place of the crosshair (the player drags it in the editor of the HUD)
+    androidControls.aimFraction(afx,afy);            // the place of the crosshair (the finger on the button of the shot moves it)
     const float   ax = 2.f*afx-1.f, ay = 2.f*afy-1.f;   // the screen y goes down
     Tempest::Vec3 a(ax,ay,0.f), b(ax,ay,0.5f);       // the near and the far point of the crosshair
     inv.project(a);
