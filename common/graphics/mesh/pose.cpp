@@ -520,7 +520,7 @@ void Pose::setAimOverlay(const AnimationSolver& solver, WeaponState st, bool on,
     return;
   const char* nm = (st==WeaponState::CBow) ? "CBOW" : "BOW";
   const Animation::Sequence* trans = nullptr;
-  for(const char* fmt : {"T_%sRUN_2_%sAIM","T_%s_2_%sAIM","T_%sSNEAK_2_%sAIM"}) {
+  for(const char* fmt : {"T_%sRELOAD","T_%sRUN_2_%sAIM","T_%s_2_%sAIM","T_%sSNEAK_2_%sAIM"}) {
     char name[96] = {};
     std::snprintf(name,sizeof(name),fmt,nm,nm);
     if(auto* t = solver.solveFrm(name)) {
@@ -540,11 +540,18 @@ void Pose::setAimOverlay(const AnimationSolver& solver, WeaponState st, bool on,
           }
       }
     }
+  Tempest::Log::i("[aim] overlay on: loop=",loop->name," draw=",trans!=nullptr ? trans->name.c_str() : "-",
+                  " bones=",size_t(std::count(ovMask.begin(),ovMask.end(),true)),"/",ovMask.size());
   ovLoop  = loop;
   ovTrans = trans;
   ovStart = tickCount;
   ovOn    = true;
   needToUpdate = true;
+  }
+
+void Pose::restartAimOverlay(uint64_t tickCount) {
+  if(ovOn && ovLoop!=nullptr)
+    ovStart = modelTime(tickCount);   // NB fix 337: the draw of the string again after a shot
   }
 
 bool Pose::updateOverlay(uint64_t now) {

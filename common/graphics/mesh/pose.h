@@ -108,6 +108,7 @@ class Pose final {
     /// NB fix 337: the upper body (BIP01 SPINE and what hangs on it) of the aiming of the bow over the walk: the draw of the string
     /// (T_*_2_*AIM, then S_*AIM) plays on the arms, the legs go on with the walk
     void               setAimOverlay(const AnimationSolver& solver, WeaponState st, bool on, uint64_t tickCount);
+    void               restartAimOverlay(uint64_t tickCount);
     bool               hasAimOverlay() const { return ovLoop!=nullptr && ovOn; }
     void               setHeadRotation(float dx, float dz);
     Tempest::Vec2      headRotation() const;

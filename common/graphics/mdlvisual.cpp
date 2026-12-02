@@ -1018,6 +1018,10 @@ void MdlVisual::setAimOverlay(Npc &npc, bool on) {
   skInst->setAimOverlay(solver,fgtMode,on,npc.world().tickCount());   // NB fix 337
   }
 
+void MdlVisual::restartAimOverlay(Npc &npc) {
+  skInst->restartAimOverlay(npc.world().tickCount());   // NB fix 337
+  }
+
 void MdlVisual::interrupt() {
   skInst->interrupt();
   item.clear();

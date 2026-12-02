@@ -1556,6 +1556,8 @@ const Animation::Sequence* Npc::setAnimAngGet(Anim a, uint8_t comb) {
   }
 
 void Npc::nbAimOverlay(bool on) {
+  if(on)
+    nbMoveShotAt = owner.tickCount();   // NB fix 337: the first arrow only after the draw of the string
   visual.setAimOverlay(*this,on);
   }
 
@@ -6211,6 +6213,7 @@ bool Npc::shootBow(Interactive* focOverride) {
     if(now<nbMoveShotAt+1100)
       return false;
     nbMoveShotAt = now;
+    visual.restartAimOverlay(*this);   // NB fix 337: the string is drawn again
     } else
   if(!setAnim(Anim::Attack))
     return false;

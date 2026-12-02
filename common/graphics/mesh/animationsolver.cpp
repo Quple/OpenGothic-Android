@@ -316,8 +316,12 @@ const Animation::Sequence* AnimationSolver::implSolveAnim(AnimationSolver::Anim 
       s = solveFrm("S_DIVE");
     else if(bool(wlkMode & WalkBit::WM_Swim))
       s = solveFrm("S_SWIMB");
-    else if(bool(wlkMode & WalkBit::WM_Sneak))
+    else if(bool(wlkMode & WalkBit::WM_Sneak)) {
       s = solveFrm("S_%sSNEAKBL",st);
+      // NB fix 337: no sneak-back animation (the hero would hop back, T_*JUMPB): the sneak walk played backward
+      if(s==nullptr && (st==WeaponState::Bow || st==WeaponState::CBow))
+        s = reversedOf(solveFrm("S_%sSNEAKL",st));
+      }
     else if(st==WeaponState::Fist)
       s = solveFrm("T_%sPARADEJUMPB",st);
     if(s!=nullptr)
@@ -536,6 +540,19 @@ const Animation::Sequence *AnimationSolver::solveAnim(Interactive *inter, Animat
     default:
       return nullptr;
     }
+  }
+
+const Animation::Sequence* AnimationSolver::reversedOf(const Animation::Sequence* src) const {
+  if(src==nullptr)
+    return nullptr;
+  for(auto& r:reversedSeq)
+    if(r.first==src)
+      return r.second.get();
+  auto cp     = std::make_unique<Animation::Sequence>(*src);
+  cp->reverse = !src->reverse;
+  auto* ret   = cp.get();
+  reversedSeq.emplace_back(src,std::move(cp));
+  return ret;
   }
 
 const Animation::Sequence* AnimationSolver::solveFrm(std::string_view fview, WeaponState st) const {

@@ -111,6 +111,8 @@ class AnimationSolver final {
     const Animation::Sequence*     solveWeaponFrm(std::string_view format, WeaponState st) const { return solveFrm(format,st); }
   private:
     bool                           baseFightAnims = false;
+    const Animation::Sequence*     reversedOf(const Animation::Sequence* src) const;   // NB fix 337
+    mutable std::vector<std::pair<const Animation::Sequence*,std::unique_ptr<Animation::Sequence>>> reversedSeq;
     static bool                    isFightAnim(std::string_view name);
     const Animation::Sequence*     solveFrm    (std::string_view format, WeaponState st) const;
 
