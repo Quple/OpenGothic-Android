@@ -326,7 +326,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Komunikat „Tutaj możesz zapisać...”:** wypisuje go skrypt (`Hero_Poisoned`, `AI_PrintBonus`) tylko gdy `bShowNotice` jest włączone, zapis w dowolnym miejscu wyłączony i `_bCanSave` = 1 – port wypisuje tekst, więc brak komunikatu oznacza, że skrypt w tym miejscu nie uznał go za miejsce zapisu (albo komunikat wyłączony w opcjach NB). Nie zmieniałem tego.
 - **Uwaga / nie sprawdzone:** jakie miejsca skrypt uznaje za dozwolone, wynika z waypointów w skryptach (m.in. Dolina Zaginionych, Lawa, Smocza Wyspa…); w innych miejscach Nightmare bez „zapisu w dowolnym miejscu” może nie dać się zapisać wcale – tak było w oryginale. Jeśli w Nightmare nigdzie nie da się zapisać, w logu będzie linia `NB save: blocked` – proszę o log.
 - **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd. Dyskietka znika w zwykłym miejscu i pojawia się w miejscu zapisu.
-- **Test (1.12):** dyskietka znika tam, gdzie zapis jest zablokowany – działa; komunikat „Tutaj możesz zapisać...” pojawia się dopiero po pewnym czasie w miejscu zapisu (działa, ale z opóźnieniem – prawdopodobnie przez rytm sprawdzania skryptów w porcie: tyknięcie co 500 ms, `RX_CheckCanSavePlace` raz na sekundę); menu zapisu czeka. **Potwierdzone (1.12): całość 327 działa.**
+- **Test (1.12):** potwierdzone przez użytkownika – dyskietka znika w miejscach bez zapisu, komunikat „Tutaj możesz zapisać...” pojawia się z opóźnieniem (rytm sprawdzania skryptów w porcie), menu zapisu działa.
 
 ### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – ✅ (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`execSingle`, wejście na stronę „Gothic”), `common/game/gamescript.cpp` (log `monster stats`).
@@ -468,7 +468,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Przełączniki (30.11):** „Ogłuszanie wrogów” w ustawieniach (`[AST] bGlobalStaggerEnabled`, domyślnie włączone; wyłączone = stagger nie działa) oraz „Siła ogłuszania” (`[NB_OG] staggerPower`: współczynnik na punkt obrażeń Słabe 0,08 / Średnie 0,16 / Mocne 0,24 / **Jak na PC 0,32 (domyślne – test użytkownika 30.11: 0,16 za słabe, 0,32 najlepiej odwzorowuje PC)**).
 - **Założenia (nie zmierzone):** czas leżenia 3 s; spadek 1%/s; które stwory to „pochodne smoka zionące ogniem” (wzięte: ognisty waran, smoczy chwytacz). Dawne losowe przewracanie ludzi (wpis 83) zostaje bez zmian.
 - **Do sprawdzenia:** zwykły wróg (np. bandyta, wilk) po kilku mocnych ciosach przewraca się na ok. 3 s; golem/troll/ork/boss nie; przy poziomie logów 2 w logu `stagger: … knocked down by …`.
-- **Test (data):** czeka.
+- **Test (30.11):** potwierdzone przez użytkownika.
 
 ### 313. Nowe krwawienie od broni bohatera – ✅ (29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbBleedOnHit`, `NbState::Dot::bleed`, `nbDotTick`), `common/game/damagecalculator.cpp` (`swordDamage`), `common/ui/dialogmenu.cpp` (`printScreen`: linia wyśrodkowana w poziomie jest podmieniana, nie dodawana co klatkę)
@@ -496,7 +496,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Rozbieżności spisu ze skryptami (pięć szpad):** w spisie Miecz mistrzowski 20%, Cicha Śmierć 30%, Stalowa Igła 40%, Żądło Skorpiona 50%, Szpon Beliara 75%; w skryptach i w opisie w grze 15%, 20%, 30%, 40%, 60%. Port bierze wartości ze skryptów.
 - **Przybliżenia:** przedziały obrażeń z opisów (np. „180-255”) traktuję jako stałą wartość wagi; wzór ciosu PC jest wywnioskowany z opisów.
 - **Do sprawdzenia:** rapier z przebiciem przeciw celowi z dużą ochroną – wyższe obrażenia niż przed zmianą; Krwiopijca – życie rośnie o 20 po ciosie; broń z „Bonus do władania” przy 50% talentu +10% → w logu `skill 1 -> 2`, inne animacje walki; zdjęcie broni wraca poziom.
-- **Test (data):** czeka.
+- **Test (29.11):** potwierdzone przez użytkownika.
 
 ### 309. Jasność obrazu – ustawienie w „Ustawieniach gry” – ✅ (29.11.2026)
 - **Pliki:** `common/graphics/renderer.cpp` (`nbWorldLightMul`, mnożnik ekspozycji przed tonemappingiem), `common/game/nboptions.h` (`[NB_OG] worldLight`).
@@ -680,7 +680,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Przyczyna (do potwierdzenia):** `Npc_GetDistToWP` szukał tylko prawdziwych punktów drogowych; `AI_Teleport` i rutyny znajdują też punkty o tej samej nazwie, które nie są punktami drogowymi (swobodne, startowe). Gdy `WP_TLP_HOSHKAR` jest takim punktem, odległość wychodziła maksymalna i warunek rozmowy był fałszywy.
 - **Zmiana:** `Npc_GetDistToWP` bez punktu drogowego o tej nazwie bierze najbliższy punkt o tej nazwie dowolnego rodzaju (`World::findPoint`); w logu raz `[ctx] Npc_GetDistToWP: '<nazwa>' is not a way point ... (N cm)` (dla bohatera). Diagnostyka: ważna informacja dialogowa, której warunek jest fałszywy, jest raz zapisana w logu: `[ctx] dialog: the important info <nazwa> of <postać> is not offered: its condition is false`.
 - **Do sprawdzenia:** po pierwszej rozmowie z Hoshkarem i teleporcie podejdź i zagadaj: powinna pojawić się rozmowa „Gdzie my jesteśmy?”, Hoshkar stoi i czeka. Jeśli nie – log (Full) z liniami `[ctx] dialog: the important info` i `Npc_GetDistToWP`.
-- **Test (data):** czeka.
+- **Test (29.11):** potwierdzone przez użytkownika.
 
 ### 282. Muzyka menu wyciszona – ⏸ (29.11.2026)
 - **Pliki:** `common/gamemusic.cpp`, `common/gamemusic.h`, `common/ui/gamemenu.cpp`, `common/mainwindow.cpp`.
@@ -695,7 +695,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Zmiana:** każdy emiter cząsteczek ma mnożnik rozmiaru (`PfxEmitter::setSizeScale`, `Effect::setSizeScale`, `PfxBucket::Block::sizeMul` w `buildSsbo`); `nbShootDir` ma parametr `sizeMul`, kule Li'Kerha lecą z 0,25. Pozostałe efekty bez zmian (domyślnie 1).
 - **Nie zrobione:** smuga (trail) kuli i efekt trafienia nie są skalowane; prędkość i obrażenia kul bez zmian.
 - **Do sprawdzenia:** seria kul Li'Kerha jest wyraźnie mniejsza, reszta czarów (kula ognia z runy, strzały magiczne potworów) wygląda jak wcześniej.
-- **Test (data):** czeka.
+- **Test (29.11):** potwierdzone przez użytkownika.
 
 ### 269–280. Li'Kerh, Widmowy Strażnik (GHOST_LIKER2): fazy bossa – ✅ (28–29.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`, `common/game/gamescript.h`, `common/world/objects/npc.cpp`, `common/world/objects/npc.h`, `common/world/world.cpp`, `common/world/world.h`, `common/game/movealgo.cpp`.
@@ -712,7 +712,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
   - **Kule na PC (film 343668):** małe, szybkie białe pociski z długimi smugami lecą łukami przez salę z rzędu kwadratowych otworów w czarnej ścianie, a przy trafieniu rozpryskują się jak fajerwerki (biało-żółte iskry); bohater dostaje wiele trafień pod rząd (liczby ok. 1000–1700 nad bohaterem). Nie dostroiłem jeszcze prędkości, smug ani obrażeń kul (obecnie 25 × moc potworów, a PC wygląda na kilkaset razy więcej).
 - **Nie zrobione:** dokładne obrażenia i rytm kul z wtyczki (nie odczytane), spowolnienie czasu przy końcu fazy, ognik „Uwięziona dusza” (stoi w miejscu, faza już od niego nie zależy).
 - **Do sprawdzenia:** walka z Li'Kerhem przy 75 / 50 / 25 %: wstają dwa szkielety, jedna seria kul ze ściany, po zabiciu obu boss od razu wraca do walki, bije z bliska i nie wiruje. W logu (Full) linie `[ctx] likerh:`. Jeśli wciąż się obraca – film z walki z bliska i log.
-- **Test (data):** czeka.
+- **Test (29.11):** potwierdzone przez użytkownika.
 
 ### 268. Łucznik-potwór nie strzela do bohatera – diagnostyka – ✅ (28.11.2026)
 - **Pliki:** `common/game/gamescript.cpp`.
@@ -754,7 +754,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka:** `RX_CALLBACKDIALOG` i `RX_CALLBACKINDIALOG` zapamiętują `OTHER` z chwili wywołania (bohater w dialogu) i przywracają go na czas uruchomienia funkcji. Pozostałe `RX_CALLBACK*` bez zmian.
 - **Skutek uboczny (na plus):** każda inna odroczona funkcja po dialogu, która używa `OTHER`, dostaje teraz poprawnego rozmówcę.
 - **Do sprawdzenia:** po rozmowie z Krukiem (finał lochu) Kruk rusza do walki i przechodzi przez fazy (przyzwanie duchów, teleporty); jeśli dalej stoi, wyślij log z tej chwili (`Log::e` „NB: callback …”).
-- **Test (data):** czeka.
+- **Test (28.11):** potwierdzone przez użytkownika.
 
 ### 263. Złote berło Adanosa nie dawało się założyć (brak slotu artefaktu) – ✅ (28.11.2026)
 - **Pliki:** `common/game/inventory.cpp/.h`.
