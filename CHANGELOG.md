@@ -285,7 +285,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 332. Stunlock bossów z PC (przełącznik „Twardzi bossowie”) – 🧪 (2.12.2026)
+### 332. Stunlock bossów z PC (opcja „Ulepszone AI przeciwników”) – 🧪 (2.12.2026)
 - **Pliki:** `common/world/objects/npc.cpp` (`Npc::takeDamage`, linia `HIT`), `common/game/nboptions.h` (przełącznik).
 - **Zgłoszenie (2.12):** na PC boss (ogr, Szkielet zabójca) po spamie szybkich ciosów dostaje animację trafienia co ok. 0,4 s (stunlock); log PC: 18 staggerów w 13 s, pasek 0→689, cooldown 269 co cios resetowany do 1200. Port woła ten sam `RX_ApplyStagger` i gra `StumbleA/B`, ale nie wiadomo, czy boss faktycznie się potyka.
 - **Zmiana:** gdy w folderze gry leży `nbcalls.cfg` (np. `nblog_boss.cfg`), każdy cios bohatera w stwora zapisuje do `nbcalls.txt` linię `PLUGIN HIT override=<0/1> body=<stan> interrupted=<0/1> stumble=<0/1> attackAnim=<0/1> self=<imię>`; gdy stan ciała nie pozwala na przerwanie – `HIT not-interruptable-bodystate …`.
