@@ -25,6 +25,10 @@ def scan(dat):
     names = {s['name'].upper() for s in d.symbols}
     ikarus = all(n in names for n in IKARUS)
     lego = 'LEGO_VERSION' in names
+    # GOTHIC_BASE_VERSION of Ikarus: a constant of the scripts, 1 for a mod of Gothic 1
+    base = next((s['value'][0] for s in d.symbols if s['name'].upper() == 'GOTHIC_BASE_VERSION' and s['type'] == 2 and s['value']), 2)
+    from audit import dead_ranges
+    dead = dead_ranges(d)
     used = defaultdict(lambda: defaultdict(int))   # member -> function -> uses
     import bisect
     starts = d.functions()
@@ -37,12 +41,12 @@ def scan(dat):
             i = struct.unpack_from('<I', code, pc + 1)[0]
             if 0 <= i < len(d.symbols):
                 nm = d.symbols[i]['name'].upper()
-                if nm.startswith('OCNPC.') or nm.startswith('OCITEM.'):
+                if (nm.startswith('OCNPC.') or nm.startswith('OCITEM.')) and not any(a <= pc < b for a, b in dead):
                     k = bisect.bisect_right(keys, pc) - 1
                     fn = d.symbols[starts[k][1]]['name'].upper() if k >= 0 else '?'
                     used[nm][fn] += 1
         pc += size
-    return ikarus, lego, used
+    return ikarus, lego, used, base
 
 def pick_dat(pdir):
     meta = json.load(open(os.path.join(pdir, 'meta.json'), encoding='utf-8'))
@@ -63,12 +67,12 @@ def main():
         if dat is None:
             continue
         try:
-            ikarus, lego, used = scan(dat)
+            ikarus, lego, used, base = scan(dat)
         except Exception as e:
             print('bad DAT', dat, e)
             continue
         mod = {'id': meta['id'], 'name': meta['name'], 'game': meta.get('game'), 'source': meta.get('source', 'spine'),
-               'ikarus': ikarus, 'lego': lego, 'dat': dat}
+               'ikarus': ikarus, 'lego': lego, 'base': base, 'dat': dat}
         if ikarus:
             out = os.path.join(here, 'audit', meta['id'])
             if not os.path.exists(os.path.join(out, 'addresses.csv')):
@@ -134,9 +138,14 @@ def enginedb_names(addrs):
     return names
 
 def report(mods):
-    ik = [m for m in mods if m['ikarus']]
+    allik = [m for m in mods if m['ikarus']]
+    # the layer knows only the addresses of Gothic 2: the mods of Gothic 1 are listed apart, their gaps are not comparable
+    ik = [m for m in allik if m.get('base', 2) != 1]
+    g1 = [m for m in allik if m.get('base', 2) == 1]
     lines = ['# Census of Ikarus/LeGo in the Polish mods', '',
-             'Mods with a DAT: %d, with Ikarus: %d (with LeGo: %d).' % (len(mods), len(ik), sum(1 for m in ik if m['lego'])), '']
+             'Mods with a DAT: %d, with Ikarus: %d (with LeGo: %d), of them for Gothic 1: %d (apart, see the end).'
+             % (len(mods), len(allik), sum(1 for m in allik if m['lego']), len(g1)),
+             'Code under a condition of constants (GOTHIC_BASE_VERSION, the switches of the libraries) that is false is not counted.', '']
     gaps = defaultdict(lambda: {'mods': [], 'sites': 0, 'status': set(), 'callers': set()})
     for m in ik:
         for a, (st, sites, callers) in m['addresses'].items():
@@ -176,6 +185,13 @@ def report(mods):
                                                               len(g['mods']), g['sites'], ', '.join(sorted(g['callers']))[:90]))
     lines += ['', '## Mods', '', '| id | name | LeGo | missing addresses | externals | members |', '|---|---|---|---|---|---|']
     for m in sorted(ik, key=lambda m: m['name'].lower()):
+        miss = sum(1 for st, _, _ in m['addresses'].values() if st.startswith('missing'))
+        lines.append('| %s | %s | %s | %d | %d | %d |' % (m['id'], m['name'], 'yes' if m['lego'] else '', miss,
+                                                          len(m['externals']), len(m['members'])))
+    lines += ['', '## Mods of Gothic 1', '', 'The layer of OpenGothic has the addresses of Gothic 2 only (MEMINT_oGame_Pointer_Address '
+              'and the others): Ikarus of a Gothic 1 mod needs the map of Gothic 1 first.', '',
+              '| id | name | LeGo | missing addresses | externals | members |', '|---|---|---|---|---|---|']
+    for m in sorted(g1, key=lambda m: m['name'].lower()):
         miss = sum(1 for st, _, _ in m['addresses'].values() if st.startswith('missing'))
         lines.append('| %s | %s | %s | %d | %d | %d |' % (m['id'], m['name'], 'yes' if m['lego'] else '', miss,
                                                           len(m['externals']), len(m['members'])))

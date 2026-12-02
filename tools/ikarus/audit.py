@@ -212,8 +212,68 @@ def cpp_inventory(repo):
     return natives, overrides, externals, review
 
 
+BINARY = {0: lambda a, b: a + b, 1: lambda a, b: a - b, 2: lambda a, b: a * b, 3: lambda a, b: int(a / b) if b else None,
+          4: lambda a, b: int(a - b * int(a / b)) if b else None, 5: lambda a, b: a | b, 6: lambda a, b: a & b,
+          7: lambda a, b: int(a < b), 8: lambda a, b: int(a > b), 11: lambda a, b: int(bool(a) or bool(b)),
+          12: lambda a, b: int(bool(a) and bool(b)), 13: lambda a, b: a << (b & 31), 14: lambda a, b: a >> (b & 31),
+          15: lambda a, b: int(a <= b), 16: lambda a, b: int(a == b), 17: lambda a, b: int(a != b), 18: lambda a, b: int(a >= b)}
+
+
+def signed(v):
+    v &= 0xffffffff
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def dead_ranges(dat):
+    """The code that never runs because its condition is made of constants only: `if (GOTHIC_BASE_VERSION == 1)` in a mod
+    for Gothic 2, `if (SPINE_EARTHQUAKE_VIBRATION && ...)`. A Daedalus if is `cond; bz ELSE; body; b END; ELSE: ...; END:`:
+    a constant 0 makes the body dead, any other constant the else part. Only conditions folded right before the bz count."""
+    code = dat.code
+    starts, pc = [], 0
+    while pc < len(code):
+        starts.append(pc)
+        op = code[pc]
+        pc += 6 if op == 245 else 5 if op in IMM else 1
+    is_start = set(starts)
+    dead, stack = [], []
+    for pc in starts:
+        op = code[pc]
+        arg = struct.unpack_from('<I', code, pc + 1)[0] if op in IMM and op != 245 else None
+        if op == 64:
+            stack.append(signed(arg))
+        elif op == 65:
+            sym = dat.symbols[arg] if arg < len(dat.symbols) else None
+            const = sym is not None and sym['flags'] & 1 and sym['type'] == 2 and sym['value'] and sym['count'] == 1
+            stack.append(signed(sym['value'][0]) if const else None)
+        elif op in BINARY and len(stack) >= 2:
+            a, b = stack.pop(), stack.pop()    # the left operand is on the top
+            stack.append(None if a is None or b is None else BINARY[op](a, b))
+        elif op in (30, 31, 32, 33) and stack:
+            a = stack.pop()
+            stack.append(None if a is None else a if op == 30 else -a if op == 31 else int(not a) if op == 32 else ~a)
+        elif op == 76:
+            cond = stack[-1] if stack else None
+            if cond == 0 and arg > pc:
+                dead.append((pc + 5, arg))
+            elif cond is not None and cond != 0 and arg > pc and arg - 5 in is_start and code[arg - 5] == 75:
+                end = struct.unpack_from('<I', code, arg - 4)[0]
+                if end > arg:
+                    dead.append((arg, end))
+            stack = []
+        else:
+            stack = []
+    dead.sort()
+    return dead
+
+
 def dat_ir(path):
     dat = Dat(str(path))
+    dead = dead_ranges(dat)
+    dead_starts = [a for a, _ in dead]
+
+    def is_dead(pc):
+        k = bisect.bisect_right(dead_starts, pc) - 1
+        return any(a <= pc < b for a, b in dead[max(0, k - 8):k + 1])
     by_address = collections.defaultdict(list)
     for i, sym in enumerate(dat.symbols):
         if sym['type'] in (5, 6, 7) and isinstance(sym['value'], int) and not sym['flags'] & (4 | 8) and (sym['type'] != 5 or sym['flags'] & 1):
@@ -294,9 +354,12 @@ def dat_ir(path):
                                 call['address'] = s['value'][0]
                     if value is not None and value < len(dat.symbols):
                         call['callback'] = dat.sym(value)
-            calls.append(call)
-            if not targets:
-                unresolved.append(call)
+            if is_dead(pc):
+                dat.dead_calls = getattr(dat, 'dead_calls', 0) + 1
+            else:
+                calls.append(call)
+                if not targets:
+                    unresolved.append(call)
         # Normalize unary constant expressions (notably -(1) used for FF's
         # endless count). They do not make the other callback arguments dynamic.
         folded = False
