@@ -2306,6 +2306,10 @@ bool Npc::implAttack(uint64_t dt) {
     return true;
     }
   if(bs==BS_STUMBLE || bs==BS_FALL || isInAir()) {
+    // NB fix 334: a character in the stumble still turns to the enemy, at half speed (the ogre in the stunlock of the PC turns
+    // slowly between the blows; here it stood turned away and never turned, the fight AI did not turn it in the stumble)
+    if(bs==BS_STUMBLE && !isPlayer() && currentTarget!=nullptr)
+      implTurnToFai(*currentTarget,dt/2);
     mvAlgo.tick(dt,MoveAlgo::FaiMove);
     return true;
     }
@@ -5640,10 +5644,7 @@ bool Npc::rotateTo(float dx, float dz, float step, AnimationSolver::TurnType ani
 bool Npc::isRotationAllowed() const {
   auto bs  = bodyStateMasked();
   bool air = (!isPlayer() && isInAir()) || isFallingDeep();
-  // NB fix 334: a character that stumbles does not turn (the stumble animation holds it; the ogre turned to the hero in the
-  // middle of the stunlock, on the PC it stays turned away until it recovers). The player is not held
-  const bool stumble = (bs==BS_STUMBLE && !isPlayer());
-  return currentInteract==nullptr && !isFinishingMove() && bs!=BS_CLIMB && bs!=BS_LIE && !air && !stumble;
+  return currentInteract==nullptr && !isFinishingMove() && bs!=BS_CLIMB && bs!=BS_LIE && !air;
   }
 
 bool Npc::checkGoToNpcdistance(const Npc &other) {
