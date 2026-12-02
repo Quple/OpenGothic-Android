@@ -6189,6 +6189,8 @@ bool Npc::shootBow(Interactive* focOverride) {
   auto bs = bodyStateMasked();
   // NB fix 335: the hero shoots from the walk while he aims freely (he walks with the bow drawn)
   const bool fromMove = isPlayer() && (bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);
+  if(isPlayer() && !fromMove && bs!=BS_STAND && bs!=BS_AIMNEAR && bs!=BS_AIMFAR && bs!=BS_HIT)
+    Tempest::Log::i("[hero] shot refused: body state ",int(bs));
   if(bs!=BS_STAND && bs!=BS_AIMNEAR && bs!=BS_AIMFAR && bs!=BS_HIT && !fromMove) {
     setAnim(Anim::Idle);
     return true;
@@ -6202,8 +6204,10 @@ bool Npc::shootBow(Interactive* focOverride) {
   // the hero keeps walking. A pause between such shots instead of the reload animation
   if(fromMove) {
     const uint64_t now = owner.tickCount();
-    if(now<nbMoveShotAt+1100)
+    if(now<nbMoveShotAt+1100) {
+      Tempest::Log::i("[hero] shot from the walk: pause ",int(nbMoveShotAt+1100-now)," ms");
       return false;
+      }
     nbMoveShotAt = now;
     } else
   if(!setAnim(Anim::Attack))
