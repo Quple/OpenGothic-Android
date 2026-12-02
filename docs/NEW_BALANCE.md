@@ -5,6 +5,8 @@ Baza: projekt [`borsuczyna/opengothic-android`](https://github.com/borsuczyna/op
 
 Historia wszystkich poprawek: **[CHANGELOG.md](CHANGELOG.md)**
 
+**Stan tej listy: poprawki do 332 (2.12.2026).** Tabele niżej były prowadzone do poprawki 243 – wszystko od 244 jest w sekcji „Zmiany od poprawki 244” (pliki, które są też w tabelach wyżej, są tam z nowymi numerami; wersja z repo jest zawsze pełna, podmieniasz plik w całości).
+
 ---
 
 ## ⚠️ Nowe pliki (nie ma ich w projekcie borsuczyny)
@@ -116,6 +118,50 @@ Te pliki trzeba **dodać**, nie podmieniać. Bez nich build się nie uda.
 
 ---
 
+## Zmiany od poprawki 244 (stan: 332, 2.12.2026)
+
+Pliki, które zmieniły się po poprawce 243. Jeśli plik jest też w tabeli wyżej – podmień go w całości wersją z tego repo (ma wszystkie poprawki). Wiersze 🆕 to **nowe** pliki (do dodania; nowe `.cpp` w `common/` CMake zbiera sam, `CMakeLists.txt` podmień przy 324).
+
+### Nowe pliki
+
+| Nowy plik | Gdzie | Co robi | Poprawki |
+|---|---|---|---|
+| 🆕 `common/utils/nbcalls.cpp` (+ `.h`) | `common/utils/` | rejestrator wywołań funkcji skryptów (`nbcalls.txt` z `nbcalls.cfg`), rejestrator AI (linie `AI`), linia `HIT` (cios bohatera w stwora) – odpowiednik loggera PC | 241, 248, 288, 290, 332 |
+| 🆕 `common/ui/gamemenu_options.cpp`, `gamemenu_main.cpp` | `common/ui/` | strony ustawień dotykowych: nowa gra (Gothic / Nightmare), ustawienia gry z przełącznikami i płynnym przewijaniem; strona główna menu | 321, 323, 325, 326 |
+| 🆕 `common/ui/modmenu.cpp` (+ `.h`), `common/ui/imgui/imguibackend.cpp` (+ `.h`) | `common/ui/`, `common/ui/imgui/` | okno modów z płynnym przewijaniem | 324 |
+| 🆕 `common/utils/tts.cpp` (+ `.h`), `android/java/org/opengothic/app/Tts.java`, `common/scripting/game/game_tts.cpp`, `game_setup.cpp`, `common/scripting/gameapi.h` | j.w. | lektor dialogów (TTS telefonu) jako API modów (`tts`) | 320, 324 |
+| `common/utils/haptics.cpp` | `common/utils/` | zmiana przy lektorze (poprawka 320) | 320 |
+| 🆕 `common/graphics/pfx/nbtrail.cpp` (+ `.h`) | `common/graphics/pfx/` | ślad zamachu bronią i ślad lecącej strzały / bełtu (jak na PC) | 260, 319 |
+| 🆕 `android/assets/touch-icons/nbstat_*.png` (frame, banner, slate, sh0–sh4 on/off) | `android/assets/touch-icons/` | ozdobna ramka, baner, tabliczka i pięć tarcz panelu statystyk | 257, 258 |
+| 🆕 `mods/tts/` (`index.js`, `manifest.json`), `mods/tts.zip` | `mods/` | mod JS „lektor dialogów” (instalacja: launcher → Mods → Add a mod) | 324 |
+| 🆕 `tools/nbcompare.py`, `tools/pc-logger/` (`nblog.c`, `nblog.dll`, `nblog*.cfg`, `README.md`) | `tools/` | porównanie logu PC z portem; logger PC (`nblog.dll`, od 331 opcja `VARALL`, `nblog_boss.cfg`, `nblog_stagger.cfg`, `nblog_switch.cfg`…) | 241, 248, 288, 314, 331 |
+
+### Zmienione pliki
+
+| Plik | Co jest zmienione | Poprawki |
+|---|---|---|
+| `common/game/gamescript.cpp` (+ `.h`) | najwięcej logiki NB: reakcje bossów (`RX_IsCastingSpell`, `RX_IsEnemy`, powrót bossa na bohatera), `RX_OnDamageBossTactics`, ostatni cios bossa zabija bohatera, `Wld_SpawnNpcRange` 3,5 m, szał bossa (komunikat), komunikaty po lewej (żółte/czerwone), ogłuszanie (`nbStaggerOnHit`, kalkulator staggera), krwawienie od broni, obrażenia otrzymywane, uniki (`bDodge`), wolne celowanie i wybór strzał, „PN na poziom” z nowej gry, zapis tylko w miejscach ze skryptów (`nbSaveBlocked`), wytrzymałość dynamiczna (`nbDynamicStamina`), `Menu_ReadInt` i domyślne opcje | 244, 245, 248, 250–254, 265, 268–272, 274, 276, 278–281, 283, 286, 288, 294–296, 298, 313–315, 317–319, 322, 326–328 |
+| `common/world/objects/npc.cpp` (+ `npc.h`) | zmienne NB postaci i AI: pętla ataku co klatkę, boss nie odskakuje, Hoshkar po teleporcie, animacje broni Izulga, reakcja na trafienie, zasięg ciosów smoków, log `HIT` (override/przerwanie) | 244, 249, 252, 269, 271, 273, 275–278, 280, 284, 288, 290, 291, 298, 299, 304, 305, 307, 322, 332 |
+| `common/game/playercontrol.cpp` (+ `.h`) | QUICK: tempo (szpada/rapier ×1,3, halabarda ×1,3, od 329: broń ×1,0, orkowa ×2,3, włócznia – bez QUICK), po wczytaniu zapisu, wolne celowanie | 266, 267, 292, 300, 305, 306, 322, 329 |
+| `common/ui/gamemenu.cpp` (+ `.h`), `gamemenu_options.cpp`, `gamemenu_main.cpp` | panel statystyk (zakładki Osiągnięcia, Zużyte, Tabliczki, Rzemiosło, ramka i tarcze jak na PC), strony ustawień, przewijanie | 246, 247, 256–258, 282, 321, 323, 325, 326 |
+| `common/mainwindow.cpp` (+ `.h`) | pasek XP („LP: 12”), HUD, ikona zapisu znika, gdy zapis zablokowany, lektor, celownik; muzyka menu | 258, 282, 292, 296, 298, 318, 322, 327, 329 |
+| `common/ui/mobilecontrolsmodel.cpp` (+ `.h`), `common/utils/androidinput.cpp` (+ `.h`) | przycisk AMMO (rodzaj strzał), celownik wolnego celowania, przycisk szybkiego zapisu i dostępność QUICK, ustawienia dotykowe | 298, 318, 320–322, 324, 327, 329 |
+| `common/game/damagecalculator.cpp`, `common/game/nboptions.h` | ogłuszanie, obrażenia otrzymywane, uniki; opcje `NB_OG` (staggerPower, damageTaken, bDodge, bFreeAim…) | 314, 315, 317, 322, 332 |
+| `common/world/objects/interactive.cpp` (+ `.h`), `common/world/triggers/triggerscript.cpp`, `abstracttrigger.cpp` | łopatka pieca, piedestały portalu miasta orków (flagi), dotyk nie wyzwala funkcji | 255, 285–287, 289 |
+| `common/graphics/effect.cpp` (+ `.h`), `pfx/pfxbucket.cpp` (+ `.h`), `common/world/objects/pfxemitter.cpp` (+ `.h`) | kule ognia Li'Kerha 4 × mniejsze | 281 |
+| `common/graphics/mdlvisual.h`, `mesh/animationsolver.cpp` (+ `.h`), `mesh/pose.cpp`, `mesh/animation.cpp` (+ `.h`) | animacje broni Izulga i potworów, nakładki | 280, 307, 308 |
+| `common/world/world.cpp` (+ `.h`), `common/world/bullet.cpp` (+ `.h`), `common/game/globaleffects.cpp`, `common/world/rainfx.cpp` | wolne celowanie i pociski (rodzaje strzał, lot), efekty globalne (Blink bez pocisku), `rainfx.cpp` | 261, 272, 299, 318, 319, 322 |
+| `common/game/fightalgo.cpp` (+ `.h`), `common/game/movealgo.cpp`, `common/world/worldobjects.cpp` | zasięg walki smoków, krok postaci przy drodze | 275, 304, 307 |
+| `common/gamemusic.cpp` (+ `.h`) | muzyka menu wyciszona (⏸) | 282 |
+| `common/ui/dialogmenu.cpp` (+ `.h`), `common/gothic.h`, `common/ui/savescreen.cpp` | dialogi: czytelność, lektor (komunikaty), ekran zapisu respektuje zakaz zapisu | 296, 320, 324, 327 |
+| `android/AndroidManifest.xml`, `android/java/org/opengothic/app/GameActivity.java`, `CMakeLists.txt` | TTS (lektor), wibracje, nowe pliki w buildzie | 320, 324 |
+| `common/graphics/renderer.cpp` | bez zmian względem poprzedniej wersji (poprawka 330 cofnięta) | 330 |
+| `docs/MODS.md` | opis API `tts` | 324 |
+
+**Opcje NB w „Ustawieniach gry”** (nazwy ze skryptów; klucze w `Gothic.ini`): „Ulepszone AI przeciwników” = `AST/bToggleHardBosses` (wyłączona: bossowie są przerywalni od ciosów, stunlock jak na PC; poprawka 332), „Ogłuszanie wrogów” i „Siła ogłuszania”, „Uniki bohatera”, „Obrażenia otrzymywane”, „Auto celowanie łukiem/kuszą” i „magią”, „Okrzyki bojowe bohatera”, „Zapisywanie w dowolnym miejscu” (wyłączone: zapis tylko w miejscach ze skryptów, ikona dyskietki znika; poprawka 327).
+
+---
+
 ## Mody JS (nie trzeba budować APK)
 
 Mody w JavaScripcie dla systemu modów projektu borsuczyny (`docs/MODS.md`). Instalacja na telefonie: launcher → **Mods** → **Add a mod (.zip)**, potem włącz przełącznik.
@@ -123,6 +169,7 @@ Mody w JavaScripcie dla systemu modów projektu borsuczyny (`docs/MODS.md`). Ins
 | Mod | Plik do zainstalowania | Co robi | Poprawka |
 |---|---|---|---|
 | `mods/nb-wisp` | `mods/nb-wisp.zip` (wersja 1.3.2) | wędrujący ognik od Vatrasa: Shift+F5, przycisk w zakładce „Ognik” menu modów albo komenda `ognik` (`ognik on`/`ognik off`); ognik na jedną sesję gry (pierwsze wczytanie po włączeniu gry bez ognika), przywołany wraca po śmierci i wczytaniu, nigdy więcej niż jeden; znika na czas przemiany bohatera i wraca po niej | 11, 117–120, 154, 182 |
+| `mods/tts` | `mods/tts.zip` | lektor dialogów (TTS telefonu) | 320, 324 |
 | `mods/test-umiejetnosci-broni` | `index.js` do folderu moda „Test umiejętności broni” (podmienić) | test poziomów broni pod NB: procent trafienia jak u nauczyciela, animacje zakłada skrypt NB | 48 |
 
 ---
