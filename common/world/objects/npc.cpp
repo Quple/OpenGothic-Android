@@ -2050,6 +2050,10 @@ bool Npc::implTurnToFai(const Npc& oth, uint64_t dt) {
     //NOTE: Troll rotates during the hit, but not very fast - seem to be regulat speed
     step *= 2.f; // faster in combat
     }
+  // NB fix 334: the ogre and the other monsters with override=1 that are not bosses turn slowly on the PC: a turn round takes
+  // about 1.5 s (the video of the stream), the combat speed of the port (2 x turn_speed 240 = 0.4 s) was 4 times too fast
+  if(bs!=BS_HIT && hnpc->bodystate_interruptable_override!=0 && owner.script().nbForcedStagger(*this))
+    step *= 0.25f;
   return rotateTo(dpos.x,dpos.z,step,anim,dt) && !skipAnim;
   }
 
@@ -2306,10 +2310,10 @@ bool Npc::implAttack(uint64_t dt) {
     return true;
     }
   if(bs==BS_STUMBLE || bs==BS_FALL || isInAir()) {
-    // NB fix 334: a character in the stumble still turns to the enemy, at half speed (the ogre in the stunlock of the PC turns
-    // slowly between the blows; here it stood turned away and never turned, the fight AI did not turn it in the stumble)
+    // NB fix 334: a character in the stumble still turns to the enemy (the ogre in the stunlock of the PC turns slowly
+    // between the blows; here it stood turned away and never turned, the fight AI did not turn it in the stumble)
     if(bs==BS_STUMBLE && !isPlayer() && currentTarget!=nullptr)
-      implTurnToFai(*currentTarget,dt/2);
+      implTurnToFai(*currentTarget,dt);
     mvAlgo.tick(dt,MoveAlgo::FaiMove);
     return true;
     }

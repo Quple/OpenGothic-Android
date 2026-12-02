@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, ale wolno (połowa prędkości); wcześniej stał odwrócony i się nie obracał 🧪
+1. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
 2. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
 3. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
 4. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
@@ -289,8 +289,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Pliki:** `common/world/objects/npc.cpp` (walka: gałąź `BS_STUMBLE` w `Npc::implAttack`).
 - **Zgłoszenie (2.12):** po potknięciach (stunlock) ogr się nie obracał do bohatera, a na PC po chwili się obraca (powoli).
 - **Przyczyna:** w stanie potknięcia (`BS_STUMBLE`) AI walki kończyła tick bez obrotu; przy ciosach co ok. 0,44 s ogr nigdy nie zdążył się obrócić.
-- **Zmiana:** stwór (nie bohater) w `BS_STUMBLE` obraca się do celu z połową prędkości (`turn_speed` rodzaju). (Pierwsza wersja 334 blokowała obrót w potknięciu – źle zrozumiane zgłoszenie, cofnięta.)
-- **Do sprawdzenia:** ogr z szybkimi ciosami: między potknięciami ma się powoli obracać do bohatera. Jeśli za szybko/za wolno, dopasuję współczynnik.
+- **Zmiana:** stwór (nie bohater) w `BS_STUMBLE` obraca się do celu. Dopisek (2.12, film ze streamu): obrót ogra na PC trwa ok. 1,5 s; port obracał go w walce 2 × `turn_speed` (240°/s → 0,4 s na pół obrotu). Dla postaci z `override=1`, które nie są bossami (ogr, szkielety; `nbForcedStagger`), prędkość obrotu w walce ×0,25 (120°/s). (Pierwsza wersja 334 blokowała obrót w potknięciu – źle zrozumiane zgłoszenie, cofnięta.)
+- **Do sprawdzenia:** ogr z szybkimi ciosami: między potknięciami ma się powoli obracać do bohatera. Obrót o 180° ma trwać ok. 1,5 s. Jeśli za szybko/za wolno, dopasuję współczynnik (0,25).
 - **Test (data):** czeka.
 
 ### 333. Przełącznik „Ulepszone AI przeciwników” naprawiony (stunlock z PC) – 🧪 (2.12.2026)
