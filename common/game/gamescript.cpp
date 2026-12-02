@@ -2102,6 +2102,11 @@ void GameScript::initCommon() {
       return Gothic::settingsGetI(sec,key);
       });
     bindNb("MENU_WRITEINT", [](std::string_view sec, std::string_view key, int32_t value) {
+      // NB fix 333: "Ulepszone AI przeciwnik\xF3w" (bToggleHardBosses) belongs to the player: the scripts write 1 into it at the start
+      // of a game (RX_InitModData, Xardas) and in RX_CheckLoop (the Legend mode), the port ignores that, otherwise the
+      // switch of the menu never held (log: hard=1 after it was turned off)
+      if(sec=="AST" && key=="bToggleHardBosses")
+        return;
       Gothic::settingsSetI(sec,key,value);
       });
 
@@ -12635,25 +12640,6 @@ std::string GameScript::nbHitInfo(Npc& target) {
     }
   r += " guild=" + std::to_string(int(target.guild()));
   return r;
-  }
-
-/// NB fix 333: the stunlock of the PC. The big monsters of New Balance (Ogr, skeleton warriors) have override=1 in the
-/// instance and RX_ApplyStagger does not clear it here, so the port never interrupted them; on the PC they stumble
-/// at every fast blow. The characters that are not bosses (RX_IsBoss) are interrupted again; Likerh and the player stay as they are
-bool GameScript::nbStunlock(Npc& target) {
-  if(Gothic::settingsGetI("NB_OG","bBossStunlock")==0 || target.isPlayer())
-    return false;
-  auto* inst = vm.find_symbol_by_index(target.handle().symbol_index());
-  if(inst==nullptr || inst->name()=="GHOST_LIKER2")
-    return false;
-  auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS");
-  if(isBoss==nullptr || isBoss->type()!=zenkit::DaedalusDataType::FUNCTION)
-    return false;
-  try {
-    return vm.call_function<int>(isBoss,target.handlePtr())==0;
-    }
-  catch(...) {}
-  return false;
   }
 
 void GameScript::nbBeforeHit(Npc& target, Npc& attacker) {
