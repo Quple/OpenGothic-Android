@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **335** – ruch przy celowaniu z łuku/kuszy: drążek do przodu/do tyłu przesuwa bohatera (wolno), poza pozą celowania; nogi stoją 🧪
+1. **335** – ruch podczas celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, strzał też z ruchu 🧪
 2. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
 3. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
 4. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
@@ -285,13 +285,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 335. Krok do przodu/do tyłu przy celowaniu z łuku i kuszy – 🧪 (2.12.2026)
-- **Pliki:** `common/game/playercontrol.cpp` (blok celowania łukiem), `common/world/objects/npc.cpp/.h` (`nbAimSlide`, `Npc::animMoveSpeed`).
-- **Zgłoszenie (2.12):** czy da się podczas wolnego celowania kuszą/łukiem ruszać postacią, żeby dynamicznie się cofać lub iść do przodu.
-- **Przyczyna:** w trakcie celowania (`aimBow`) pętla sterowania wychodziła przed obsługą ruchu, a pozy celowania nie ma korzenia ruchu (root motion), więc bohater stał.
-- **Zmiana:** przy swobodnym celowaniu (opcje „Auto celowanie łukiem/kuszą”) drążek do przodu/do tyłu przesuwa bohatera: do przodu 1,2 m/s, do tyłu 0,9 m/s, poza celowania zostaje (nogi się nie ruszają – ślizg). Kolizje i grawitacja jak zwykle (`MoveAlgo`).
-- **Nie zrobione:** boczne kroki; animacja nóg (poza celowania i chód nie łączą się w jednej animacji). Gdy drążek jest już wychylony do przodu w chwili naciśnięcia przycisku celowania (g2Ctrl), może to być odebrane jako strzał, nie ruszałem tej ścieżki.
-- **Do sprawdzenia:** przytrzymaj celowanie z łukiem/kuszą i wychyl drążek w górę/w dół: bohater przesuwa się wolno, celownik nadal działa, strzał nadal wychodzi.
+### 335. Ruch podczas celowania z łuku i kuszy – 🧪 (2.12.2026)
+- **Pliki:** `common/game/playercontrol.cpp` (blok celowania łukiem), `common/world/objects/npc.cpp` (`Npc::shootBow`).
+- **Zgłoszenie (2.12):** na PC można celować i jednocześnie się ruszać (całe poruszanie, nie tylko przód/tył).
+- **Przyczyna:** w trakcie celowania (`aimBow`) pętla sterowania wychodziła przed obsługą ruchu (a `aimBow` wymuszał pozę stania), więc drążek nic nie robił.
+- **Zmiana:** przy swobodnym celowaniu (opcje „Auto celowanie łukiem/kuszą”), gdy przycisk celowania jest przytrzymany i drążek wychylony (przód, tył, boki), działa zwykły ruch (chód z napiętym łukiem, kroki boczne, cofanie); po puszczeniu drążka wraca poza celowania. Strzał wychodzi także z chodu/biegu (`shootBow` przyjmuje `BS_WALK/RUN/SNEAK` dla bohatera). Wcześniejsza próba (ślizg w pozie celowania, tylko przód/tył) wycofana.
+- **Nie zrobione:** poza celowania (napięta cięciwa) w ruchu – chodzi animacja chodu z łukiem (bohater nie ma w grze animacji „celuj + idź” w jednej warstwie).
+- **Do sprawdzenia:** przytrzymaj celowanie z łukiem/kuszą i chodź drążkiem w każdą stronę; strzał z ruchu; po zatrzymaniu bohater znów celuje.
 - **Test (data):** czeka.
 
 ### 334. Obrót w trakcie potknięcia – 🧪 (2.12.2026)

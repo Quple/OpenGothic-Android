@@ -185,8 +185,6 @@ class Npc final {
     void       nbRevive();
     /// NB fix 271: a character that does not turn while its target is almost inside it (Li'Kerh turned round and round)
     void       nbSetNoSpinClose(bool v) { nbNoSpinClose = v; }
-    /// NB fix 335: a step forward (1) / back (-1) while the hero aims with the bow, the animation stays the aiming pose
-    void       nbAimSlide(float dir);
     bool       nbNoSpin() const { return nbNoSpinClose; }
     void       nbSetBaseFightAnims(bool v);   // NB fix 280
 
@@ -730,8 +728,6 @@ class Npc final {
     Tempest::Vec3                  lastGroundNormal;
 
     bool                           nbNoSpinClose = false;
-    float                          nbAimSlideDir = 0;   // NB fix 335
-    uint64_t                       nbAimSlideAt  = 0;
     DynamicWorld::NpcItem          physic;
     bool                           nbNoCol = false;   // NB fix 175
 

@@ -1311,18 +1311,7 @@ Tempest::Vec3 Npc::animMoveSpeed(uint64_t dt) const {
   v.x *= sz[0];
   v.y *= sz[1];
   v.z *= sz[2];
-  // NB fix 335: aiming with the bow the hero can step forward or back (the aiming pose has no root motion): a slow slide, the
-  // legs stay still. The animation of the root moves along +z (MoveAlgo::applyRotation)
-  if(nbAimSlideDir!=0.f && isPlayer() && owner.tickCount()<=nbAimSlideAt+150) {
-    const float cmPerSec = nbAimSlideDir>0.f ? 120.f : 90.f;
-    v.z += nbAimSlideDir*cmPerSec*float(dt)/1000.f;
-    }
   return v;
-  }
-
-void Npc::nbAimSlide(float dir) {
-  nbAimSlideDir = dir;
-  nbAimSlideAt  = owner.tickCount();
   }
 
 void Npc::setVisual(const Skeleton* v) {
@@ -6198,7 +6187,9 @@ bool Npc::shootBow(Interactive* focOverride) {
     return false;
 
   auto bs = bodyStateMasked();
-  if(bs!=BS_STAND && bs!=BS_AIMNEAR && bs!=BS_AIMFAR && bs!=BS_HIT) {
+  // NB fix 335: the hero shoots from the walk while he aims freely (he walks with the bow drawn)
+  const bool fromMove = isPlayer() && (bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);
+  if(bs!=BS_STAND && bs!=BS_AIMNEAR && bs!=BS_AIMFAR && bs!=BS_HIT && !fromMove) {
     setAnim(Anim::Idle);
     return true;
     }

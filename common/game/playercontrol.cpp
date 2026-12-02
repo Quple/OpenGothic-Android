@@ -1059,6 +1059,15 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
+    // NB fix 335: with the free aiming the hero walks while he aims (PC): the stick makes the usual movement below (forward, back,
+    // side steps), the aim button stays held and the crosshair works. A shot (ActForward) goes the old way, Npc::shootBow takes it from the walk
+    const bool aimMove = freeAimNow.load() && actrl[ActGeneric] && !actrl[ActForward] &&
+                         (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
+    if(aimMove) {
+      actrl[ActLeft]  = false;
+      actrl[ActRight] = false;
+      actrl[ActBack]  = false;
+      } else
     if(actrl[ActGeneric] || actrl[ActForward]) {
       // NB fix 322: with the free aiming the hero does not turn to the focus, the camera aims
       if(auto other = freeAimNow.load() ? nullptr : pl.target()) {
@@ -1073,13 +1082,6 @@ void PlayerControl::implMove(uint64_t dt) {
         }
       else {
         pl.aimBow();
-        }
-      // NB fix 335: the free aiming - the stick moves the hero a step forward or back, the aim stays
-      if(freeAimNow.load() && ws!=WeaponState::NoWeapon && !actrl[ActForward]) {
-        if(wantsToMoveForward())
-          pl.nbAimSlide(1.f); else
-        if(wantsToMoveBackward())
-          pl.nbAimSlide(-1.f);
         }
 
       if(actrl[ActLeft]) {
