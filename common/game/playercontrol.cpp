@@ -1073,6 +1073,11 @@ void PlayerControl::implMove(uint64_t dt) {
     pl.setWalkMode(pl.walkMode() & (~WalkBit::WM_Sneak));
     aimSneak = false;
     }
+  // NB fix 337: the arms of the aiming (the draw of the string) over the walk
+  if(aimWantsMove!=aimOverlay) {
+    aimOverlay = aimWantsMove;
+    pl.nbAimOverlay(aimWantsMove);
+    }
   }
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     // NB fix 335: with the free aiming the hero walks while he aims (PC): the stick makes the usual movement below (forward, back,

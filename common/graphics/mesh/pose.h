@@ -105,6 +105,10 @@ class Pose final {
     size_t             boneCount() const;
     size_t             findNode(std::string_view b) const;
 
+    /// NB fix 337: the upper body (BIP01 SPINE and what hangs on it) of the aiming of the bow over the walk: the draw of the string
+    /// (T_*_2_*AIM, then S_*AIM) plays on the arms, the legs go on with the walk
+    void               setAimOverlay(const AnimationSolver& solver, WeaponState st, bool on, uint64_t tickCount);
+    bool               hasAimOverlay() const { return ovLoop!=nullptr && ovOn; }
     void               setHeadRotation(float dx, float dz);
     Tempest::Vec2      headRotation() const;
     void               setAnimRotate(const AnimationSolver &solver, Npc &npc, WeaponState fightMode, AnimationSolver::TurnType turn, int dir);
@@ -179,6 +183,15 @@ class Pose final {
     uint8_t                         hasEvents = 0;
     uint8_t                         isFlyCombined = 0;
     uint8_t                         hasTransitions = 0;
+
+    bool updateOverlay(uint64_t now);
+    const Animation::Sequence*      ovTrans = nullptr;   // NB fix 337
+    const Animation::Sequence*      ovLoop  = nullptr;
+    uint64_t                        ovStart = 0;
+    uint64_t                        ovEnd   = 0;
+    bool                            ovOn    = false;
+    std::vector<bool>               ovMask;
+    const Skeleton*                 ovMaskFor = nullptr;
 
     float                           headRotX = 0, headRotY = 0;
 

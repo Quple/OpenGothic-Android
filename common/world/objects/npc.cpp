@@ -1555,6 +1555,10 @@ const Animation::Sequence* Npc::setAnimAngGet(Anim a, uint8_t comb) {
   return visual.startAnimAndGet(*this,a,comb,st,wlk);
   }
 
+void Npc::nbAimOverlay(bool on) {
+  visual.setAimOverlay(*this,on);
+  }
+
 void Npc::setAnimRotate(int rot) {
   visual.setAnimRotate(*this,rot);
   }

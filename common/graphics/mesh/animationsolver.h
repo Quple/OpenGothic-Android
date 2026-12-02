@@ -107,6 +107,8 @@ class AnimationSolver final {
   public:
     /// NB fix 280: the sequences of the weapon fight (T_1HATTACK..., parry, jump back) come from the base animations, not from the overlays
     void                           setBaseFightAnims(bool v);
+    /// NB fix 337: the sequence of the format for the weapon state (the aiming of the bow over the walk)
+    const Animation::Sequence*     solveWeaponFrm(std::string_view format, WeaponState st) const { return solveFrm(format,st); }
   private:
     bool                           baseFightAnims = false;
     static bool                    isFightAnim(std::string_view name);

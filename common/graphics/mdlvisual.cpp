@@ -1014,6 +1014,10 @@ void MdlVisual::setAnimWhirl(Npc &npc, int dir) {
   skInst->setAnimRotate(solver,npc,fgtMode,AnimationSolver::TurnType::Whirl,dir);
   }
 
+void MdlVisual::setAimOverlay(Npc &npc, bool on) {
+  skInst->setAimOverlay(solver,fgtMode,on,npc.world().tickCount());   // NB fix 337
+  }
+
 void MdlVisual::interrupt() {
   skInst->interrupt();
   item.clear();
