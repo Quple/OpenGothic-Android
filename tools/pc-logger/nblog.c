@@ -56,7 +56,7 @@ typedef P    (__attribute__((thiscall)) *GetNameFn)(P npc, P ret, i32 flag);
 
 static DoStackFn orig;
 static P   logf_;
-static i32 symSelf=-1, symOther=-1, minMs=200;
+static i32 symSelf=-1, symOther=-1, minMs=200, varAll=0;   // varAll: VARALL n in nblog.cfg - every NPC variable written by the plugin (n ms between the lines of the same variable)
 #define MAXE 4096
 static struct { i32 pos; char name[64]; u32 last; } ent[MAXE];
 static i32 nEnt;
@@ -116,6 +116,7 @@ static void loadCfg(const char* path){
     if(q[0]=='S'&&q[1]=='E'&&q[2]=='L'&&q[3]=='F'){ q+=5; symSelf=parseInt(q); }
     else if(q[0]=='O'&&q[1]=='T'&&q[2]=='H'){ q+=6; symOther=parseInt(q); }
     else if(q[0]=='M'&&q[1]=='I'&&q[2]=='N'){ q+=6; minMs=parseInt(q); }
+    else if(q[0]=='V'&&q[1]=='A'&&q[2]=='R'&&q[3]=='A'){ q+=7; varAll=parseInt(q); if(varAll<=0) varAll=100; }
     else if(q[0]>='0'&&q[0]<='9' && nEnt<MAXE){
       ent[nEnt].pos=parseInt(q); while(*q==' ') ++q;
       u32 n=0; while(q[n] && n<63){ ent[nEnt].name[n]=q[n]; ++n; } ent[nEnt].name[n]=0; ent[nEnt].last=0; ++nEnt;
@@ -225,11 +226,34 @@ static void nameOf(P npc,char* a){
   }
 static char* puti(char* o,i32 v){ if(v<0){ *o++='-'; v=-v; } return putn(o,(u32)v); }
 static i32 varSlot(i32 idx){ return idx==152 ? 0 : idx==219 ? 1 : idx==269 ? 2 : -1; }
+// VARALL: every variable of every npc that the plugin writes (value changes only, the same npc+variable not more often than
+// varAll ms); the index of the variable = the index of the symbol in GOTHIC.DAT (the name: tools/nbcompare.py or a dump of the symbols)
+struct VarEnt { P npc; i32 idx; u32 last; };
+static VarEnt varEnt[1024]; static u32 nVarEnt;
+static bool wantVar(i32 idx){ return varSlot(idx)>=0 || varAll>0; }
+static bool varThrottle(P npc,i32 idx,u32 now){
+  u32 h=((u32)(size_t)npc>>4)*31u+(u32)idx; h%=1024;
+  for(u32 i=0;i<8;i++){
+    VarEnt& e=varEnt[(h+i)%1024];
+    if(e.npc==npc && e.idx==idx){ if(now-e.last<(u32)varAll) return false; e.last=now; return true; }
+    if(e.npc==0){ e.npc=npc; e.idx=idx; e.last=now; return true; }
+    }
+  VarEnt& e=varEnt[h]; e.npc=npc; e.idx=idx; e.last=now; return true;   // the table is full here - the first slot is reused
+  }
 
 static void logVar(P npc,i32 idx,i32 old,i32 val,const char* how){
   i32 k=varSlot(idx);
-  if(k<0 || !logf_ || old==val) return;
+  if(!logf_ || old==val) return;
   u32 now=GetTickCount();
+  if(k<0){
+    if(varAll<=0 || !varThrottle(npc,idx,now)) return;
+    char a[48]; nameOf(npc,a);
+    char line[200]; char* o=line;
+    o=put(o,"["); o=putn(o,now); o=put(o,"] NPCVAR "); o=putn(o,(u32)idx); o=put(o," ");
+    o=put(o,a); o=put(o," "); o=puti(o,old); o=put(o," -> "); o=puti(o,val); o=put(o," "); o=put(o,how);
+    *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
+    return;
+    }
   // a rise of the bar is always logged; the rest (decay, timers) at most every 200 ms
   bool rise = (k==0 && val>old);
   if(!(rise || now-lastVarLog[k]>=200 || val==0)) return;
@@ -243,19 +267,19 @@ static void logVar(P npc,i32 idx,i32 old,i32 val,const char* how){
   *o++='\r'; *o++='\n'; write(line,(u32)(o-line));
   }
 static void __attribute__((thiscall)) setVarDetour(P npc,i32 idx,i32 val){
-  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
+  i32 old = (wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
   origSetVar(npc,idx,val);
-  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"set");
+  if(wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"set");
   }
 static void __attribute__((thiscall)) incVarDetour(P npc,i32 idx,i32 a,i32 b){
-  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
+  i32 old = (wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
   origIncVar(npc,idx,a,b);
-  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"inc");
+  if(wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"inc");
   }
 static void __attribute__((thiscall)) decVarDetour(P npc,i32 idx,i32 a,i32 b){
-  i32 old = (varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
+  i32 old = (wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) ? getVar(npc,idx) : 0;
   origDecVar(npc,idx,a,b);
-  if(varSlot(idx)>=0 && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"dec");
+  if(wantVar(idx) && getVar && !IsBadReadPtr(npc,0x100)) logVar(npc,idx,old,getVar(npc,idx),"dec");
   }
 static void __attribute__((thiscall)) addDetour(P npc,P atk,i32 amount,i32 x,i32 force){
   if(logf_ && getVar && !IsBadReadPtr(npc,0x100)){
