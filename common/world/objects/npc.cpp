@@ -3004,9 +3004,10 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
                       " attackAnim=" + std::to_string(int(isAttackAnim())) + owner.script().nbHitInfo(*this);
       NbCalls::event(w.c_str(),std::string(displayName()));
       }
-    if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
+    const bool forced = (hnpc->bodystate_interruptable_override!=0) && owner.script().nbForcedStagger(*this);   // NB fix 333
+    if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE || forced)) {
       //NONE/RUN requires for monsters like waran
-      const bool noInter = (hnpc->bodystate_interruptable_override!=0);
+      const bool noInter = (hnpc->bodystate_interruptable_override!=0) && !forced;
       if(!noInter) {
         //NOTE: kepp rotation animation: this results in more accurate fight with trolls
         // visual.setAnimRotate(*this,0);

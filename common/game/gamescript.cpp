@@ -12642,6 +12642,26 @@ std::string GameScript::nbHitInfo(Npc& target) {
   return r;
   }
 
+/// NB fix 333: the PC. A new game sets "Ulepszone AI przeciwnik\xF3w" to ON and the ogre still stumbles at every fast blow, so
+/// C_NPC.bodystate_interruptable_override=1 of the instance (Ogr, skeleton warriors) forces the interruption, it does not forbid it
+/// (RX_ApplyStagger: the ratio of the hero's strength to the kind >= the stat gives FALSE, otherwise TRUE). Bosses (RX_IsBoss),
+/// Likerh (GHOST_LIKER2) and the player keep the old behaviour (fix 188, 237)
+bool GameScript::nbForcedStagger(Npc& target) {
+  if(target.handle().bodystate_interruptable_override==0 || target.isPlayer())
+    return false;
+  auto* inst = vm.find_symbol_by_index(target.handle().symbol_index());
+  if(inst==nullptr || inst->name()=="GHOST_LIKER2")
+    return false;
+  auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS");
+  if(isBoss==nullptr || isBoss->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return false;
+  try {
+    return vm.call_function<int>(isBoss,target.handlePtr())==0;
+    }
+  catch(...) {}
+  return false;
+  }
+
 void GameScript::nbBeforeHit(Npc& target, Npc& attacker) {
   // NB fix 83: RX_ApplyStagger of RX_OnDamage - the character hit by the player (or the attacker of the player) is
   // interrupted (stumbles) or not by the strength/dexterity of the hero against its kind: C_NPC.bodystate_interruptable_override.

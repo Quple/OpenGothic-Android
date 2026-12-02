@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; wyłączony = ogr i inne stwory (nie bossowie) potykają się od każdego ciosu jak na PC 🧪
+1. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
 2. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
 3. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
 4. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
@@ -290,7 +290,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Zgłoszenie (2.12):** po wyłączeniu przełącznika ogr nadal się nie potykał; „A nie lepiej poprawić ten przełącznik?”.
 - **Przyczyna:** skrypty zapisują `AST/bToggleHardBosses=1` w `RX_InitModData`, w dialogu Xardasa i w `RX_CheckLoop` (gałąź trybu Legenda, co obieg pętli), a port wykonywał te zapisy – wartość z menu wracała do 1 (log: `hard=1` po wyłączeniu).
 - **Zmiana:** zapis tego klucza ze skryptów jest ignorowany, wartość należy do gracza (domyślnie 1, jak w skryptach). Przy wyłączonym przełączniku `RX_ApplyStagger` ustawia `override=0` i ogr, Szkielet zabójca itd. są przerywane każdym ciosem (stunlock jak na PC). Dodatkowy przełącznik z pierwszej wersji 333 wycofany.
-- **Do sprawdzenia:** wyłącz „Ulepszone AI przeciwników”, ogr + szybkie ciosy → potyka się co ok. 0,4 s; w `nbcalls.txt` `hard=0` i `interrupted=1`. Włączony = jak dotąd.
+- **Dopisek 1 (2.12):** nowa gra na PC ustawia tę opcję na „Tak”, a ogr i tak się tam potyka, więc `override=1` w instancji **wymusza** przerwanie, a nie je blokuje (`RX_ApplyStagger`: stosunek siły bohatera do rodzaju ≥ statystyka → FALSE, inaczej TRUE). Port czytał to odwrotnie. Teraz postać, która nie jest bossem (`RX_IsBoss`=0), nie jest bohaterem ani Likerhem (`GHOST_LIKER2`) i ma `override=1`, jest przerywana każdym ciosem także w stanie ciała nieprzerywalnym (np. w trakcie własnego ataku). Bossowie, Im’Arah (188) i Zeld (237) bez zmian. Pliki: `npc.cpp` (`takeDamage`), `gamescript.cpp/.h` (`nbForcedStagger`).
+- **Do sprawdzenia:** ogr + szybkie ciosy → potyka się co ok. 0,4 s przy włączonej opcji (domyślnie); w `nbcalls.txt` `interrupted=1`; bossowie fabularni nadal bez potykania.
 - **Test (data):** czeka.
 
 ### 332. Stunlock bossów z PC (opcja „Ulepszone AI przeciwników”) – 🧪 (2.12.2026)
