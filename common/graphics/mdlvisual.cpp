@@ -1015,6 +1015,7 @@ void MdlVisual::setAnimWhirl(Npc &npc, int dir) {
   }
 
 void MdlVisual::setAimOverlay(Npc &npc, bool on) {
+  solver.setAimWalkBack(on);
   skInst->setAimOverlay(solver,fgtMode,on,npc.world().tickCount());   // NB fix 337
   }
 

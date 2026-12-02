@@ -310,6 +310,16 @@ const Animation::Sequence* AnimationSolver::implSolveAnim(AnimationSolver::Anim 
       return solveFrm("T_%sWALKWSTRAFER",st);
     return solveFrm("T_%sRUNSTRAFER",st);
     }
+  if(a==MoveBack && aimWalkBack && (st==WeaponState::Bow || st==WeaponState::CBow)) {
+    // NB fix 337: walking back while aiming = the walk forward played backward (not the hop T_*JUMPB, nor a back-step of a mod)
+    const Animation::Sequence* f = solveFrm("S_%sSNEAKL",st);
+    if(f==nullptr)
+      f = solveFrm("S_%sWALKL",st);
+    if(f==nullptr)
+      f = solveFrm("S_%sRUNL",st);
+    if(auto r = reversedOf(f))
+      return r;
+    }
   if(a==MoveBack) {
     const Animation::Sequence* s = nullptr;
     if(bool(wlkMode & WalkBit::WM_Dive))
