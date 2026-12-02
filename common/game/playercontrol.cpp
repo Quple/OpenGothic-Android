@@ -263,6 +263,12 @@ void PlayerControl::onKeyReleased(KeyCodec::Action a, KeyCodec::Mapping mapping)
     }
 
   auto ws = pl==nullptr ? WeaponState::NoWeapon : pl->weaponState();
+  // NB fix 335: the aim released while the hero walks with the bow drawn - the shot goes from the walk
+  if(a==KeyCodec::ActionGeneric && aimWalkAt!=0 && pl!=nullptr && w!=nullptr && (ws==WeaponState::Bow || ws==WeaponState::CBow)) {
+    if(freeAimNow.load() && w->tickCount()<=aimWalkAt+300 && pl->hasAmmunition())
+      pl->shootBow(currentFocus.interactive);
+    aimWalkAt = 0;
+    }
   if(ws==WeaponState::Bow || ws==WeaponState::CBow || ws==WeaponState::Mage) {
     if(a==KeyCodec::ActionGeneric || (!g2Ctrl && ws==WeaponState::Mage && a==KeyCodec::Forward))
       std::memset(actrl,0,sizeof(actrl));
@@ -1058,15 +1064,19 @@ void PlayerControl::implMove(uint64_t dt) {
       pendingReset = 0;
     }
 
+  bool aimMove = false;   // NB fix 335
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     // NB fix 335: with the free aiming the hero walks while he aims (PC): the stick makes the usual movement below (forward, back,
     // side steps), the aim button stays held and the crosshair works. A shot (ActForward) goes the old way, Npc::shootBow takes it from the walk
-    const bool aimMove = freeAimNow.load() && actrl[ActGeneric] && !actrl[ActForward] &&
-                         (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
+    // (the aim button is held: ctrl[ActionGeneric]; in the controls of Gothic 2 its press also sets actrl[ActForward], the shot loop)
+    aimMove = freeAimNow.load() && ctrl[KeyCodec::ActionGeneric] &&
+              (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
     if(aimMove) {
       actrl[ActLeft]  = false;
       actrl[ActRight] = false;
       actrl[ActBack]  = false;
+      if(auto* wr = Gothic::inst().world())
+        aimWalkAt = wr->tickCount();
       } else
     if(actrl[ActGeneric] || actrl[ActForward]) {
       // NB fix 322: with the free aiming the hero does not turn to the focus, the camera aims
@@ -1123,7 +1133,7 @@ void PlayerControl::implMove(uint64_t dt) {
       }
     }
 
-  if(actrl[ActForward] || actrl[ActMove]) {
+  if(!aimMove && (actrl[ActForward] || actrl[ActMove])) {
     ctrl [Action::Forward] = actrl[ActMove];
     actrl[ActMove]         = false;
     if(ws!=WeaponState::Mage && !(g2Ctrl && (ws==WeaponState::Bow || ws==WeaponState::CBow))) {

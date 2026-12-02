@@ -205,8 +205,8 @@ inline constexpr Option shown[] = {
   // NB fix 315: the touch screen is harder than the PC - less damage taken from the enemies (any save)
   // NB fix 317: the chance to dodge a blow from the armor and the skill Unik (like the PC)
   // NB fix 322: the free aiming of the touch screen - the crosshair; when it is off, the shot goes the old way (to the focus)
-  {"OG_FREEAIM_BOW", "NB_OG", "bFreeAimBow", 2, "Auto celowanie \xB3ukiem/kusz\xB9"},
-  {"OG_FREEAIM_MAGIC", "NB_OG", "bFreeAimMagic", 2, "Auto celowanie magi\xB9"},
+  {"OG_FREEAIM_BOW", "NB_OG", "bFreeAimBow", 2, "Wolne celowanie \xB3ukiem/kusz\xB9"},
+  {"OG_FREEAIM_MAGIC", "NB_OG", "bFreeAimMagic", 2, "Wolne celowanie magi\xB9"},
   {"OG_DODGE", "NB_OG", "bDodge", 2, "Uniki bohatera"},
   {"OG_DAMAGE_TAKEN", "NB_OG", "damageTaken", 3, "Obra\xBF" "enia otrzymywane", "100%|75%|50%|35%"},
   // NB fix 314: the knock down of the enemies by the blows of the hero (game/gamescript.cpp, nbStaggerOnHit)

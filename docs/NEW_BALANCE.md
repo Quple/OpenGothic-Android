@@ -158,7 +158,7 @@ Pliki, które zmieniły się po poprawce 243. Jeśli plik jest też w tabeli wy�
 | `common/graphics/renderer.cpp` | bez zmian względem poprzedniej wersji (poprawka 330 cofnięta) | 330 |
 | `docs/MODS.md` | opis API `tts` | 324 |
 
-**Opcje NB w „Ustawieniach gry”** (nazwy ze skryptów; klucze w `Gothic.ini`): „Ulepszone AI przeciwników” = `AST/bToggleHardBosses` (wyłączona: bossowie są przerywalni od ciosów, stunlock jak na PC; poprawka 332), „Ogłuszanie wrogów” i „Siła ogłuszania”, „Uniki bohatera”, „Obrażenia otrzymywane”, „Auto celowanie łukiem/kuszą” i „magią”, „Okrzyki bojowe bohatera”, „Zapisywanie w dowolnym miejscu” (wyłączone: zapis tylko w miejscach ze skryptów, ikona dyskietki znika; poprawka 327).
+**Opcje NB w „Ustawieniach gry”** (nazwy ze skryptów; klucze w `Gothic.ini`): „Ulepszone AI przeciwników” = `AST/bToggleHardBosses` (wyłączona: bossowie są przerywalni od ciosów, stunlock jak na PC; poprawka 332), „Ogłuszanie wrogów” i „Siła ogłuszania”, „Uniki bohatera”, „Obrażenia otrzymywane”, „Wolne celowanie łukiem/kuszą” i „magią”, „Okrzyki bojowe bohatera”, „Zapisywanie w dowolnym miejscu” (wyłączone: zapis tylko w miejscach ze skryptów, ikona dyskietki znika; poprawka 327).
 
 ---
 
