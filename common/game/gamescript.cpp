@@ -12623,6 +12623,20 @@ void GameScript::nbOnDamage(Npc& target, Npc& attacker) {
     }
   }
 
+/// NB fix 332: what RX_ApplyStagger looks at (the log line HIT of nbcalls.txt): RX_IsBoss of the character, the option
+/// AST/bToggleHardBosses ("Ulepszone AI przeciwników") as the scripts read it, the guild
+std::string GameScript::nbHitInfo(Npc& target) {
+  std::string r = " hard=" + std::to_string(Gothic::settingsGetI("AST","bToggleHardBosses"));
+  if(auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS"); isBoss!=nullptr && isBoss->type()==zenkit::DaedalusDataType::FUNCTION) {
+    try {
+      r += " boss=" + std::to_string(vm.call_function<int>(isBoss,target.handlePtr()));
+      }
+    catch(...) {}
+    }
+  r += " guild=" + std::to_string(int(target.guild()));
+  return r;
+  }
+
 void GameScript::nbBeforeHit(Npc& target, Npc& attacker) {
   // NB fix 83: RX_ApplyStagger of RX_OnDamage - the character hit by the player (or the attacker of the player) is
   // interrupted (stumbles) or not by the strength/dexterity of the hero against its kind: C_NPC.bodystate_interruptable_override.

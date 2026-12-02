@@ -3001,7 +3001,7 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
     if(other.isPlayer() && !isPlayer() && !(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE))) {
       std::string w = "HIT not-interruptable-bodystate body=" + std::to_string(int(state)) +
                       " override=" + std::to_string(int(hnpc->bodystate_interruptable_override)) +
-                      " attackAnim=" + std::to_string(int(isAttackAnim()));
+                      " attackAnim=" + std::to_string(int(isAttackAnim())) + owner.script().nbHitInfo(*this);
       NbCalls::event(w.c_str(),std::string(displayName()));
       }
     if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
@@ -3018,7 +3018,7 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
         std::string w = "HIT override=" + std::to_string(int(hnpc->bodystate_interruptable_override)) +
                         " body=" + std::to_string(int(state)) + " interrupted=" + std::to_string(int(!noInter)) +
                         " stumble=" + std::to_string(int((damageType & (1<<zenkit::DamageType::FLY))==0 && !noInter)) +
-                        " attackAnim=" + std::to_string(int(isAttackAnim()));
+                        " attackAnim=" + std::to_string(int(isAttackAnim())) + owner.script().nbHitInfo(*this);
         NbCalls::event(w.c_str(),std::string(displayName()));
         }
 
