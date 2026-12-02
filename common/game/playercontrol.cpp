@@ -263,16 +263,6 @@ void PlayerControl::onKeyReleased(KeyCodec::Action a, KeyCodec::Mapping mapping)
     }
 
   auto ws = pl==nullptr ? WeaponState::NoWeapon : pl->weaponState();
-  // NB fix 335: the aim released while the hero walks with the bow drawn - the shot goes from the walk
-  if(a==KeyCodec::ActionGeneric && pl!=nullptr && w!=nullptr && (ws==WeaponState::Bow || ws==WeaponState::CBow)) {
-    Tempest::Log::i("[hero] aim released: walkAt=",aimWalkAt," now=",w->tickCount()," free=",int(freeAimNow.load()),
-                    " ammo=",int(pl->hasAmmunition())," body=",int(pl->bodyStateMasked()));
-    if(aimWalkAt!=0 && freeAimNow.load() && w->tickCount()<=aimWalkAt+300 && pl->hasAmmunition()) {
-      const bool ok = pl->shootBow(currentFocus.interactive);
-      Tempest::Log::i("[hero] shot from the walk: ",ok ? "fired" : "not fired");
-      }
-    aimWalkAt = 0;
-    }
   if(ws==WeaponState::Bow || ws==WeaponState::CBow || ws==WeaponState::Mage) {
     if(a==KeyCodec::ActionGeneric || (!g2Ctrl && ws==WeaponState::Mage && a==KeyCodec::Forward))
       std::memset(actrl,0,sizeof(actrl));
@@ -1075,22 +1065,16 @@ void PlayerControl::implMove(uint64_t dt) {
     // (the aim button is held: ctrl[ActionGeneric]; in the controls of Gothic 2 its press also sets actrl[ActForward], the shot loop)
     aimMove = freeAimNow.load() && ctrl[KeyCodec::ActionGeneric] &&
               (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
-    if(freeAimNow.load() && ctrl[KeyCodec::ActionGeneric]) {
-      // NB fix 335: the log of the aiming with the walk (once in 400 ms)
-      static uint64_t lastLog = 0;
-      if(auto* wr = Gothic::inst().world(); wr!=nullptr && wr->tickCount()>=lastLog+400) {
-        lastLog = wr->tickCount();
-        Tempest::Log::i("[hero] aim: held, walk=",int(aimMove)," fwd=",int(wantsToMoveForward())," back=",int(wantsToMoveBackward()),
-                        " actGeneric=",int(actrl[ActGeneric])," actForward=",int(actrl[ActForward])," actMove=",int(actrl[ActMove]),
-                        " body=",int(pl.bodyStateMasked()));
-        }
-      }
     if(aimMove) {
       actrl[ActLeft]  = false;
       actrl[ActRight] = false;
       actrl[ActBack]  = false;
       if(auto* wr = Gothic::inst().world())
         aimWalkAt = wr->tickCount();
+      // the held aim shoots by itself (the shot loop below, every reload); here it shoots from the walk and does NOT return - the
+      // movement below goes on (the log of 3.12: the shot loop ended the tick before the movement, "either walks or shoots")
+      if(pl.shootBow(currentFocus.interactive))
+        Tempest::Log::i("[hero] shot from the walk");
       } else
     if(actrl[ActGeneric] || actrl[ActForward]) {
       // NB fix 322: with the free aiming the hero does not turn to the focus, the camera aims

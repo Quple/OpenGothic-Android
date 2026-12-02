@@ -6204,10 +6204,8 @@ bool Npc::shootBow(Interactive* focOverride) {
   // the hero keeps walking. A pause between such shots instead of the reload animation
   if(fromMove) {
     const uint64_t now = owner.tickCount();
-    if(now<nbMoveShotAt+1100) {
-      Tempest::Log::i("[hero] shot from the walk: pause ",int(nbMoveShotAt+1100-now)," ms");
+    if(now<nbMoveShotAt+1100)
       return false;
-      }
     nbMoveShotAt = now;
     } else
   if(!setAnim(Anim::Attack))
