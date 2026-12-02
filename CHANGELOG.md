@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **330** – menu „Grafika → Rozdzielczość” działa na telefonie (było nadpisywane ustawieniem ekranu dotykowego); obie pozycje są zsynchronizowane – 🧪
+1. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
 2. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
 3. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 4. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
@@ -285,15 +285,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 330. Rozdzielczość w menu gry działa na telefonie – 🧪 (2.12.2026)
+### 330. Rozdzielczość w menu gry działa na telefonie – ⏸ (2.12.2026)
 - **Pliki:** `common/graphics/renderer.cpp` (`setupSettings`).
 - **Zgłoszenie (2.12):** pozycja „Rozdzielczość” w menu („Grafika”) nic nie zmienia.
 - **Przyczyna:** w wersji dotykowej renderer brał rozdzielczość tylko z ustawienia ekranu dotykowego (`MOBILE/resolution`, 25–100%), a wiersz menu zapisuje `INTERNAL/vidResIndex` – ten był nadpisywany przy każdym odczycie.
 - **Poprawka:** obie pozycje są teraz jedną: ta, którą zmieniono ostatnio, wygrywa, a druga idzie za nią (100% / 75% / 50% / 25% ↔ full / 3/4 / 1/2 / 1/4). Przy starcie obowiązuje wartość z ustawień ekranu dotykowego, jak dotąd.
 - **Nie zrobione:** 1,5× i 2,0× (supersampling) – wymagałyby większych buforów renderowania, na telefonach bardzo kosztowne.
 - **Do sprawdzenia:** zmiana „Rozdzielczość” w menu Grafika zmienia ostrość obrazu od razu (i odwrotnie: zmiana w „GRAPHICS” ekranu dotykowego pokazuje się w menu po ponownym wejściu); po restarcie wartość zostaje.
-- **Test (2.12):** gracz: „nic nie zmienia” – możliwe, że 3/4 jest za mało widoczne albo to jeszcze stary APK; dodane logi `NB resolution: ...` (menu / ekran dotykowy → indeks, oraz rozmiar rysowanego obrazu), do sprawdzenia z logiem.
-- **Test (data):** czeka.
+- **Zamknięte (2.12):** poprawka nie zadziałała w teście gracza, a „3D resolution” w ustawieniach moda już działa i wystarcza – na prośbę użytkownika kod (synchronizacja i logi `NB resolution`) cofnięty do stanu sprzed 330; w menu Grafika wiersz „Rozdzielczość” nadal nie zmienia obrazu na telefonie.
 
 ### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – ✅ (1.12.2026)
 - **Pliki:** `common/game/playercontrol.h/.cpp` (`quickMeleeSpeed`, `QuickSpeedMelee`).

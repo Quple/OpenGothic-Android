@@ -147,28 +147,7 @@ void Renderer::setupSettings() {
 #ifdef OPENGOTHIC_TOUCH_UI
   {
     const auto pref = AndroidInput::preferences();
-    // NB fix 330: the row "Rozdzielczość" of the menu (INTERNAL/vidResIndex) did nothing on the phone - the setting of the touch
-    // screen (MOBILE/resolution, 25..100%) overrode it. Now the one that changed last wins and the other follows it
-    static bool busy = false;
-    static int  lastIdx = -1;
-    const auto  idxOf = [](int pct) { return pct>=100 ? 0 : pct>=75 ? 1 : pct>=50 ? 2 : 3; };
-    const auto  pctOf = [](int idx) { return idx==0 ? 100 : idx==1 ? 75 : idx==2 ? 50 : 25; };
-    int idx = idxOf(pref.resolution);
-    const int ini = std::clamp(int(settings.vidResIndex+0.5f),0,3);
-    if(lastIdx>=0 && ini!=lastIdx)
-      idx = ini;   // the menu changed it
-    if(!busy) {
-      busy = true;
-      if(ini!=idx)
-        Gothic::settingsSetF("INTERNAL","vidResIndex",float(idx));
-      if(pref.resolution!=pctOf(idx))
-        Gothic::settingsSetI("MOBILE","resolution",pctOf(idx));
-      busy = false;
-      }
-    if(idx!=lastIdx)
-      Tempest::Log::i("NB resolution: menu (INTERNAL/vidResIndex) ",ini,", touch screen (MOBILE/resolution) ",pref.resolution,"% -> index ",idx);
-    lastIdx = idx;
-    settings.vidResIndex = float(idx);
+    settings.vidResIndex       = pref.resolution>=100 ? 0.f : pref.resolution>=75 ? 1.f : pref.resolution>=50 ? 2.f : 3.f;
     settings.shadowResolution  = uint32_t(std::clamp(pref.shadows,0,2048));
     settings.zCloudShadowScale = pref.effects!=0;
     settings.zEnvMappingEnabled = pref.reflections!=0;
@@ -682,7 +661,6 @@ void Renderer::draw(Tempest::Attachment& result, Encoder<CommandBuffer>& cmd, ui
 
   const auto res = internalResolution(result.size());
   if(res!=zbuffer.size()) {
-    Tempest::Log::i("NB resolution: the picture is drawn in ",res.w,"x",res.h," (screen ",result.size().w,"x",result.size().h,")");
     resetViewport(res, result.size());
     }
 
