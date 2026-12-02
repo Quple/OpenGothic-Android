@@ -165,6 +165,8 @@ void Renderer::setupSettings() {
         Gothic::settingsSetI("MOBILE","resolution",pctOf(idx));
       busy = false;
       }
+    if(idx!=lastIdx)
+      Tempest::Log::i("NB resolution: menu (INTERNAL/vidResIndex) ",ini,", touch screen (MOBILE/resolution) ",pref.resolution,"% -> index ",idx);
     lastIdx = idx;
     settings.vidResIndex = float(idx);
     settings.shadowResolution  = uint32_t(std::clamp(pref.shadows,0,2048));
@@ -680,6 +682,7 @@ void Renderer::draw(Tempest::Attachment& result, Encoder<CommandBuffer>& cmd, ui
 
   const auto res = internalResolution(result.size());
   if(res!=zbuffer.size()) {
+    Tempest::Log::i("NB resolution: the picture is drawn in ",res.w,"x",res.h," (screen ",result.size().w,"x",result.size().h,")");
     resetViewport(res, result.size());
     }
 

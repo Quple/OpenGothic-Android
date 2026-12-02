@@ -19,7 +19,7 @@ Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 2. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
 3. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
 4. **327** – zapisywanie tylko w wyznaczonych miejscach, gdy „zapisywanie w dowolnym miejscu” jest wyłączone (Nightmare): szybki zapis (ikona dyskietki, F5) i menu zapisu respektują regułę skryptów NB, poza miejscem – komunikat „Nie można teraz zapisać!” – ✅
-5. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – 🧪
+5. **326** – „PN na poziom” z nowej gry nie działało: stare ustawienia ze strony Nightmare zostawały w `Gothic.ini` i grę „Gothic” zamieniały w Nightmare (tabele PN: 10/8/7…, „Utrudniony”: 8) – wejście na stronę Gothic je zeruje; log `monster stats` pokazuje teraz tryb i PN na poziom – ✅
 
 ---
 
@@ -292,6 +292,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka:** obie pozycje są teraz jedną: ta, którą zmieniono ostatnio, wygrywa, a druga idzie za nią (100% / 75% / 50% / 25% ↔ full / 3/4 / 1/2 / 1/4). Przy starcie obowiązuje wartość z ustawień ekranu dotykowego, jak dotąd.
 - **Nie zrobione:** 1,5× i 2,0× (supersampling) – wymagałyby większych buforów renderowania, na telefonach bardzo kosztowne.
 - **Do sprawdzenia:** zmiana „Rozdzielczość” w menu Grafika zmienia ostrość obrazu od razu (i odwrotnie: zmiana w „GRAPHICS” ekranu dotykowego pokazuje się w menu po ponownym wejściu); po restarcie wartość zostaje.
+- **Test (2.12):** gracz: „nic nie zmienia” – możliwe, że 3/4 jest za mało widoczne albo to jeszcze stary APK; dodane logi `NB resolution: ...` (menu / ekran dotykowy → indeks, oraz rozmiar rysowanego obrazu), do sprawdzenia z logiem.
 - **Test (data):** czeka.
 
 ### 329. Tempo szybkiego ataku: ×1,3 zamiast ×2,3 – ✅ (1.12.2026)
@@ -328,7 +329,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Nightmare z „Zapisywanie w dowolnym miejscu” = Nie: szybki zapis w zwykłym miejscu → komunikat, brak zapisu; w menu zapisu przycisk wyłączony; w Gothic lub z zapisem w dowolnym miejscu = Tak – zapis działa jak dotąd. Dyskietka znika w zwykłym miejscu i pojawia się w miejscu zapisu.
 - **Test (1.12):** dyskietka znika tam, gdzie zapis jest zablokowany – działa; komunikat „Tutaj możesz zapisać...” pojawia się dopiero po pewnym czasie w miejscu zapisu (działa, ale z opóźnieniem – prawdopodobnie przez rytm sprawdzania skryptów w porcie: tyknięcie co 500 ms, `RX_CheckCanSavePlace` raz na sekundę); menu zapisu czeka. **Potwierdzone (1.12): całość 327 działa.**
 
-### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – 🧪 (1.12.2026)
+### 326. „PN na poziom” z nowej gry: stare ustawienia Nightmare zamieniały grę w Nightmare – ✅ (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`execSingle`, wejście na stronę „Gothic”), `common/game/gamescript.cpp` (log `monster stats`).
 - **Zgłoszenie (1.12, od gracza):** zmiana „PN na poziom” przy nowej grze nic nie zmienia – na minimum i na maksimum po awansie dostaje 8.
 - **Co sprawdziłem:** uruchomiłem skrypty NB na komputerze (`RX_LoadDiffSettings` + `RX_GetPlayerLPPerLevel` z podstawionymi ustawieniami). Gdy gra jest „Gothic” (`bMainDiff` = 0), PN na poziom = wartość opcji (0–20, w trybie SnC połowa) – opcja działa. Gdy skrypt uzna grę za Nightmare (`RX_NIGHTMARE` = 1), opcja jest ignorowana, a PN idą z tabeli: poziomy 1–10 → 10, 11–15 → 8, do 25 → 7, do 40 → 6…; z „Utrudniony Nightmare” = Tak → 8 do 5. poziomu, 7 do 10., 6 do 15. – „8” u gracza pasuje do jednej z tych tabel, więc jego gra była w trybie Nightmare.
@@ -337,7 +338,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Diagnostyka:** linia logu `monster stats` ma teraz też „LP per level (Gothic)” (PN z opcji), „SnC” i „bMainDiff” – widać, w jakim trybie jest gra.
 - **Nie sprawdzone:** nie wiem, której ścieżki użył gracz (starsza wersja bez poprawki 325 też mogła mieć stare wartości w `Gothic.ini`). Gra już rozpoczęta zostaje w trybie, który skrypt wybrał przy rozmowie z Xardasem.
 - **Do sprawdzenia:** wejdź na Nightmare, ustaw „Zapisywanie w dowolnym miejscu” = Tak, wróć i wybierz Gothic: ustaw PN na 5 – po awansie na 2. poziom powinno być 5 (log: LP per level 5, nightmare 0); w Nightmare PN idą z tabeli (10 na początku).
-- **Test (data):** czeka.
+- **Test (2.12):** potwierdzone – PN 15 w opcji dało 15 PN na poziom.
 
 ### 325. Strony nowej gry: czytelność i działanie opcji – ✅ (1.12.2026)
 - **Pliki:** `common/ui/gamemenu.cpp` (`paintTouch`, `execSingle`), `common/ui/gamemenu_main.cpp` (`visibleRows`).
