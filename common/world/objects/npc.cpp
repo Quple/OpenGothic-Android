@@ -1,4 +1,5 @@
 #include "npc.h"
+#include "utils/nbcalls.h"
 
 #include "game/combatfx.h"
 
@@ -2997,6 +2998,12 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
   if(hitResult.hasHit) {
     ++nbHitsSinceJump()[this];   // NB fix 33
     auto state = bodyStateMasked();
+    if(other.isPlayer() && !isPlayer() && !(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE))) {
+      std::string w = "HIT not-interruptable-bodystate body=" + std::to_string(int(state)) +
+                      " override=" + std::to_string(int(hnpc->bodystate_interruptable_override)) +
+                      " attackAnim=" + std::to_string(int(isAttackAnim()));
+      NbCalls::event(w.c_str(),std::string(displayName()));
+      }
     if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
       //NONE/RUN requires for monsters like waran
       const bool noInter = (hnpc->bodystate_interruptable_override!=0);
@@ -3004,6 +3011,15 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
         //NOTE: kepp rotation animation: this results in more accurate fight with trolls
         // visual.setAnimRotate(*this,0);
         visual.interrupt(); // TODO: put down in pipeline, at Pose and merge with setAnimAngGet
+        }
+
+      // NB fix 332: the log of a blow of the hero (nbcalls.cfg): whether it interrupted the character (the stunlock of the PC)
+      if(other.isPlayer() && !isPlayer()) {
+        std::string w = "HIT override=" + std::to_string(int(hnpc->bodystate_interruptable_override)) +
+                        " body=" + std::to_string(int(state)) + " interrupted=" + std::to_string(int(!noInter)) +
+                        " stumble=" + std::to_string(int((damageType & (1<<zenkit::DamageType::FLY))==0 && !noInter)) +
+                        " attackAnim=" + std::to_string(int(isAttackAnim()));
+        NbCalls::event(w.c_str(),std::string(displayName()));
         }
 
       // NB fix 188: C_NPC.bodystate_interruptable_override - a blow does not interrupt the character at all, the stumble
