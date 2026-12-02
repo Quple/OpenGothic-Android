@@ -1003,6 +1003,21 @@ JSValue dlgWorlds(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return arr;
   }
 
+/// debug.file(name) -> "<size> <fnv1a-32 in hex>" of a file of the archives as the game reads it (a packed volume of Union is
+/// unpacked), "" when there is none: a test compares it with the file unpacked by another tool
+JSValue file(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  const std::string name = argc>0 ? js::str(ctx,argv[0]) : std::string();
+  if(name.empty() || !Resources::hasFile(name))
+    return JS_NewString(ctx,"");
+  const auto data = Resources::getFileData(name);
+  uint32_t h = 2166136261u;
+  for(auto b:data)
+    h = (h^b)*16777619u;
+  char buf[48] = {};
+  std::snprintf(buf,sizeof(buf),"%u %08x",unsigned(data.size()),unsigned(h));
+  return JS_NewString(ctx,buf);
+  }
+
 /// debug.dlgResume() -> the number of results that were read from dialogtest_progress.txt (a run that the game did not finish)
 JSValue dlgResume(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   const DeadlineAfter renew;
@@ -1264,6 +1279,7 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"dlgGuard",  dlgGuard,1);
   js::fn(ctx,dbg,"dlgGoTo",   dlgGoTo,2);
   js::fn(ctx,dbg,"dlgWorlds", dlgWorlds,0);
+  js::fn(ctx,dbg,"file",      file,1);
   js::fn(ctx,dbg,"dlgPoints", dlgPoints,1);
   js::fn(ctx,dbg,"snapshot",  snapshot,0);
   js::fn(ctx,dbg,"saveGame",  saveGame,2);
