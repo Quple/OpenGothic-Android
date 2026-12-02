@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **336**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **337**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
-2. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
-3. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
-4. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
-5. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
+1. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
+2. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
+3. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
+4. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
+5. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 336. Kucanie przy celowaniu w ruchu – 🧪 (3.12.2026)
+- **Pliki:** `common/game/playercontrol.cpp/.h` (`aimSneak`).
+- **Zgłoszenie (3.12):** ruch + strzał działają (335); brakuje pozycji kucającej i animacji napinania łuku jak na PC.
+- **Zmiana:** gdy trzymasz celowanie z łukiem/kuszą i wychylasz drążek (swobodne celowanie), bohater przechodzi w tryb skradania (animacja `S_BOWSNEAKL`, jeśli jest w grze, inaczej zwykły chód z łukiem); po puszczeniu drążka lub celowania wraca poprzedni tryb chodu. Tryb skradania włączony przez gracza zostaje bez zmian.
+- **Nie zrobione:** animacja napinania cięciwy w ruchu (poza celowania `S_BOWAIM` jest pełną animacją całego ciała, a silnik animacji zastępuje cały szkielet jedną animacją na warstwę; potrzebna byłaby nakładka górnej połowy ciała na chód).
+- **Do sprawdzenia:** celowanie + drążek: bohater idzie w kucki z łukiem i strzela co 1,1 s; po puszczeniu drążka wstaje.
 - **Test (data):** czeka.
 
 ### 335. Ruch podczas celowania z łuku i kuszy – 🧪 (2.12.2026)

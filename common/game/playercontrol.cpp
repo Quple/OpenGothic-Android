@@ -1059,6 +1059,21 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   bool aimMove = false;   // NB fix 335
+  // NB fix 336: the PC walks crouched while aiming (the hero is low with the bow drawn): the sneak walk mode, only for the time of the
+  // walk with the aim held; the mode the player had comes back at once
+  {
+  const bool aimWantsMove = freeAimNow.load() && (ws==WeaponState::Bow || ws==WeaponState::CBow) && ctrl[KeyCodec::ActionGeneric] &&
+                            (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
+  const bool sneaking = (pl.walkMode()&WalkBit::WM_Sneak)==WalkBit::WM_Sneak;
+  if(aimWantsMove && !sneaking && !aimSneak && pl.canSneak()) {
+    pl.setWalkMode(pl.walkMode()|WalkBit::WM_Sneak);
+    aimSneak = true;
+    } else
+  if(!aimWantsMove && aimSneak) {
+    pl.setWalkMode(pl.walkMode() & (~WalkBit::WM_Sneak));
+    aimSneak = false;
+    }
+  }
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     // NB fix 335: with the free aiming the hero walks while he aims (PC): the stick makes the usual movement below (forward, back,
     // side steps), the aim button stays held and the crosshair works. A shot (ActForward) goes the old way, Npc::shootBow takes it from the walk
