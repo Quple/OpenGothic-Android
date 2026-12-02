@@ -6198,6 +6198,14 @@ bool Npc::shootBow(Interactive* focOverride) {
   if(!hasAmmunition())
     return false;
 
+  // NB fix 335: from the walk there is no shooting animation (S_BOWSHOOT only follows the aim): the arrow flies at once and
+  // the hero keeps walking. A pause between such shots instead of the reload animation
+  if(fromMove) {
+    const uint64_t now = owner.tickCount();
+    if(now<nbMoveShotAt+1100)
+      return false;
+    nbMoveShotAt = now;
+    } else
   if(!setAnim(Anim::Attack))
     return false;
 

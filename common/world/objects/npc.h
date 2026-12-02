@@ -728,6 +728,7 @@ class Npc final {
     Tempest::Vec3                  lastGroundNormal;
 
     bool                           nbNoSpinClose = false;
+    uint64_t                       nbMoveShotAt  = 0;   // NB fix 335: the last shot of the bow from the walk
     DynamicWorld::NpcItem          physic;
     bool                           nbNoCol = false;   // NB fix 175
 
