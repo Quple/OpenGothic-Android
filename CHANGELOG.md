@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **334**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **335**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
-2. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
-3. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
-4. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
-5. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
+1. **334** – stwór w potknięciu (stunlock) nie obraca się do bohatera, dopóki nie wstanie (ogr odwracał się w trakcie potknięcia) 🧪
+2. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
+3. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
+4. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
+5. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 334. Brak obrotu w trakcie potknięcia – 🧪 (2.12.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`Npc::isRotationAllowed`).
+- **Zgłoszenie (2.12):** po potknięciu ogr od razu się odwracał do bohatera, a u streamera (PC) stoi odwrócony i dopiero po chwili się obraca.
+- **Przyczyna:** `isRotationAllowed` blokował obrót tylko przy wspinaniu, leżeniu i w powietrzu; w stanie potknięcia (`BS_STUMBLE`) skrypty walki (`ZS_MM_ATTACK_LOOP`) nadal go obracały.
+- **Zmiana:** postać (nie bohater) w `BS_STUMBLE` nie obraca się; po wstaniu obraca się normalnie (prędkość z `turn_speed` rodzaju).
+- **Do sprawdzenia:** ogr z szybkimi ciosami w plecy: w trakcie potknięć ma stać odwrócony, dopiero po przerwie się obrócić. Jeśli nadal za szybko, napisz – kolejny krok to opóźnienie obrotu po wstaniu.
 - **Test (data):** czeka.
 
 ### 333. Przełącznik „Ulepszone AI przeciwników” naprawiony (stunlock z PC) – 🧪 (2.12.2026)

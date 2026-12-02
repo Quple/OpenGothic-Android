@@ -5640,7 +5640,10 @@ bool Npc::rotateTo(float dx, float dz, float step, AnimationSolver::TurnType ani
 bool Npc::isRotationAllowed() const {
   auto bs  = bodyStateMasked();
   bool air = (!isPlayer() && isInAir()) || isFallingDeep();
-  return currentInteract==nullptr && !isFinishingMove() && bs!=BS_CLIMB && bs!=BS_LIE && !air;
+  // NB fix 334: a character that stumbles does not turn (the stumble animation holds it; the ogre turned to the hero in the
+  // middle of the stunlock, on the PC it stays turned away until it recovers). The player is not held
+  const bool stumble = (bs==BS_STUMBLE && !isPlayer());
+  return currentInteract==nullptr && !isFinishingMove() && bs!=BS_CLIMB && bs!=BS_LIE && !air && !stumble;
   }
 
 bool Npc::checkGoToNpcdistance(const Npc &other) {
