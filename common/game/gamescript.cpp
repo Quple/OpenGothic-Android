@@ -12637,6 +12637,25 @@ std::string GameScript::nbHitInfo(Npc& target) {
   return r;
   }
 
+/// NB fix 333: the stunlock of the PC. The big monsters of New Balance (Ogr, skeleton warriors) have override=1 in the
+/// instance and RX_ApplyStagger does not clear it here, so the port never interrupted them; on the PC they stumble
+/// at every fast blow. The characters that are not bosses (RX_IsBoss) are interrupted again; Likerh and the player stay as they are
+bool GameScript::nbStunlock(Npc& target) {
+  if(Gothic::settingsGetI("NB_OG","bBossStunlock")==0 || target.isPlayer())
+    return false;
+  auto* inst = vm.find_symbol_by_index(target.handle().symbol_index());
+  if(inst==nullptr || inst->name()=="GHOST_LIKER2")
+    return false;
+  auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS");
+  if(isBoss==nullptr || isBoss->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return false;
+  try {
+    return vm.call_function<int>(isBoss,target.handlePtr())==0;
+    }
+  catch(...) {}
+  return false;
+  }
+
 void GameScript::nbBeforeHit(Npc& target, Npc& attacker) {
   // NB fix 83: RX_ApplyStagger of RX_OnDamage - the character hit by the player (or the attacker of the player) is
   // interrupted (stumbles) or not by the strength/dexterity of the hero against its kind: C_NPC.bodystate_interruptable_override.

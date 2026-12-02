@@ -315,6 +315,7 @@ class GameScript final {
                                 const VisualFx& vfx, int32_t damage, int32_t damageType, float sizeMul=1.f);   // NB fix 192, 281
     void             nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType);
     void             nbDotTick();                              // NB fix 106: the damage over time
+    bool             nbStunlock(Npc& target);                   // NB fix 333: the blow interrupts it though C_NPC.bodystate_interruptable_override is 1
     std::string      nbHitInfo(Npc& target);                    // NB fix 332: boss=/hard=/guild= for the HIT line of nbcalls.txt
     void             nbOnDamage(Npc& target, Npc& attacker);   // NB fix 82, 83: RX_OnDamage - the music of the bosses, the knock down
     void             nbBeforeHit(Npc& target, Npc& attacker);  // NB fix 83: RX_OnDamage - the stagger   // NB fix 81: RX_IsSummonNpc (aivar[91]==RX_SUMMON_ID)

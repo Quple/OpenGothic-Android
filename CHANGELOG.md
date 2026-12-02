@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **333**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **334**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
-2. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
-3. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
-4. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
-5. **328** – wytrzymałość dynamiczna nie zużywała się wcale (zużycie robił plugin, nie skrypty): sprint, pływanie, nurkowanie i ciosy zabierają ją teraz płynnie – cały pasek w 2 s, regeneracja dwa razy szybciej – ✅
+1. **333** – stunlock z PC: ogr, Szkielet zabójca i inne stwory, które nie są bossami (`RX_IsBoss`=0), znów przerywane każdym ciosem, mimo `override=1` w instancji; nowy przełącznik „Stunlock dużych potworów (jak na PC)”, domyślnie włączony 🧪
+2. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
+3. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
+4. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
+5. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
 
 ---
 
@@ -283,6 +283,13 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 333. Stunlock dużych potworów jak na PC (przełącznik w grze) – 🧪 (2.12.2026)
+- **Pliki:** `common/world/objects/npc.cpp` (`Npc::takeDamage`), `common/game/gamescript.cpp/.h` (`nbStunlock`), `common/game/nboptions.h` (przełącznik `NB_OG/bBossStunlock`).
+- **Zgłoszenie (2.12):** „A nie da się tego po prostu dodać do portu?” – ogr nigdy się nie potykał (log `nbcalls`: `override=1 interrupted=0 stumble=0 hard=1 boss=0`), a przełącznik „Ulepszone AI przeciwników” nie zmieniał wartości widzianej przez skrypty.
+- **Zmiana:** nowy przełącznik „Stunlock dużych potworów (jak na PC)” (domyślnie włączony). Gdy włączony, postać, która **nie** jest bossem (`RX_IsBoss`=0) i nie jest bohaterem ani Likerhem (`GHOST_LIKER2`), jest przerywana każdym ciosem (animacja trafienia) nawet przy `override=1`. Bossowie (`RX_IsBoss`=1), Im’Arah (188) i Zeld (237) bez zmian. Wyłączony = zachowanie jak w 332.
+- **Do sprawdzenia:** ogr / Szkielet zabójca – szybkie ciosy mają go potykać co ok. 0,4 s; bossowie fabularni nadal bez potykania. W `nbcalls.txt` linia `HIT ... interrupted=1`.
 - **Test (data):** czeka.
 
 ### 332. Stunlock bossów z PC (opcja „Ulepszone AI przeciwników”) – 🧪 (2.12.2026)

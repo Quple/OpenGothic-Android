@@ -3006,7 +3006,7 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
       }
     if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
       //NONE/RUN requires for monsters like waran
-      const bool noInter = (hnpc->bodystate_interruptable_override!=0);
+      const bool noInter = (hnpc->bodystate_interruptable_override!=0) && !owner.script().nbStunlock(*this);
       if(!noInter) {
         //NOTE: kepp rotation animation: this results in more accurate fight with trolls
         // visual.setAnimRotate(*this,0);
