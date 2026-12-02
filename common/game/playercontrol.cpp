@@ -1074,6 +1074,13 @@ void PlayerControl::implMove(uint64_t dt) {
       else {
         pl.aimBow();
         }
+      // NB fix 335: the free aiming - the stick moves the hero a step forward or back, the aim stays
+      if(freeAimNow.load() && ws!=WeaponState::NoWeapon && !actrl[ActForward]) {
+        if(wantsToMoveForward())
+          pl.nbAimSlide(1.f); else
+        if(wantsToMoveBackward())
+          pl.nbAimSlide(-1.f);
+        }
 
       if(actrl[ActLeft]) {
         moveFocus(ActLeft);
