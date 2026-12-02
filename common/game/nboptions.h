@@ -199,7 +199,7 @@ inline constexpr Option shown[] = {
   // NB fix 137: the bar of the experience (mainwindow.cpp, drawTouchBars), moved and resized in the editor of the HUD
   {"OG_XP_BAR", "NB_OG", "bXpBar", 0, "Pasek do\x9Cwiadczenia"},
   // the gameplay
-  {"GAMEPLAY_HARDBOSSES", "AST", "bToggleHardBosses", 2, "Twardzi bossowie (bez potykania od cios\xF3w)"},   // NB fix 333: off = RX_ApplyStagger makes them interruptable (the stunlock of the PC)
+  {"GAMEPLAY_HARDBOSSES", "AST", "bToggleHardBosses", 2},   // NB fix 332: shown as "Ulepszone AI przeciwników" (the text of the scripts); off = RX_ApplyStagger makes the bosses interruptable
   {"GAMEPLAY_SAVES", "AST", "bCanSaveLeg", 2},
   {"GAMEPLAY_HERO_REACTIONS", "AST", "bToggleHeroVoice", 2},
   // NB fix 315: the touch screen is harder than the PC - less damage taken from the enemies (any save)

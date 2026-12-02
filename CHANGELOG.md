@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); dodany przełącznik „Twardzi bossowie” w opcjach NB, wyłączony = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
+1. **332** – boss (ogr) nie potykał się od ciosów jak na PC: przyczyna = opcja `bToggleHardBosses` (domyślnie włączona → `override=1`); opcja jest w „Ustawieniach gry” jako „Ulepszone AI przeciwników” (tekst ze skryptów), wyłączona = stunlock z PC; plus log `HIT` w `nbcalls.txt` – 🧪
 2. **331** – diagnostyka PC: logger `nblog_boss.cfg` + `VARALL` w `nblog.dll` do walki z ogrem (odwraca agro, ale animuje się wolno po spamie ciosów) – 🧪
 3. **330** – menu „Grafika → Rozdzielczość” – zamknięte bez zmian w kodzie (kod cofnięty): rozdzielczość działa z ustawień moda („3D resolution”) – ⏸
 4. **329** – szybki atak (Quick): bronie jedno- i dwuręczne i pałka ×1,0, włócznie: Quick wyłączony (było ×2,3, potem ×1,3 i ×0,65); broń orków zostaje ×2,3 – ✅
@@ -290,8 +290,8 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Zgłoszenie (2.12):** na PC boss (ogr, Szkielet zabójca) po spamie szybkich ciosów dostaje animację trafienia co ok. 0,4 s (stunlock); log PC: 18 staggerów w 13 s, pasek 0→689, cooldown 269 co cios resetowany do 1200. Port woła ten sam `RX_ApplyStagger` i gra `StumbleA/B`, ale nie wiadomo, czy boss faktycznie się potyka.
 - **Zmiana:** gdy w folderze gry leży `nbcalls.cfg` (np. `nblog_boss.cfg`), każdy cios bohatera w stwora zapisuje do `nbcalls.txt` linię `PLUGIN HIT override=<0/1> body=<stan> interrupted=<0/1> stumble=<0/1> attackAnim=<0/1> self=<imię>`; gdy stan ciała nie pozwala na przerwanie – `HIT not-interruptable-bodystate …`.
 - **Wynik logu (2.12, ogr):** każdy cios w ogra: `override=1 interrupted=0 stumble=0`, czyli ogr nigdy się nie potyka, tylko od razu się odwraca. `RX_ApplyStagger` (skrypt) ustawia `override=0` (przerywalny) tylko gdy `AST/bToggleHardBosses` = 0; port ma tę opcję domyślnie 1 (`nboptions.h`) i nie miał jej w opcjach NB.
-- **Zmiana:** przełącznik „Twardzi bossowie (bez potykania od ciosów)” w opcjach NB (`bToggleHardBosses`); wyłączony = ogr i inni bossowie bez wyjątku w skrypcie potykają się od szybkich ciosów jak na PC (stunlock co ok. 0,4 s).
-- **Do sprawdzenia:** wyłącz „Twardzi bossowie”, walcz z ogrem i spamuj szybkie ciosy – ma się potykać co ok. 0,4 s; włączone = jak dotąd. W `nbcalls.txt` linie `HIT … interrupted=1 stumble=1`.
+- **Zmiana:** żadna w kodzie (przełącznik już był: „Ulepszone AI przeciwników” = `bToggleHardBosses`, skrypty nazywają go inaczej niż klucz); wyłączony = ogr i inni bossowie bez wyjątku w skrypcie potykają się od szybkich ciosów jak na PC (stunlock co ok. 0,4 s).
+- **Do sprawdzenia:** wyłącz „Ulepszone AI przeciwników”, walcz z ogrem i spamuj szybkie ciosy – ma się potykać co ok. 0,4 s; włączone = jak dotąd (na PC sprawdzić, jaką wartość ma ta opcja). W `nbcalls.txt` linie `HIT … interrupted=1 stumble=1`.
 - **Test (data):** czeka.
 
 ### 331. Logger PC do walki z bossem (spowolnione animacje ogra) – 🧪 (2.12.2026)
