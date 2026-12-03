@@ -4,6 +4,7 @@
 
 #include "world/objects/npc.h"
 #include "world/world.h"
+#include "game/gamescript.h"
 #include "game/serialize.h"
 
 TouchDamage::TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& dmg, Flags flags)
@@ -73,7 +74,10 @@ void TouchDamage::takeDamage(Npc& npc, int32_t val, int32_t prot) {
     return;
     }
   const int32_t hp0 = npc.attribute(ATR_HITPOINTS);
-  npc.changeAttribute(ATR_HITPOINTS,-std::max(val-prot,0),false);
+  // NB fix 339: as in the engine a touch is a hit with the least damage of the chapter (the armor of New Balance, protection 385,
+  // made the spikes of 90 harmless)
+  const int32_t minimal = npc.isPlayer() ? world.script().nbMinimalDamage() : 0;
+  npc.changeAttribute(ATR_HITPOINTS,-std::max(std::max(val-prot,minimal),0),false);
   if(npc.isPlayer())
     Tempest::Log::i("[touchdmg] '",name(),"' hero: damage ",val," protection ",prot," hp ",hp0," -> ",npc.attribute(ATR_HITPOINTS));
   }

@@ -313,6 +313,7 @@ class GameScript final {
     void             nbShoot(Npc& src, Npc& dst, const VisualFx& vfx, int32_t damage, int32_t damageType);
     void             nbShootDir(Npc& src, const Tempest::Vec3& from, const Tempest::Vec3& dir, float range,
                                 const VisualFx& vfx, int32_t damage, int32_t damageType, float sizeMul=1.f);   // NB fix 192, 281
+    int32_t nbMinimalDamage();   // NB fix 339
     void             nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType);
     void             nbDotTick();                              // NB fix 106: the damage over time
     bool             nbForcedStagger(Npc& target);             // NB fix 333: override=1 of a character that is not a boss - every blow interrupts it

@@ -11349,6 +11349,13 @@ void GameScript::nbDodgePotionTick(uint64_t now) {
     }
   }
 
+int32_t GameScript::nbMinimalDamage() {
+  // NB fix 339: the least damage of a hit in New Balance (5..100 by the chapter, the script sets NPC_MINIMAL_DAMAGE)
+  if(auto* m = vm.find_symbol_by_name("NPC_MINIMAL_DAMAGE"); m!=nullptr && m->type()==zenkit::DaedalusDataType::INT && !m->is_member())
+    return m->get_int();
+  return 0;
+  }
+
 void GameScript::nbVecDamage(Npc& src, Npc& dst, int32_t damage, int32_t damageType) {
   if(damage<=0 || dst.isDead())
     return;
