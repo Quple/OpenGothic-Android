@@ -3,9 +3,12 @@
 // for some seconds (its scenes and events start, the lines are skipped by -autorun); the errors of the log and the gaps of the
 // layer of that time are the result of the step. At the end of a chapter the game is saved and loaded (savecheck).
 //
-//   storyrun [chapter ...] [araxos|militia] [end] [nosave]
+//   storyrun [chapter ...] [araxos|militia] [side] [end] [nosave]
 //       all the chapters without a number; the steps with a number only, or with the way of a guild (araxos: the
 //       mercenaries of Araxos, militia: the city guard); end: the ending at the end (final boards, credits)
+//   side: after the steps of a chapter the helpers of its side quests (STORYHELPER_SIDESTORYLINE_CHAPTERk_N: each one
+//       starts a quest, writes it to the log and puts the hero where it begins; the variants _A.._D of a quest that forks
+//       one after another, the variants of a guild with the way)
 //   ending=A..D pick=A..D fates=A|B death=A..C: the variants of the ending (the decisions of the final boards, the fates
 //       of the companions, who dies in Q308); ending= implies end. Chapter 6 alone is enough: storyrun 6 militia ending=B
 //
@@ -14,6 +17,8 @@
 "use strict";
 
 const StepPattern = /^STORYHELPER_MAINSTORYLINE_CHAPTER(\d+)_(\d+)$/;
+// a side quest: its number, then a variant (_A.._D) or the way of a guild (_MILITIA, _ARAXOS, _ARAXOS_1)
+const SidePattern = /^STORYHELPER_SIDESTORYLINE_CHAPTER(\d+)_(\d+)(?:_([A-D])|_(MILITIA|ARAXOS)(?:_(\d+))?)?$/;
 // the time of the world (ms) that a step has for its scenes before the next one
 const StepTime = 15000;
 // lines that the original engine gives as well (zSpy): a character killed by a script has no killer (ZS_DEAD reads OTHER,
@@ -54,6 +59,21 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
                 const name = `STORYHELPER_MAINSTORYLINE_CHAPTER${k}_${W}`;
                 if (!names.includes(name) || (chapters.length > 0 && !chapters.includes(k))) continue;
                 all.push({ name, chapter: k, step: -1, order: 0, quick: true });
+            }
+        }
+        if (opts.side) {
+            // after the steps of the chapter (and after the helper of the guild): the side quests in their order; a quest
+            // with variants runs them all (each one starts the quest again with another choice), a quest of a guild only
+            // with that way
+            const W = way ? way.toUpperCase() : "";
+            for (const name of debug.functions("STORYHELPER_SIDESTORYLINE_CHAPTER", 1000)) {
+                const m = SidePattern.exec(name);
+                if (!m) continue;
+                const chapter = Number(m[1]);
+                if (chapters.length > 0 && !chapters.includes(chapter)) continue;
+                if (m[4] && m[4] !== W) continue;
+                const variant = m[3] ? m[3].charCodeAt(0) - 64 : m[4] ? 5 + Number(m[5] || 0) : 0;
+                all.push({ name, chapter, step: 100000 + Number(m[2]) * 100 + variant, order: 0 });
             }
         }
         if (end) {
@@ -180,6 +200,7 @@ function createStoryRun({ debug, console, world, player, saveCheck }) {
         const way = args.find(a => /^(araxos|militia)$/i.test(a));
         const opt = (k) => { const a = args.find(x => x.toLowerCase().startsWith(k + "=")); return a ? a.slice(k.length + 1).toUpperCase() : undefined; };
         const opts = { ending: opt("ending"), pick: opt("pick"), fates: opt("fates"), death: opt("death") };
+        opts.side = args.includes("side");
         const list = steps(chapters, way, args.includes("end") || !!opts.ending, opts);
         if (list.length === 0) { console.log("storyrun: Done 0 steps: the mod has no story helpers (STORYHELPER_MAINSTORYLINE_CHAPTERk_N)"); return; }
         // the hero does not die in the fights that the steps start
