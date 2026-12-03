@@ -24,6 +24,7 @@
 #include "world/objects/item.h"
 #include "world/objects/interactive.h"
 #include "world/focus.h"
+#include "world/triggers/touchdamage.h"
 #include "world/triggers/earthquake.h"
 #include "world/triggers/movetrigger.h"
 #include "world/waypoint.h"
@@ -282,7 +283,7 @@ JSValue call(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return ret;
   }
 
-/// debug.symbol(name) -> {type, value} or null
+/// debug.symbol(name) -> {type, value} or null; a variable of an instance has "instance": the name of the instance it points to, or null
 JSValue symbol(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   auto* w = world();
   if(w==nullptr || argc<1)
@@ -300,6 +301,17 @@ JSValue symbol(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
       case zenkit::DaedalusDataType::INT:    JS_SetPropertyStr(ctx,ret,"value",JS_NewInt32(ctx,sym->get_int()));              break;
       case zenkit::DaedalusDataType::FLOAT:  JS_SetPropertyStr(ctx,ret,"value",JS_NewFloat64(ctx,double(sym->get_float()))); break;
       case zenkit::DaedalusDataType::STRING: JS_SetPropertyStr(ctx,ret,"value",JS_NewString(ctx,sym->get_string().c_str()));  break;
+      case zenkit::DaedalusDataType::INSTANCE: {
+        // what the variable of the instance points to: the instance of a character or an item (its symbol), null if none
+        auto inst = sym->get_instance();
+        if(inst==nullptr) {
+          JS_SetPropertyStr(ctx,ret,"instance",JS_NULL);
+          break;
+          }
+        auto* is = w->script().getVm().find_symbol_by_index(inst->symbol_index());
+        JS_SetPropertyStr(ctx,ret,"instance",JS_NewString(ctx,is!=nullptr ? is->name().c_str() : "?"));
+        break;
+        }
       default: break;
       }
     }
@@ -896,7 +908,8 @@ JSValue saveBlock(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewString(ctx,r.c_str());
   }
 
-/// debug.heroKey(action, down): the key of the player as if pressed ("forward", "back", "left", "right", "jump", "rotl", "rotr")
+/// debug.heroKey(action, down): the key of the player as if pressed ("forward", "back", "left", "right", "jump", "rotl", "rotr",
+/// "action": held down it casts a ready spell, as the key of the action)
 JSValue heroKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   auto* pc = PlayerControl::active;
   if(pc==nullptr || argc<2)
@@ -910,6 +923,7 @@ JSValue heroKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   else if(name=="jump")  a = KeyCodec::Jump;
   else if(name=="rotl")  a = KeyCodec::RotateL;
   else if(name=="rotr")  a = KeyCodec::RotateR;
+  else if(name=="action") a = KeyCodec::ActionGeneric;
   else return JS_FALSE;
   if(JS_ToBool(ctx,argv[1])>0)
     pc->onKeyPressed(a,Tempest::KeyEvent::K_NoKey,KeyCodec::Mapping::Primary); else
@@ -1227,7 +1241,8 @@ JSValue setInfoKnown(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv)
   return JS_NewBool(ctx,pl->world().script().setInfoKnown(*pl,js::str(ctx,argv[0]),JS_ToBool(ctx,argv[1])>0));
   }
 
-/// debug.triggers(filter, max) -> [[name, kind, state, x, y, z], ...]: kind is "mover", "earthquake" or "trigger", the state of a mover is of zTMoverState
+/// debug.triggers(filter, max) -> [[name, kind, state, x, y, z], ...]: kind is "mover", "earthquake", "damage" or "trigger", the state of a mover is of
+/// zTMoverState, of a damage the damage of a touch (a touch damage without a name is listed too, as "")
 JSValue triggers(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   JSValue arr = JS_NewArray(ctx);
   auto*   w   = world();
@@ -1238,11 +1253,16 @@ JSValue triggers(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   const size_t      max    = std::min<size_t>(number(ctx,argc,argv,1,200),2000);
   uint32_t          n      = 0;
   w->forEachTrigger([&](AbstractTrigger& t) {
-    if(n>=max || t.name().empty() || !contains(t.name(),filter))
+    auto* dmg = dynamic_cast<TouchDamage*>(&t);
+    if(n>=max || (t.name().empty() && dmg==nullptr) || !contains(t.name(),filter))
       return;
     JSValue e = JS_NewArray(ctx);
     JS_SetPropertyUint32(ctx,e,0,JS_NewString(ctx,std::string(t.name()).c_str()));
-    if(auto* mv = dynamic_cast<MoveTrigger*>(&t)) {
+    if(dmg!=nullptr) {
+      JS_SetPropertyUint32(ctx,e,1,JS_NewString(ctx,dmg->damageTypes()>0 ? "damage" : "damage-without-type"));
+      JS_SetPropertyUint32(ctx,e,2,JS_NewFloat64(ctx,dmg->damageAmount()));
+      }
+    else if(auto* mv = dynamic_cast<MoveTrigger*>(&t)) {
       JS_SetPropertyUint32(ctx,e,1,JS_NewString(ctx,"mover"));
       JS_SetPropertyUint32(ctx,e,2,JS_NewInt32(ctx,mv->moverState()));
       }

@@ -333,6 +333,18 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
   `uiCategory`, `uiDialog` (wybory menu dialogu i zaznaczenie), `focus`, `cycleTarget`, `mobPoint`, `autoChoices(on)`
   (w `-autorun` wybory dialogów wybiera sam przebieg; polecenie autorun `choices off` robi to samo). Używają ich
   `comcheck catinv`, `partyfocus`, `crafting auto`.
+- **Światy i przemiana** (`mods/devtools/lib/worldcheck.js`, patch 110): `comcheck worlds [NAZWA[@WP]...]` wczytuje
+  każdy świat Kronik (bez nazw: SEWERS, SILVERMINE, VOLFZACKE, ENDGAME na `Q602_START`, MAINLAND) przez
+  `world.changeLevel` i sprawdza: świat się wczytał, bohater stoi (zmiana wysokości < 100 w 5 s), są postacie; potem
+  wypisuje rodzaje błędów logu i nowe linie `IKGAP`. Ostatnia linia „worlds: N passed, M failed”. `comcheck transform`:
+  bohater rzuca zwój przemiany w owcę (`AI_READYSPELL` + `debug.heroKey("action", ...)`), wchodzi w
+  `CHANGELEVEL_ARCHOLOS_2_SEWERS`: wraca do swojej postaci i zostaje w świecie, następne wejście zmienia świat.
+  Pomocnicze: `debug.symbol(nazwa).instance` (na jaką instancję wskazuje zmienna instancji, `null` jeśli żadna),
+  `debug.triggers` z rodzajem `damage` (strefy `zCTouchDamage`, także bez nazwy; stan = obrażenia),
+  `debug.heroKey("action", down)`.
+- **ZenKit: `zCTouchDamage:zCVob`** (klasa bazowa silnika, w Volfzacke 3 strefy, np. `VZ_PIT`): jej archiwum ma jeden
+  typ obrażeń `damageTypeDefault` (`zCTouchDamage::GetDamageTypeArcEnum` w `Gothic2.exe`) zamiast ośmiu z
+  `oCTouchDamage`; ZenKit czyta go do `barrier`. Wcześniej „Unknown object type” i strefa nie istniała.
 - `comcheck test ikarus`: 5 PASS, `comcheck fix all`: 7 PASS. `dlgall`: ok 5876, issues 92, cond-unsolved 25.
 
 ## Zapis/wczytanie i przejście fabuły (29.11, commit `ce880116`)

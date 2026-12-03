@@ -6,6 +6,7 @@ const { createFixCases } = require("./fixcases.js");
 const { createCatInvCheck } = require("./catinvcheck.js");
 const { createPartyCheck } = require("./partycheck.js");
 const { createCraftCheck } = require("./craftcheck.js");
+const { createWorldCheck } = require("./worldcheck.js");
 
 function registerArcholosChecks({ debug, player, npcs, world, console, screen, later }) {
     let sequence = 0;
@@ -640,6 +641,18 @@ function registerArcholosChecks({ debug, player, npcs, world, console, screen, l
                         if (symbol) console.log(`${name}=${symbol.value}`);
                     }
                     console.log("After naturally finishing the Q102 choice (go with Jorn/Fabio), TRIA_RUNNING and TRIA_CPTR must become 0, the camera must return, and ZS_TALK_END must not report an unfinished trialog. Use comcheck queue for any pending actions. This command only reads state; it does not force completion.");
+                    break;
+                }
+                case "worlds": {
+                    // every world of CoM by a change of the level, PASS/FAIL and the errors of each load (worldcheck.js)
+                    const itemsApi = typeof items !== "undefined" ? items : { count: () => -1 };
+                    createWorldCheck({ debug, player, npcs, items: itemsApi, world, console, later }).run(args.slice(1));
+                    break;
+                }
+                case "transform": {
+                    // a transformed hero in a trigger of a change of the level: transformed back, the world stays (worldcheck.js)
+                    const itemsApi = typeof items !== "undefined" ? items : { count: () => -1 };
+                    createWorldCheck({ debug, player, npcs, items: itemsApi, world, console, later }).transform();
                     break;
                 }
                 case "crafting": {

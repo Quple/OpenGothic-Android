@@ -8,6 +8,10 @@ class TouchDamage : public AbstractTrigger {
   public:
     TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& data, Flags flags);
 
+    /// the damage of a touch and the number of its types (the checks of the mods console: debug.triggers)
+    float damageAmount() const { return damage; }
+    int   damageTypes()  const { return int(barrier)+int(blunt)+int(edge)+int(fire)+int(fly)+int(magic)+int(point)+int(fall); }
+
   private:
     void onTrigger(const TriggerEvent &evt) override;
     void onIntersect(Npc& n) override;
