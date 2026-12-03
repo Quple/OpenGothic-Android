@@ -54,6 +54,17 @@ void TouchDamage::tick(uint64_t dt) {
     mask[zenkit::DamageType::FALL]    = fall;
 
     auto& hnpc = npc->handle();
+    // NB fix 339: the spikes and the falling ceilings (edge/blunt, hit every frame) kill at once whatever the armor - in the
+    // original even the bosses of 50k hp died on them; only an immunity (protection < 0) saves
+    if((edge || blunt) && repeatDelaySec<=0.f && !npc->isDead()) {
+      const bool immune = (edge && hnpc.protection[zenkit::DamageType::EDGE]<0) || (blunt && hnpc.protection[zenkit::DamageType::BLUNT]<0);
+      if(!immune) {
+        if(npc->isPlayer())
+          Tempest::Log::i("[touchdmg] '",name(),"' kills the hero");
+        npc->changeAttribute(ATR_HITPOINTS,-npc->attribute(ATR_HITPOINTS),false);
+        continue;
+        }
+      }
     for(size_t i=0; i<zenkit::DamageType::NUM; ++i) {
       if(!mask[i])
         continue;

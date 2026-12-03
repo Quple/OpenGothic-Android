@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), pancerz NB (ochrona 385) już ich nie zeruje 🧪
+1. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu 🧪
 2. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` 🧪
 3. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
 4. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
@@ -289,7 +289,7 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Pliki:** `common/world/triggers/touchdamage.cpp`, `common/game/gamescript.cpp/.h` (`nbMinimalDamage`).
 - **Przyczyna (z logu 3.12):** kolce `EVT_TPL_18_TOUCHDAMAGE_02` (obrażenia 90, typ `edge`, powtarzanie 0) naliczały `90 − ochrona 385 = 0`: `hp 2105 -> 2105` ~670 razy. Inne pułapki świątyni: `TPL_08_SPIKES` 1500, `TPL_14` 10000 (kolce), sufity 10000 (`blunt`), lawa 1200 (`fire`), `EVT_TRAP_DAMAGE` 50000 (`barrier`).
 - **Zmiana:** dotyk zadaje bohaterowi `max(obrażenia − ochrona, NPC_MINIMAL_DAMAGE)` – tak samo jak każdy cios w grze (5/20/30/40/80/100 zależnie od rozdziału); odporność (ochrona < 0) nadal działa. Bez powtarzania (0 s) trafia co klatkę, więc w 1. rozdziale kolce zabijają w kilka sekund, w późniejszych szybciej. Logi `[touchdmg]` zostają.
-- **Do sprawdzenia:** czy to wystarczająco „zabija” – jeśli kolce mają zabijać natychmiast, zignoruję ochronę dla kolców/sufitów (`edge`/`blunt` z dużymi obrażeniami).
+- **Dopisek 1 (3.12):** kolce mają zabijać od razu (na PC padali nawet bossowie z 50k HP). Teraz pułapki typu `edge`/`blunt` trafiające co klatkę (kolce, spadające sufity) zabijają natychmiast każdą postać, niezależnie od pancerza; ratuje tylko odporność (ochrona < 0). Lawa i inne pułapki z powtarzaniem zostają przy zwykłych obrażeniach (z minimum rozdziału).
 
 ### 338. Kolczatka w Świątyni Śniącego nie zabija – diagnostyka – 🧪 (3.12.2026)
 - **Pliki:** `common/world/triggers/touchdamage.cpp`.
