@@ -1,5 +1,7 @@
 #include "touchdamage.h"
 
+#include <Tempest/Log>
+
 #include "world/objects/npc.h"
 #include "world/world.h"
 #include "game/serialize.h"
@@ -16,12 +18,19 @@ TouchDamage::TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& 
   fall           = dmg.fall;
   damage         = dmg.damage;
   repeatDelaySec = dmg.repeat_delay_sec;
+  // NB fix 338: diagnostics of the spike traps that do not hurt
+  Tempest::Log::i("[touchdmg] '",dmg.vob_name,"' damage=",damage," repeat=",repeatDelaySec,"s types:",
+                  barrier ? " barrier" : "",blunt ? " blunt" : "",edge ? " edge" : "",fire ? " fire" : "",fly ? " fly" : "",
+                  magic ? " magic" : "",point ? " point" : "",fall ? " fall" : "",
+                  " bbox ",dmg.bbox.min.x," ",dmg.bbox.min.y," ",dmg.bbox.min.z," .. ",dmg.bbox.max.x," ",dmg.bbox.max.y," ",dmg.bbox.max.z);
   }
 
 void TouchDamage::onTrigger(const TriggerEvent&/*evt*/) {
   }
 
 void TouchDamage::onIntersect(Npc& n) {
+  if(n.isPlayer())
+    Tempest::Log::i("[touchdmg] '",name(),"' hero touches, damage=",damage);
   AbstractTrigger::onIntersect(n);
   enableTicks();
   }
@@ -58,7 +67,13 @@ void TouchDamage::tick(uint64_t dt) {
   }
 
 void TouchDamage::takeDamage(Npc& npc, int32_t val, int32_t prot) {
-  if(prot<0) // Filter immune
+  if(prot<0) { // Filter immune
+    if(npc.isPlayer())
+      Tempest::Log::i("[touchdmg] '",name(),"' hero is immune (protection ",prot,")");
     return;
+    }
+  const int32_t hp0 = npc.attribute(ATR_HITPOINTS);
   npc.changeAttribute(ATR_HITPOINTS,-std::max(val-prot,0),false);
+  if(npc.isPlayer())
+    Tempest::Log::i("[touchdmg] '",name(),"' hero: damage ",val," protection ",prot," hp ",hp0," -> ",npc.attribute(ATR_HITPOINTS));
   }

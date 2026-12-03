@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **338**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **339**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
-2. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
-3. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
-4. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
-5. **333** – przełącznik „Ulepszone AI przeciwników” w końcu działa: skrypty (start gry, Xardas, `RX_CheckLoop`) nadpisywały go na 1, port ignoruje te zapisy; a ogr i inne stwory (nie bossowie) z `override=1` potykają się od każdego ciosu jak na PC (też przy włączonej opcji) 🧪
+1. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` 🧪
+2. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
+3. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
+4. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
+5. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
 
 ---
 
@@ -284,6 +284,12 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 338. Kolczatka w Świątyni Śniącego nie zabija – diagnostyka – 🧪 (3.12.2026)
+- **Pliki:** `common/world/triggers/touchdamage.cpp`.
+- **Zgłoszenie (3.12):** po polu kolców w Świątyni Śniącego można przejść bez obrażeń (powinno zabijać).
+- **Stan:** `TouchDamage` (`oCTouchDamage`) istnieje i zadaje obrażenia po przecięciu skrzynki przez postać, ale na hoście nie ma świata NB, więc nie wiadomo, czy kolce to `oCTouchDamage`, jakie ma obrażenia/typy, ani czy coś (ochrona, nieśmiertelność, hook Ikarus/LeGo `ChangeAttribute`) je zeruje. Dodałem logi: przy wczytaniu świata `[touchdmg] 'nazwa' damage=… types… bbox…`, przy dotknięciu `hero touches`, przy obrażeniach `damage/protection/hp przed → po` lub `hero is immune`.
+- **Do zrobienia:** log z wejścia na kolce; na jego podstawie poprawka właściwa.
 
 ### 337. Chód z naciągniętym łukiem – prawdziwe animacje New Balance – ✅ (3.12.2026)
 - **Pliki:** `common/world/objects/npc.cpp/.h` (`nbAimMove`, `nbAimMoveStop`, `nbAimReady`), `common/game/playercontrol.cpp/.h`.
