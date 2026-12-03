@@ -1,5 +1,5 @@
 {
- "about": "Records of the game that were checked and are not gaps of the layer: the mod does the same in the original engine, or the tool of the dialogs makes them. worklist.py puts a task whose every record matches an entry at the end of the list, with the reason. An entry matches by kind, the address (unmapped) or a part of the name (log, script), and the first function of the stack. Remove an entry when its reason is no longer true.",
+ "about": "Records of the game that were checked and are not gaps of the layer: the mod does the same in the original engine (why \"mod\"), the tool of the dialogs makes them (\"tool\"), or OpenGothic does what the hook does in its own way and a check in the game shows it (\"native\"). worklist.py puts a task whose every record matches an entry at the end of the list, with the reason. An entry matches by kind, the address (unmapped) or a part of the name (log, script), and the first function of the stack. Remove an entry when its reason is no longer true.",
  "known": [
   {
    "kind": "unmapped",
@@ -52,6 +52,210 @@
    "top": "SQ416_PARTYCUTSCENEENABLE_RAMSEYPARTY_APPLY",
    "why": "tool",
    "reason": "The frame function of the party scene of SQ416 keeps the pointers of movers of ARCHOLOS_MAINLAND; the run of all the dialogs goes to ARCHOLOS_VOLFZACKE during the scene and the old pointers point nowhere (the records come right after the load of that world). In the game the scene ends in the mainland."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0068b6ce",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_HandleEventEBX (oCViewDialogTrade::HandleEvent): the key of the weapon goes to the other list of a trade; the window does it (PASS \"the key of the weapon switches the list\")."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0069d415",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_DelayMobCamera (oCAIHuman): the camera of a chest waits while Shift+arrows change the category; the inventory window of OpenGothic takes all the keys while it is open, the camera does not move."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00706e03",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_DrawCategory (oCItemContainer::Draw): the name of the category above the list; the window draws it (and the tabs on the touch build)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x007086d0",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_Open: a chest, a trade or a body opens at the first category, the own inventory keeps its category (PASS for all four)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00708f4d",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_Close: the category is kept for the next opening of the own inventory (PASS \"the own inventory keeps its category\")."
+  },
+  {
+   "kind": "hook",
+   "address": "0x007093d6",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_ContainerInsert: an item put in a chest shows in the list of the category; the window lists the inventory every frame."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00709487",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_ContainerRemove: an item taken out of the list; the window lists the inventory every frame (PASS \"the weapons are taken\")."
+  },
+  {
+   "kind": "hook",
+   "address": "0x007096e9",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_ClampCategory: the category stops at the first and the last (PASS Shift+Left/Right at the ends)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00709763",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_Right: Shift+Right, the next category (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00709b26",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_Left: Shift+Left, the category before (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070aa5f",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_HandleEventEDI (oCItemContainer::HandleEvent): Home/End the first and the last item, Shift+Home/End the first and the last category (PASS, added to the window with this check)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070af44",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_ManipulateCreateList: a list shows only the items of the category (PASS food, weapons, trade in both lists)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070b228",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_HandleEventEDI (oCStealContainer::HandleEvent): the same keys in the list of a body or a chest (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070b6b5",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_ManipulateCreateList (oCNpcContainer): the list of a body by category (PASS \"body: weapons only\")."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070b8ad",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_HandleEventEDI (oCNpcContainer::HandleEvent): the same keys in the list of a body (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070b9bd",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_PreventCloseDeadInv: a body stays open while it has items in another category (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070cc37",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_NpcInvRemoveItem: the list follows a removed item; the window lists the inventory every frame."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070cd22",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_NpcInvRemoveByPtr: the same, by pointer."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070cfa8",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_NpcInvRemove: the same, by instance and count."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0070f251",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_HandleEventNpcInventory (oCNpcInventory::HandleEvent): Shift+arrows in the own inventory (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00762a18",
+   "why": "native",
+   "reason": "OpenGothic has the categories of CoM in its own inventory window (INV_CAT_GROUPS, CATINV_ACTIVECATEGORY of the scripts). Checked by comcheck catinv (3.12.2026, keys on build-notouch, tabs on the touch build): CATINV_DeadResetCategory: the body of a dead character opens at the first category (PASS)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0069b947",
+   "why": "native",
+   "reason": "HideFocusForPartyMembers: a companion of CoM (AIVAR[15]) is not in the focus of a player with a drawn weapon. OpenGothic does it in its focus (GameScript::dmaHidesPartyFocus) and the target switch skips him (PlayerControl::cycleTarget). Checked by comcheck partyfocus (3.12.2026): in the focus without a weapon, out of it with a weapon, the switch skips him, without AIVAR[15] in the focus again. This address: oCAIHuman::CheckFocusVob."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00733837",
+   "why": "native",
+   "reason": "HideFocusForPartyMembers: a companion of CoM (AIVAR[15]) is not in the focus of a player with a drawn weapon. OpenGothic does it in its focus (GameScript::dmaHidesPartyFocus) and the target switch skips him (PlayerControl::cycleTarget). Checked by comcheck partyfocus (3.12.2026): in the focus without a weapon, out of it with a weapon, the switch skips him, without AIVAR[15] in the focus again. This address: oCNpc::ToggleFocusVob (the target switch)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00733ea4",
+   "why": "native",
+   "reason": "HideFocusForPartyMembers: a companion of CoM (AIVAR[15]) is not in the focus of a player with a drawn weapon. OpenGothic does it in its focus (GameScript::dmaHidesPartyFocus) and the target switch skips him (PlayerControl::cycleTarget). Checked by comcheck partyfocus (3.12.2026): in the focus without a weapon, out of it with a weapon, the switch skips him, without AIVAR[15] in the focus again. This address: oCNpc::CollectFocusVob."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00733eb7",
+   "why": "native",
+   "reason": "HideFocusForPartyMembers: a companion of CoM (AIVAR[15]) is not in the focus of a player with a drawn weapon. OpenGothic does it in its focus (GameScript::dmaHidesPartyFocus) and the target switch skips him (PlayerControl::cycleTarget). Checked by comcheck partyfocus (3.12.2026): in the focus without a weapon, out of it with a weapon, the switch skips him, without AIVAR[15] in the focus again. This address: oCNpc::CollectFocusVob, the second place."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00660bb0",
+   "why": "native",
+   "reason": "oCInformationManager::Update: OCINFORMATIONMANAGER__UPDATE_HOOK and CRAFTINGVIEW_UPDATE follow the selected choice of a dialog. OpenGothic calls them when the selection changes (DirectMemory::eventDialogChoice). Checked by comcheck crafting auto (3.12.2026): an alchemy table with a learnt recipe shows its preview (CRAFTINGVIEW_ISOPEN 1, CV_CURRENTITEM the recipe) only while the recipe is selected, and hides it on another choice and at the end."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0068eba0",
+   "why": "native",
+   "reason": "zCViewDialogChoice::HandleEvent: the typed answer of a dialog (\"?Name\" choices, INFOMANAGERANSWER). OpenGothic opens a text field for such a choice and writes the text to INFOMANAGERANSWER (DialogMenu prompt, GameScript::setDialogAnswer). Checked by comcheck crafting auto (3.12.2026): the stray dog NONE_13336_DOGGO, \"(Nadaj imię)\", typed Burek: the dog is called Burek and the choice is gone."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00699c60",
+   "why": "native",
+   "reason": "oCAIHuman::PC_Diving: the action key picks up the item in the focus under water with T_WATERTAKEITEM and the text PRINT_ADDON_ERHALTEN. OpenGothic does it when the hook is there (Npc::takeItem, dmaUnderwaterPickup), and oCNpc::DoTakeVob of the hook is answered (directmemory_engine.cpp). Checked in the game (3.12.2026): diving in the sea at PART10_SEA_01, an apple on the bottom, the hero takes it while diving."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0068b9d0",
+   "why": "mod",
+   "reason": "The telemetry of the trades of CoM: the hook calls TELEMETRY_PLAYERSELL, which in the released scripts only takes its arguments (amount, item, trader) and does nothing (bytecode at 0x25ba3). No effect in the original either."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0068bba6",
+   "why": "mod",
+   "reason": "The telemetry of the trades of CoM: the hook calls TELEMETRY_PLAYERBUY, which in the released scripts only takes its arguments (amount, item, trader) and does nothing (bytecode at 0x25b90). No effect in the original either."
+  },
+  {
+   "kind": "hook",
+   "address": "0x004344a3",
+   "why": "mod",
+   "reason": "HandleResultString (the console of the original): when the player types \"marvin\" the hook sets TESTMODE_ACTIVATED (read nowhere else) and the hero says a line. The console and the test mode of the original engine are not in OpenGothic (it has its own console); nothing in the story depends on it."
+  },
+  {
+   "kind": "hook",
+   "address": "0x00437e55",
+   "why": "mod",
+   "reason": "oCSavegameInfo::Archive: the hook writes SAVE_VERSION of CoM in place of the version of the engine in the SAVEINFO of a save of the original. OpenGothic writes its own save format and the scripts never read the version back (SAVE_VERSION is read only here and in INIT_GLOBAL)."
+  },
+  {
+   "kind": "hook",
+   "address": "0x0044e056",
+   "why": "mod",
+   "reason": "zERROR::SetTarget: the hook moves the log file of zSpy into the folder of the game (zCOptions DIR_SYSTEM). OpenGothic has its own log (log.txt), no zSpy."
+  },
+  {
+   "kind": "hook",
+   "address": "0x007a6060",
+   "why": "native",
+   "reason": "zCView::SetTransparency in oCItemContainer::Draw: the original draws the list that is not active (the other side of a chest or a trade) with the transparency 64, the hook makes it 255. The inventory window of OpenGothic draws both lists without the transparency, which is what the hook gives (InventoryMenu::drawItems)."
   }
  ]
 }

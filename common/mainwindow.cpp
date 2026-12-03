@@ -34,11 +34,103 @@
 #include "utils/crashlog.h"
 #include "utils/autorun.h"
 #include "game/dialogtest.h"
+#include "ui/debugui.h"
 
 #include "commandline.h"
 #include "gothic.h"
 
 using namespace Tempest;
+
+static MainWindow* debugWindow = nullptr;
+
+bool DebugUi::key(std::string_view name, bool shift) {
+  if(debugWindow==nullptr)
+    return false;
+  return debugWindow->debugKey(name,shift);
+  }
+
+bool DebugUi::openMenu(std::string_view name) {
+  if(debugWindow==nullptr)
+    return false;
+  debugWindow->debugMenu().setMenu(name);
+  return debugWindow->debugMenu().isActive();
+  }
+
+bool DebugUi::menuActive() {
+  return debugWindow!=nullptr && debugWindow->debugMenu().isActive();
+  }
+
+bool DebugUi::openInventory() {
+  auto* pl = Gothic::inst().player();
+  if(debugWindow==nullptr || pl==nullptr)
+    return false;
+  debugWindow->debugInventory().open(*pl);
+  return debugWindow->debugInventory().isActive();
+  }
+
+bool DebugUi::setCategory(int index) {
+  if(debugWindow==nullptr || !debugWindow->debugInventory().isActive())
+    return false;
+  debugWindow->debugInventory().setScriptCategory(index);
+  return true;
+  }
+
+std::string DebugUi::dialog() {
+  return debugWindow==nullptr ? std::string() : debugWindow->debugDialog().debugState();
+  }
+
+bool DebugUi::touch() {
+#ifdef OPENGOTHIC_TOUCH_UI
+  return true;
+#else
+  return false;
+#endif
+  }
+
+std::string DebugUi::inventory() {
+  return debugWindow==nullptr ? std::string() : debugWindow->debugInventory().debugState();
+  }
+
+bool MainWindow::debugKey(std::string_view name, bool shift) {
+  static const std::pair<std::string_view,KeyEvent::KeyType> keys[] = {
+    {"Home",KeyEvent::K_Home}, {"End",KeyEvent::K_End}, {"Left",KeyEvent::K_Left}, {"Right",KeyEvent::K_Right},
+    {"Up",KeyEvent::K_Up}, {"Down",KeyEvent::K_Down}, {"Escape",KeyEvent::K_ESCAPE}, {"Return",KeyEvent::K_Return},
+    {"Space",KeyEvent::K_Space},
+    };
+  static const std::pair<std::string_view,KeyCodec::Action> actions[] = {
+    {"weapon",KeyCodec::Weapon}, {"inventory",KeyCodec::Inventory}, {"forward",KeyCodec::Forward}, {"back",KeyCodec::Back},
+    {"left",KeyCodec::Left}, {"right",KeyCodec::Right}, {"action",KeyCodec::ActionGeneric}, {"escape",KeyCodec::Escape},
+    };
+  KeyEvent::KeyType k = KeyEvent::K_NoKey;
+  uint32_t          code = 0;   // the character of the key, as the keyboard gives it (a text that is typed)
+  for(auto& i:keys)
+    if(i.first==name)
+      k = i.second;
+  if(name.size()==1 && name[0]>='A' && name[0]<='Z') {
+    k    = KeyEvent::KeyType(KeyEvent::K_A+(name[0]-'A'));
+    code = uint32_t(name[0]-'A'+'a');
+    }
+  if(k==KeyEvent::K_Space)
+    code = ' ';
+  for(auto& i:actions) {
+    if(i.first!=name)
+      continue;
+    // the first key of the keyboard that the options give to the action
+    for(int t=KeyEvent::K_NoKey+1; t<KeyEvent::K_Last && k==KeyEvent::K_NoKey; ++t) {
+      KeyEvent e(KeyEvent::KeyType(t),KeyEvent::M_NoModifier);
+      if(keycodec.tr(e)==i.second)
+        k = KeyEvent::KeyType(t);
+      }
+    }
+  if(k==KeyEvent::K_NoKey)
+    return false;
+  const auto mod = shift ? KeyEvent::M_Shift : KeyEvent::M_NoModifier;
+  KeyEvent down(k,code,mod,Event::KeyDown);
+  keyDownEvent(down);
+  KeyEvent up(k,code,mod,Event::KeyUp);
+  keyUpEvent(up);
+  return true;
+  }
 
 MainWindow::MainWindow(Device& device)
   : Window(CommandLine::inst().isWindowMode() ? Normal : Maximized),device(device),swapchain(device,hwnd()),
@@ -50,6 +142,7 @@ MainWindow::MainWindow(Device& device)
     mobileUi(player),
 #endif
     player(dialogs,inventory) {
+  debugWindow = this;
   Gothic::inst().onSettingsChanged.bind(this,&MainWindow::onSettings);
   onSettings();
 
@@ -132,6 +225,8 @@ MainWindow::MainWindow(Device& device)
   }
 
 MainWindow::~MainWindow() {
+  if(debugWindow==this)
+    debugWindow = nullptr;
 #ifdef OPENGOTHIC_TOUCH_UI
   androidControls.unbind();
 #endif

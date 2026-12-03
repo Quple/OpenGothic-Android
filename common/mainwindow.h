@@ -54,6 +54,11 @@ class MainWindow : public Tempest::Window {
     ~MainWindow() override;
 
     float uiScale() const;
+    /// the checks of the mods console (ui/debugui.h): a key as from the keyboard, the menu and the inventory
+    bool           debugKey(std::string_view name, bool shift);
+    MenuRoot&      debugMenu()      { return rootMenu;  }
+    InventoryMenu& debugInventory() { return inventory; }
+    DialogMenu&    debugDialog()    { return dialogs;   }
     /// the window of the system (HWND on Windows), for -background (utils/backgroundwindow.h)
     void* nativeWindow() const { return hwnd(); }
 

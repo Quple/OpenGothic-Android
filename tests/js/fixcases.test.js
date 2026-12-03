@@ -68,7 +68,7 @@ function caseGame(opts = {}) {
                     return { ok: true, result: 0 };
                 case "MEM_ArrayCreate": { const id = arrayId++; arrays.set(id, []); return { ok: true, result: id }; }
                 case "MEM_ArrayInsert": arrays.get(args[0]).push(args[1]); return { ok: true, result: 0 };
-                case "MEM_ArraySort": if (!opts.noSort) arrays.get(args[0]).sort((a, b) => a - b); return { ok: true, result: 0 };
+                case "MEM_ArraySort": if (!opts.noSort) arrays.get(args[0]).sort((a, b) => (a >>> 0) - (b >>> 0)); return { ok: true, result: 0 };
                 case "MEM_ArraySize": return { ok: true, result: arrays.get(args[0]).length };
                 case "MEM_ArrayRead": return { ok: true, result: arrays.get(args[0])[args[1]] };
                 case "MEM_ArrayFree": return { ok: true, result: 0 };

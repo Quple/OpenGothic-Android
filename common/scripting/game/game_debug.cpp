@@ -10,9 +10,12 @@
 #include "game/compatibility/gaplog.h"
 #include "game/dialogtest.h"
 #include "scripting/modhost.h"
+#include "scripting/modutil.h"
 #include "game/gamescript.h"
 #include "gothic.h"
 #include "game/playercontrol.h"
+#include "ui/debugui.h"
+#include "utils/autorun.h"
 #include "utils/keycodec.h"
 #include "resources.h"
 #include <Tempest/Log>
@@ -914,6 +917,117 @@ JSValue heroKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_TRUE;
   }
 
+/// debug.uiKey(key, shift) -> bool: a key through the window as from the keyboard (ui/debugui.h: "Home", "End",
+/// "Escape", "A".."Z", or an action: "weapon", "inventory"...)
+JSValue uiKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc<1)
+    return JS_FALSE;
+  const bool shift = argc>1 && JS_ToBool(ctx,argv[1])>0;
+  return JS_NewBool(ctx,DebugUi::key(js::str(ctx,argv[0]),shift));
+  }
+
+/// debug.uiMenu(name) -> bool: opens a menu of the scripts (MENU_MAIN...); debug.uiMenu() -> is a menu open
+JSValue uiMenu(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc<1)
+    return JS_NewBool(ctx,DebugUi::menuActive());
+  return JS_NewBool(ctx,DebugUi::openMenu(js::str(ctx,argv[0])));
+  }
+
+/// debug.uiInventory(open) -> {state, category, scriptCategory, active, sel, mine:["ITEM:count"], other:[...]}: the
+/// inventory window; with open=true the inventory of the player is opened first
+JSValue uiInventory(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc>0 && JS_ToBool(ctx,argv[0])>0)
+    DebugUi::openInventory();
+  const auto s = DebugUi::inventory();
+  if(s.empty())
+    return JS_NULL;
+  return JS_ParseJSON(ctx,s.c_str(),s.size(),"<uiInventory>");
+  }
+
+/// debug.uiDialog() -> {active, sel, choices:[titles]}: the menu of the choices of a dialog
+JSValue uiDialog(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  // the titles are texts of the game (CP1250 of the Polish mods)
+  const auto s = Scripting::gameToUtf8(DebugUi::dialog());
+  if(s.empty())
+    return JS_NULL;
+  return JS_ParseJSON(ctx,s.c_str(),s.size(),"<uiDialog>");
+  }
+
+/// debug.autoChoices(on): an unattended run (-autorun) picks the choices of the dialogs by itself; a check that leads a
+/// dialog turns it off and on again (the autorun command "choices off" does the same)
+JSValue autoChoices(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc>0)
+    AutoRun::inst().setPickChoices(JS_ToBool(ctx,argv[0])>0);
+  return JS_NewBool(ctx,AutoRun::inst().picksChoices());
+  }
+
+/// debug.mobPoint(tag) -> [x, y, z] | null: the point of a mob where the player uses it (the nearest free one)
+JSValue mobPoint(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  auto* w  = world();
+  auto* pl = Gothic::inst().player();
+  if(w==nullptr || pl==nullptr || argc<1)
+    return JS_NULL;
+  const auto tag = js::str(ctx,argv[0]);
+  for(uint32_t i=0; auto* mob = w->mobsiById(i); ++i) {
+    if(mob->tag()!=tag)
+      continue;
+    const auto p = mob->nearestPoint(*pl);
+    JSValue ret = JS_NewArray(ctx);
+    JS_SetPropertyUint32(ctx,ret,0,JS_NewFloat64(ctx,double(p.x)));
+    JS_SetPropertyUint32(ctx,ret,1,JS_NewFloat64(ctx,double(p.y)));
+    JS_SetPropertyUint32(ctx,ret,2,JS_NewFloat64(ctx,double(p.z)));
+    return ret;
+    }
+  return JS_NULL;
+  }
+
+/// debug.focus() -> {focus, locked}: the character in the focus of the player and the one held by the lock button (or null)
+JSValue focus(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  auto*   pc  = PlayerControl::active;
+  JSValue ret = JS_NewObject(ctx);
+  Npc*    f   = pc!=nullptr ? pc->focus().npc : nullptr;
+  Npc*    l   = pc!=nullptr ? pc->lockedTarget() : nullptr;
+  JS_SetPropertyStr(ctx,ret,"focus", f!=nullptr ? game::wrapNpc(ctx,*f) : JS_NULL);
+  JS_SetPropertyStr(ctx,ret,"locked",l!=nullptr ? game::wrapNpc(ctx,*l) : JS_NULL);
+  return ret;
+  }
+
+/// debug.cycleTarget(): the lock button: the next target, the last one lets the lock go
+JSValue cycleTarget(JSContext*, JSValueConst, int, JSValueConst*) {
+  if(auto* pc = PlayerControl::active)
+    pc->cycleTarget(false);
+  return JS_UNDEFINED;
+  }
+
+/// debug.uiCategory(index) -> bool: the category of the open inventory window by the order of the scripts, as a tab
+/// of the touch screen; debug.uiCategory() -> is the interface the one of the touch screen
+JSValue uiCategory(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if(argc<1)
+    return JS_NewBool(ctx,DebugUi::touch());
+  int32_t index = 0;
+  JS_ToInt32(ctx,&index,argv[0]);
+  return JS_NewBool(ctx,DebugUi::setCategory(index));
+  }
+
+/// debug.uiInteract(target) -> bool: the player uses a container (its vob name) or a body (a character) as with the key
+/// of the action: the window of the chest or of the ransack opens
+JSValue uiInteract(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  auto* pc = PlayerControl::active;
+  auto* w  = world();
+  if(pc==nullptr || w==nullptr || argc<1)
+    return JS_FALSE;
+  if(JS_IsString(argv[0])) {
+    const auto tag = js::str(ctx,argv[0]);
+    for(uint32_t i=0; auto* mob = w->mobsiById(i); ++i)
+      if(mob->tag()==tag)
+        return JS_NewBool(ctx,pc->interact(*mob));
+    return JS_FALSE;
+    }
+  if(auto* npc = game::resolveNpc(ctx,argv[0]))
+    return JS_NewBool(ctx,pc->interact(*npc));
+  return JS_FALSE;
+  }
+
 /// debug.groundScan(x0,z0,x1,z1,step,yFrom) -> ["x z y", ...]: the first surface down from yFrom on a grid (the stairs under a hatch)
 JSValue groundScan(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   auto* w = world();
@@ -1347,6 +1461,16 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"god",       god,1);
   js::fn(ctx,dbg,"saveBlock", saveBlock,0);
   js::fn(ctx,dbg,"heroKey",   heroKey,2);
+  js::fn(ctx,dbg,"uiKey",     uiKey,2);
+  js::fn(ctx,dbg,"uiMenu",    uiMenu,1);
+  js::fn(ctx,dbg,"uiInventory",uiInventory,1);
+  js::fn(ctx,dbg,"uiInteract",uiInteract,1);
+  js::fn(ctx,dbg,"uiCategory",uiCategory,1);
+  js::fn(ctx,dbg,"mobPoint",  mobPoint,1);
+  js::fn(ctx,dbg,"focus",     focus,0);
+  js::fn(ctx,dbg,"uiDialog",  uiDialog,0);
+  js::fn(ctx,dbg,"autoChoices",autoChoices,1);
+  js::fn(ctx,dbg,"cycleTarget",cycleTarget,0);
   js::fn(ctx,dbg,"groundScan",groundScan,6);
   js::fn(ctx,dbg,"marvin",    marvin,1);
   js::fn(ctx,dbg,"rain",      rain,1);

@@ -171,6 +171,11 @@ void AutoRun::tick(bool hasWorld, bool loading) {
     scanSerial    = cmdSerial;
     return;
     }
+  if(c=="choices on" || c=="choices off") {
+    pickChoices = (c=="choices on");
+    Log::i("autorun: the choices of the dialogs are ",pickChoices ? "picked by the run" : "left to the checks");
+    return;
+    }
   if(c=="skip on" || c=="skip off") {
     skip = (c=="skip on");
     Log::i("autorun: the videos and the lines of the dialogs are ",skip ? "skipped" : "played");

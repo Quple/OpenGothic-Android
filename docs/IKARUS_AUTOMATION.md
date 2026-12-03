@@ -321,9 +321,18 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
   („frames of the scripts are left on the call stack”); w pełnym przebiegu: 0.
 - **Znane przypadki** (`tools/ikarus/known-gaps.json`): sprawdzone ręcznie rekordy, które nie są lukami warstwy (mod robi to
   samo w oryginale albo robi je narzędzie), z uzasadnieniem. `worklist.py` stawia takie zadania na końcu, ze statusem
-  `known-mod`/`known-tool` i powodem w karcie. Na razie: beczki QA305 z dwóch światów, pusta głowa listy plansz końcowych
+  `known-mod`/`known-tool`/`known-native` i powodem w karcie. `native`: OpenGothic robi to, co hook, po swojemu, a test w
+  grze to pokazuje (34 adresy hooków Kronik z 3.12: kategorie ekwipunku, kompani poza celownikiem, podgląd receptur,
+  wpisywana odpowiedź, zbieranie pod wodą, przezroczystość listy; jako `mod`: telemetria handlu, konsola Marvina, wersja
+  zapisu, plik zSpy). Zadanie hooka może mieć wpis, choć ma miejsca wywołań: to skrypty, które go rejestrują.
+  Na razie: beczki QA305 z dwóch światów, pusta głowa listy plansz końcowych
   (plansze działają: `comcheck dlg scene FINALBOARDS`, 10 plansz z kwestiami Marvina), Otis areny i pasek bossa w innym
   świecie przebiegu, `RestoreNpcNames` przy wczytaniu świata.
+- **Sterowanie interfejsem z testów** (`game_debug.cpp`, `ui/debugui.h`): `debug.uiKey(klawisz|akcja, shift)` (klawisz
+  idzie przez okno, jak z klawiatury; litery niosą znak dla pól tekstowych), `uiMenu`, `uiInventory`, `uiInteract`,
+  `uiCategory`, `uiDialog` (wybory menu dialogu i zaznaczenie), `focus`, `cycleTarget`, `mobPoint`, `autoChoices(on)`
+  (w `-autorun` wybory dialogów wybiera sam przebieg; polecenie autorun `choices off` robi to samo). Używają ich
+  `comcheck catinv`, `partyfocus`, `crafting auto`.
 - `comcheck test ikarus`: 5 PASS, `comcheck fix all`: 7 PASS. `dlgall`: ok 5876, issues 92, cond-unsolved 25.
 
 ## Zapis/wczytanie i przejście fabuły (29.11, commit `ce880116`)

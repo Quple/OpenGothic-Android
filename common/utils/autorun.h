@@ -29,6 +29,9 @@ class AutoRun {
     bool active() const { return enabled; }
     /// The videos and the lines of the dialogs are skipped (an unattended run, unless `skip off`)
     bool skipCutscenes() const { return enabled && !finished && skip; }
+    /// The choices of the dialogs are picked by the run (unless `choices off`: a check leads the dialog itself)
+    bool picksChoices() const { return enabled && pickChoices; }
+    void setPickChoices(bool p) { pickChoices = p; }
     /// From the main loop, every frame; `hasWorld`: a world is there, `loading`: something is loading
     void tick(bool hasWorld, bool loading);
 
@@ -40,6 +43,7 @@ class AutoRun {
     bool                     enabled   = false;
     bool                     finished  = false;
     bool                     skip      = true;
+    bool                     pickChoices = true;
     std::vector<std::string> commands;
     size_t                   next      = 0;
     uint64_t                 startTime = 0;   // the start of the program

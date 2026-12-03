@@ -132,7 +132,7 @@ void DialogMenu::tick(uint64_t dt) {
   // an unattended run: nobody picks a choice. The first one is picked (the story goes on as most players take it); after
   // AUTORUN_CHOICES picks in one talk the last one, which ends it in most of the menus (DIALOG_ENDE, back)
   // also with `skip off` (the lines in their real time): the choices are picked anyway, nobody is there
-  if(AutoRun::inst().active() && !DialogTest::active && !prompt.active && isChoiceMenuActive()) {
+  if(AutoRun::inst().picksChoices() && !DialogTest::active && !prompt.active && isChoiceMenuActive()) {
     autoChoiceWait += dt;
     if(autoChoiceWait>=AUTORUN_LINE_TIME) {
       autoChoiceWait = 0;
@@ -337,6 +337,25 @@ bool DialogMenu::aiClose() {
   state=State::Idle;
   update();
   return true;
+  }
+
+std::string DialogMenu::debugState() const {
+  auto esc = [](std::string_view v) {
+    std::string r;
+    for(char c:v) {
+      if(c=='"' || c=='\\')
+        r += '\\';
+      if(static_cast<unsigned char>(c)>=0x20)
+        r += c;
+      }
+    return r;
+    };
+  std::string ret = "{\"active\":";
+  ret += isActive() ? "true" : "false";
+  ret += ",\"sel\":" + std::to_string(dlgSel) + ",\"choices\":[";
+  for(size_t i=0; i<choice.size(); ++i)
+    ret += (i==0 ? "\"" : ",\"") + esc(choice[i].title) + "\"";
+  return ret + "]}";
   }
 
 bool DialogMenu::isActive() const {

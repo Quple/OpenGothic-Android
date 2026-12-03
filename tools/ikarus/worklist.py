@@ -306,7 +306,9 @@ def main():
         # checked by hand: the mod does the same in the original, or the tool makes it (known-gaps.json); a task that also
         # has records of another kind stays where it is
         reasons = [known_reason(g, known) for g in t['runtime']]
-        t['known'] = reasons[0] if reasons and all(reasons) and not t['callers'] and not t['sites'] else None
+        # (a hook: its callers and sites are the scripts that register it with HookEngineF, the same gap as the record)
+        other = t['kind'] != 'hook' and (t['callers'] or t['sites'])
+        t['known'] = reasons[0] if reasons and all(reasons) and not other else None
         if t['known']:
             t['statuses'].add('known-' + t['known'].get('why', 'mod'))
         t['priority'] = (-2 if t['known'] else -1 if t['tool'] else 3 if t['kind'] == 'crash' else 2 if t['kind'] == 'check' else 1 if hits else 0, hits,

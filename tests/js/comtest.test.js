@@ -49,7 +49,7 @@ function game() {
                 case "Q102_CHANGEJORNARMOR": jorn.armor = "ITAR_BAU_L_JORN_2"; jorn.items.set("ITAR_BAU_L_JORN", 0); return { ok: true, result: 0 };
                 case "MEM_ArrayCreate": { const id = arrayId++; arrays.set(id, []); return { ok: true, result: id }; }
                 case "MEM_ArrayInsert": arrays.get(args[0]).push(args[1]); return { ok: true, result: 0 };
-                case "MEM_ArraySort": arrays.get(args[0]).sort((a, b) => a - b); return { ok: true, result: 0 };
+                case "MEM_ArraySort": arrays.get(args[0]).sort((a, b) => (a >>> 0) - (b >>> 0)); return { ok: true, result: 0 }; // unsigned, as the engine
                 case "MEM_ArraySize": return { ok: true, result: arrays.get(args[0]).length };
                 case "MEM_ArrayRead": return { ok: true, result: arrays.get(args[0])[args[1]] };
                 case "AI_TELEPORTALWAYS": args[0].x = 7000; args[0].z = 0; return { ok: true, result: 0 };
@@ -128,7 +128,7 @@ test("comtest sort, bag, tool: one command, the answer at once; fight answers by
     const text = c.console.lines.join("\n");
     assert.equal(c.console.errors.length, 0, c.console.errors.join("\n"));
     assert.match(text, /PASS other \(after 3 s\): OTHER in the command was Marvin/, "fight is the case other");
-    assert.match(text, /PASS sort: -5, 0, 7/);
+    assert.match(text, /PASS sort: 0, 7, 42, 42, 300, 900, -5/);
     assert.match(text, /PASS slot: /, "bag is the case slot");
     assert.match(text, /PASS tool: 5 of 5 dialogs of Martha run/);
 });

@@ -3,6 +3,9 @@
 
 const { createSelfTests } = require("./selftests.js");
 const { createFixCases } = require("./fixcases.js");
+const { createCatInvCheck } = require("./catinvcheck.js");
+const { createPartyCheck } = require("./partycheck.js");
+const { createCraftCheck } = require("./craftcheck.js");
 
 function registerArcholosChecks({ debug, player, npcs, world, console, screen, later }) {
     let sequence = 0;
@@ -640,6 +643,11 @@ function registerArcholosChecks({ debug, player, npcs, world, console, screen, l
                     break;
                 }
                 case "crafting": {
+                    if (args[1] === "auto") {
+                        // the preview of a recipe at an alchemy table, PASS/FAIL (craftcheck.js)
+                        createCraftCheck({ debug, player, npcs, console, later }).run();
+                        break;
+                    }
                     for (const name of ["CRAFTINGVIEW_ISOPEN", "CRAFTINGVIEWLASTCHOICE", "CV_CURRENTITEM", "CV_CURRENTMODE", "CV_CURRENTAMOUNT", "CRAFTINGVIEW_SELECTEDTAB"]) {
                         const symbol = debug.symbol(name);
                         if (symbol) console.log(`${name}=${symbol.value}`);
@@ -705,6 +713,16 @@ function registerArcholosChecks({ debug, player, npcs, world, console, screen, l
                     itemPreview = call("RENDER_ADDITEMPRIO", [id(item), 1024, 1024, 3072, 3072, 0]);
                     if (!itemPreview) throw new Error("Render_AddItemPrio returned no view.");
                     console.log(`Created a LeGo 3D preview of ${item}. Close F10: expect a model in the upper-left area, with no inventory item granted. Use comcheck preview off before saving/loading/changing world. Also inspect the natural crafting window's ingredient and result previews.`);
+                    break;
+                }
+                case "catinv": {
+                    // the inventory categories of CoM against the inventory window, PASS/FAIL (catinvcheck.js)
+                    createCatInvCheck({ debug, player, npcs, console, later }).run();
+                    break;
+                }
+                case "partyfocus": {
+                    // the companions out of the focus with a weapon, PASS/FAIL (partycheck.js)
+                    createPartyCheck({ debug, player, npcs, console, later }).run();
                     break;
                 }
                 case "category": {

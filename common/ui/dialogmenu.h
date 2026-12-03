@@ -35,6 +35,8 @@ class DialogMenu : public Tempest::Widget {
     bool isNpcInDialog(const Npc* npc) const;
 
     bool isActive() const;
+    /// for the checks of the mods console (debug.uiDialog): the titles of the choices and the selected one (JSON)
+    std::string debugState() const;
     bool hasContent() const;
 #ifdef OPENGOTHIC_TOUCH_UI
     /// Answers are chosen with a tap, a tap during the phrase skips it
