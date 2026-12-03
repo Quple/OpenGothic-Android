@@ -1,5 +1,4 @@
 #include "pose.h"
-#include <cstdio>
 
 #include <Tempest/Log>
 
@@ -491,8 +490,6 @@ bool Pose::update(uint64_t tickCount, bool force) {
 
       needMkSkeleton |= updateFrame(*seq,i.bs,i.sBlend,lastUpdate,i.sAnim,tickCount);
       }
-    if(ovLoop!=nullptr)
-      needMkSkeleton |= updateOverlay(tickCount);   // NB fix 337
     lastUpdate   = tickCount;
     needToUpdate = needMkSkeleton;
     }
@@ -502,113 +499,6 @@ bool Pose::update(uint64_t tickCount, bool force) {
     return true;
     }
   return false;
-  }
-
-void Pose::setAimOverlay(const AnimationSolver& solver, WeaponState st, bool on, uint64_t tickCount) {
-  tickCount = modelTime(tickCount);
-  if(!on) {
-    if(ovOn) {
-      ovOn  = false;
-      ovEnd = tickCount;
-      }
-    return;
-    }
-  if(ovOn || skeleton==nullptr)
-    return;
-  const Animation::Sequence* loop = solver.solveWeaponFrm("S_%sAIM",st);
-  if(loop==nullptr)
-    return;
-  const char* nm = (st==WeaponState::CBow) ? "CBOW" : "BOW";
-  const Animation::Sequence* trans = nullptr;
-  for(const char* fmt : {"T_%sRELOAD","T_%sRUN_2_%sAIM","T_%s_2_%sAIM","T_%sSNEAK_2_%sAIM"}) {
-    char name[96] = {};
-    std::snprintf(name,sizeof(name),fmt,nm,nm);
-    if(auto* t = solver.solveFrm(name)) {
-      trans = t;
-      break;
-      }
-    }
-  if(ovMaskFor!=skeleton) {
-    ovMaskFor = skeleton;
-    ovMask.assign(skeleton->nodes.size(),false);
-    const size_t spine = skeleton->findNode("BIP01 SPINE");
-    for(size_t i=0; i<skeleton->nodes.size(); ++i) {
-      for(size_t j=i, guard=0; j<skeleton->nodes.size() && guard<64; j=skeleton->nodes[j].parent, ++guard)
-        if(j==spine) {
-          ovMask[i] = true;
-          break;
-          }
-      }
-    }
-  Tempest::Log::i("[aim] overlay on: loop=",loop->name," draw=",trans!=nullptr ? trans->name.c_str() : "-",
-                  " bones=",size_t(std::count(ovMask.begin(),ovMask.end(),true)),"/",ovMask.size());
-  ovLoop  = loop;
-  ovTrans = trans;
-  ovStart = tickCount;
-  ovOn    = true;
-  needToUpdate = true;
-  }
-
-void Pose::restartAimOverlay(uint64_t tickCount) {
-  if(ovOn && ovLoop!=nullptr)
-    ovStart = modelTime(tickCount);   // NB fix 337: the draw of the string again after a shot
-  }
-
-bool Pose::updateOverlay(uint64_t now) {
-  if(ovLoop==nullptr || skeleton==nullptr || ovMaskFor!=skeleton)
-    return false;
-  const uint64_t Fade = 150;
-  float w = 1.f;
-  if(ovOn) {
-    w = std::min(1.f,float(now>ovStart ? now-ovStart : 0)/float(Fade));
-    } else {
-    if(now>=ovEnd+Fade) {
-      ovLoop  = nullptr;
-      ovTrans = nullptr;
-      return true;
-      }
-    w = 1.f-float(now>ovEnd ? now-ovEnd : 0)/float(Fade);
-    }
-
-  const Animation::Sequence* seq   = ovLoop;
-  uint64_t                   sTime = ovStart;
-  if(ovTrans!=nullptr) {
-    const uint64_t tt = uint64_t(ovTrans->totalTime());
-    if(now<ovStart+tt) {
-      seq   = ovTrans;
-      sTime = ovStart;
-      } else {
-      sTime = ovStart+tt;
-      }
-    }
-
-  auto&        d         = *seq->data;
-  const size_t idSize    = d.nodeIndex.size();
-  const size_t numFrames = d.numFrames;
-  if(numFrames==0 || idSize==0 || d.samples.size()%idSize!=0)
-    return false;
-  const uint64_t t     = now>sTime ? now-sTime : 0;
-  uint64_t       frame = uint64_t(float(t)*d.fpsRate);
-  uint64_t       frameA = frame/1000;
-  uint64_t       frameB = frame/1000+1;
-  const float    a      = float(frame%1000)/1000.f;
-  if(seq->animCls==Animation::Loop) {
-    frameA%=numFrames;
-    frameB%=numFrames;
-    } else {
-    frameA = std::min<uint64_t>(frameA,numFrames-1);
-    frameB = std::min<uint64_t>(frameB,numFrames-1);
-    }
-  auto* sampleA = &d.samples[size_t(frameA*idSize)];
-  auto* sampleB = &d.samples[size_t(frameB*idSize)];
-  for(size_t i=0; i<idSize; ++i) {
-    const size_t idx = d.nodeIndex[i];
-    if(idx>=numBones || idx>=ovMask.size() || !ovMask[idx] || hasSamples[idx]==S_None)
-      continue;
-    auto smp = mix(sampleA[i],sampleB[i],a);
-    base[idx] = mix(base[idx],smp,w);
-    }
-  return true;
   }
 
 bool Pose::updateFrame(const Animation::Sequence &s, BodyState bs, uint64_t sBlend,

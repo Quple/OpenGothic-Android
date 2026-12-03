@@ -126,8 +126,6 @@ class MdlVisual final {
     void                           stopWalkAnim   (Npc &npc);
     void                           setAnimRotate  (Npc &npc, int dir);
     void                           setAnimWhirl   (Npc &npc, int dir);
-    void                           setAimOverlay  (Npc &npc, bool on);
-    void                           restartAimOverlay(Npc &npc);   // NB fix 337
 
     void                           interrupt();
     WeaponState                    fightMode() const { return fgtMode; }

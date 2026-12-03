@@ -15,7 +15,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **337** – animacja napinania cięciwy podczas chodu z celowaniem: ręce/tułów grają pozę celowania, nogi dalej idą 🧪
+1. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy 🧪
 2. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
 3. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
 4. **334** – stwór w potknięciu (stunlock) obraca się do bohatera, a obrót ogra trwa ok. 1,5 s jak na PC (prędkość ×0,25; wcześniej 0,4 s w walce, a w potknięciu stał odwrócony) 🧪
@@ -285,16 +285,15 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
 
-### 337. Animacja napinania przy chodzie z celowaniem – 🧪 (3.12.2026)
-- **Pliki:** `common/graphics/mesh/pose.cpp/.h` (`Pose::setAimOverlay`, `updateOverlay`), `common/graphics/mdlvisual.cpp/.h`, `common/graphics/mesh/animationsolver.h` (`solveWeaponFrm`), `common/world/objects/npc.cpp/.h` (`nbAimOverlay`), `common/game/playercontrol.cpp/.h` (`aimOverlay`).
-- **Zgłoszenie (3.12):** na PC w chodzie z celowaniem widać napiętą cięciwę (górna część ciała w pozie celowania, nogi idą w kucki).
-- **Zmiana:** nowa nakładka w `Pose`: sekwencja `S_BOWAIM`/`S_CBOWAIM` (z przejściem `T_*_2_*AIM`, jeśli jest) jest mieszana do kości od `BIP01 SPINE` w górę (ręce, głowa, tułów); biodra, nogi i ruch korzenia zostają z animacji chodu. Płynne wejście/wyjście 150 ms. Włącza się razem z chodem z celowaniem (336), wyłącza po puszczeniu celowania lub drążka.
-- **Dopisek 1 (3.12, test):** na filmie brak napinania, strzały wylatywały od razu, a krok w tył wyglądał dziwnie (prawdopodobnie skok `T_*JUMPB`, bo nie ma `S_*SNEAKBL`). Poprawki: (a) „napinanie” = animacja `T_*RELOAD` (potem `S_*AIM`) na górnej części ciała, odtwarzana od nowa po każdym strzale; (b) pierwszy strzał dopiero po 1,1 s od rozpoczęcia celowania w ruchu; (c) krok w tył przy celowaniu = animacja skradania do przodu odtworzona od tyłu (`reversedOf`); (d) log `[aim] overlay on: loop=… draw=… bones=…` do sprawdzenia, czy nakładka się ładuje.
-- **Dopisek 2 (3.12, test):** napinanie działa, ale krok w tył dalej był odskokiem. Teraz przy chodzie z celowaniem krok w tył to zawsze animacja `S_*SNEAKL` (zapas: `WALKL`, `RUNL`) odtworzona od tyłu, niezależnie od trybu skradania i od tego, jaką animację tyłu mają skrypty/mody (`AnimationSolver::setAimWalkBack`).
-- **Uwaga:** brak danych animacji na komputerze – nie sprawdzone wizualnie. Jeśli ręce/tułów wyglądają źle (np. zbyt mocne skręcenie), podeślij nagranie, dostroję maskę kości.
-- **Test (data):** czeka.
+### 337. Chód z naciągniętym łukiem – prawdziwe animacje New Balance – 🧪 (3.12.2026)
+- **Pliki:** `common/world/objects/npc.cpp/.h` (`nbAimMove`, `nbAimMoveStop`, `nbAimReady`), `common/game/playercontrol.cpp/.h`.
+- **Zgłoszenie (3.12):** brak napinania łuku, strzały wylatywały same, kroki w tył wyglądały jak odskok; prośba o sprawdzenie, czy NB ma własne animacje (paczka `AB_Anims.zip`).
+- **Sprawdzenie:** NB ma je (nakładki `HUMANS_BOWT2.MSB` i `HUMANS_CBOWT2.MSB`): napinanie `T_BOWRUN_2_BOWAIM` (kl. 1–11), strzał `S_BOWSHOOT`, ponowne napinanie `T_BOWRELOAD`, a do chodu z celowaniem osobne animacje na warstwie 2 (nogi): `S_BOW_AIM_MOVE` + `F`, `L`, `LF`, `RF` oraz odwrócone aliasy `B`, `R`, `LB`, `RB`, i `T_BOW_AIM_MOVE_2_AIM_STAND` na koniec (to samo dla kuszy: `CBOW`). Cały zestaw jest na warstwie 2, nad celowaniem `S_BOWAIM` (warstwa 1).
+- **Zmiana:** zamiast kombinowania z maską kości (pierwsza wersja 337) i trybem skradania (336) port gra te animacje: bohater zostaje w stanie celowania, więc działa napinanie, strzał z animacją i przeładowanie (strzał dopiero gdy cięciwa napięta, tempo = animacje), a nogi chodzą wg kierunku drążka (przód, tył, boki, 4 skosy). Puszczenie celowania/drążka gra `T_*_AIM_MOVE_2_AIM_STAND`. Log: `[aim] walk with the bow: S_BOW_AIM_MOVE…`.
+- **Zastępuje:** 336 (skradanie przy celowaniu) i wcześniejszy strzał bez animacji z 335 (kod zostaje, ale już się nie uruchamia).
+- **Test (data):** czeka. Jeśli ruch nie ruszy, pierwszy sprawdzany punkt: w logu musi być `[aim] walk with the bow`.
 
-### 336. Kucanie przy celowaniu w ruchu – 🧪 (3.12.2026)
+### 336. Kucanie przy celowaniu w ruchu – ⏸ zastąpione przez 337 (3.12.2026)
 - **Pliki:** `common/game/playercontrol.cpp/.h` (`aimSneak`).
 - **Zgłoszenie (3.12):** ruch + strzał działają (335); brakuje pozycji kucającej i animacji napinania łuku jak na PC.
 - **Zmiana:** gdy trzymasz celowanie z łukiem/kuszą i wychylasz drążek (swobodne celowanie), bohater przechodzi w tryb skradania (animacja `S_BOWSNEAKL`, jeśli jest w grze, inaczej zwykły chód z łukiem); po puszczeniu drążka lub celowania wraca poprzedni tryb chodu. Tryb skradania włączony przez gracza zostaje bez zmian.

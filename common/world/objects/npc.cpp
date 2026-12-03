@@ -1555,10 +1555,46 @@ const Animation::Sequence* Npc::setAnimAngGet(Anim a, uint8_t comb) {
   return visual.startAnimAndGet(*this,a,comb,st,wlk);
   }
 
-void Npc::nbAimOverlay(bool on) {
-  if(on)
-    nbMoveShotAt = owner.tickCount();   // NB fix 337: the first arrow only after the draw of the string
-  visual.setAimOverlay(*this,on);
+bool Npc::nbAimMove(const char* dir) {
+  const auto st = weaponState();
+  if(st!=WeaponState::Bow && st!=WeaponState::CBow)
+    return false;
+  char name[96] = {};
+  std::snprintf(name,sizeof(name),"S_%s_AIM_MOVE%s",st==WeaponState::CBow ? "CBOW" : "BOW",dir);
+  if(visual.startAnimAndGet(*this,name,0,BS_AIMNEAR)==nullptr)
+    return false;
+  if(!nbAimMoving)
+    Tempest::Log::i("[aim] walk with the bow: ",name);
+  nbAimMoving = true;
+  return true;
+  }
+
+void Npc::nbAimMoveStop() {
+  if(!nbAimMoving)
+    return;
+  nbAimMoving = false;
+  const auto st = weaponState();
+  char name[96] = {};
+  std::snprintf(name,sizeof(name),"T_%s_AIM_MOVE_2_AIM_STAND",st==WeaponState::CBow ? "CBOW" : "BOW");
+  if(st==WeaponState::Bow || st==WeaponState::CBow) {
+    visual.startAnimAndGet(*this,name,0,BS_AIMNEAR);
+    return;
+    }
+  // the weapon is put away: the legs of the walk must not stay
+  for(const char* w : {"BOW","CBOW"})
+    for(const char* d : {"F","B","L","R","LF","RF","LB","RB"}) {
+      std::snprintf(name,sizeof(name),"S_%s_AIM_MOVE%s",w,d);
+      visual.stopAnim(*this,name);
+      }
+  }
+
+bool Npc::nbAimReady() const {
+  std::vector<Pose::LayerInfo> lay;
+  visual.pose().layerInfo(lay,owner.tickCount());
+  for(auto& l:lay)
+    if(l.seq!=nullptr && (l.seq->name=="S_BOWAIM" || l.seq->name=="S_CBOWAIM"))
+      return true;
+  return false;
   }
 
 void Npc::setAnimRotate(int rot) {
@@ -6213,7 +6249,6 @@ bool Npc::shootBow(Interactive* focOverride) {
     if(now<nbMoveShotAt+1100)
       return false;
     nbMoveShotAt = now;
-    visual.restartAimOverlay(*this);   // NB fix 337: the string is drawn again
     } else
   if(!setAnim(Anim::Attack))
     return false;

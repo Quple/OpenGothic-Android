@@ -185,7 +185,11 @@ class Npc final {
     void       nbRevive();
     /// NB fix 271: a character that does not turn while its target is almost inside it (Li'Kerh turned round and round)
     void       nbSetNoSpinClose(bool v) { nbNoSpinClose = v; }
-    void       nbAimOverlay(bool on);   // NB fix 337: the arms of the aiming over the walk
+    /// NB fix 337: the walk with the bow drawn. The anims of New Balance S_BOW_AIM_MOVE<dir> (layer 2: the legs) play over S_BOWAIM (layer 1:
+    /// the arms, the draw, the shot); dir: F B L R LF RF LB RB
+    bool       nbAimMove(const char* dir);
+    void       nbAimMoveStop();
+    bool       nbAimReady() const;   // the string is drawn (S_BOWAIM plays)
     bool       nbNoSpin() const { return nbNoSpinClose; }
     void       nbSetBaseFightAnims(bool v);   // NB fix 280
 
@@ -729,6 +733,7 @@ class Npc final {
     Tempest::Vec3                  lastGroundNormal;
 
     bool                           nbNoSpinClose = false;
+    bool                           nbAimMoving   = false;   // NB fix 337
     uint64_t                       nbMoveShotAt  = 0;   // NB fix 335: the last shot of the bow from the walk
     DynamicWorld::NpcItem          physic;
     bool                           nbNoCol = false;   // NB fix 175

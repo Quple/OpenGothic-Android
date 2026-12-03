@@ -1059,41 +1059,30 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   bool aimMove = false;   // NB fix 335
-  // NB fix 336: the PC walks crouched while aiming (the hero is low with the bow drawn): the sneak walk mode, only for the time of the
-  // walk with the aim held; the mode the player had comes back at once
-  {
+  const char* aimDir = nullptr;   // NB fix 337
+  // NB fix 337: the walk with the bow drawn plays the anims of New Balance S_BOW_AIM_MOVE<dir> (layer 2, the legs) over the aim
+  // (S_BOWAIM, layer 1, the arms): the hero stays in the aim state (the draw, the shot with its animation), only his legs walk
   const bool aimWantsMove = freeAimNow.load() && (ws==WeaponState::Bow || ws==WeaponState::CBow) && ctrl[KeyCodec::ActionGeneric] &&
                             (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
-  const bool sneaking = (pl.walkMode()&WalkBit::WM_Sneak)==WalkBit::WM_Sneak;
-  if(aimWantsMove && !sneaking && !aimSneak && pl.canSneak()) {
-    pl.setWalkMode(pl.walkMode()|WalkBit::WM_Sneak);
-    aimSneak = true;
-    } else
-  if(!aimWantsMove && aimSneak) {
-    pl.setWalkMode(pl.walkMode() & (~WalkBit::WM_Sneak));
-    aimSneak = false;
-    }
-  // NB fix 337: the arms of the aiming (the draw of the string) over the walk
-  if(aimWantsMove!=aimOverlay) {
-    aimOverlay = aimWantsMove;
-    pl.nbAimOverlay(aimWantsMove);
-    }
-  }
+  if(!aimWantsMove)
+    pl.nbAimMoveStop();
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     // NB fix 335: with the free aiming the hero walks while he aims (PC): the stick makes the usual movement below (forward, back,
     // side steps), the aim button stays held and the crosshair works. A shot (ActForward) goes the old way, Npc::shootBow takes it from the walk
     // (the aim button is held: ctrl[ActionGeneric]; in the controls of Gothic 2 its press also sets actrl[ActForward], the shot loop)
-    aimMove = freeAimNow.load() && ctrl[KeyCodec::ActionGeneric] &&
-              (wantsToMoveForward() || wantsToMoveBackward() || wantsToStrafeLeft() || wantsToStrafeRight());
+    const auto aimBs = pl.bodyStateMasked();
+    aimMove = aimWantsMove && (aimBs==BS_AIMNEAR || aimBs==BS_AIMFAR || aimBs==BS_HIT);
     if(aimMove) {
       actrl[ActLeft]  = false;
       actrl[ActRight] = false;
       actrl[ActBack]  = false;
-      if(auto* wr = Gothic::inst().world())
-        aimWalkAt = wr->tickCount();
-      // the held aim shoots by itself (the shot loop below, every reload); here it shoots from the walk and does NOT return - the
-      // movement below goes on (the log of 3.12: the shot loop ended the tick before the movement, "either walks or shoots")
-      if(pl.shootBow(currentFocus.interactive))
+      const bool fw = wantsToMoveForward(), bk = wantsToMoveBackward(), lf = wantsToStrafeLeft(), rg = wantsToStrafeRight();
+      aimDir = fw ? (lf&&!rg ? "LF" : (rg&&!lf ? "RF" : "F"))
+             : bk ? (lf&&!rg ? "LB" : (rg&&!lf ? "RB" : "B"))
+             : (lf&&!rg ? "L" : "R");
+      pl.aimBow();   // the aim (S_BOWAIM, with the angle) goes on, the legs are another layer
+      // the arrow only when the string is drawn, then the animation of the shot and of the reload (layer 1) decide the pace
+      if(pl.nbAimReady() && pl.shootBow(currentFocus.interactive))
         Tempest::Log::i("[hero] shot from the walk");
       } else
     if(actrl[ActGeneric] || actrl[ActForward]) {
@@ -1343,6 +1332,10 @@ void PlayerControl::implMove(uint64_t dt) {
         nbRollBlockLogged = false;
       }
 
+    if(aimMove && aimDir!=nullptr) {
+      pl.nbAimMove(aimDir);   // NB fix 337: the legs of the walk with the bow drawn, the aim stays
+      ani = Npc::Anim::NoAnim;
+      }
     if(ani!=Npc::Anim::NoAnim)
       pl.setAnim(ani);
     diagonalOk = ani==Npc::Anim::Move && !lockFace && !pl.isAttackAnim();

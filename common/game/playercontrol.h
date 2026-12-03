@@ -34,9 +34,6 @@ class PlayerControl final {
     bool  nbReleaseStuckMove(bool forward, bool back);   // NB fix 133
     std::string nbInputDebug() const;                     // NB fix 134
     uint64_t       pendingReset = 0;   // NB fix 95: W of the quick attack - the reset of the position after the blow
-    bool           aimOverlay    = false;   // NB fix 337: the arms of the aiming play over the walk
-    bool           aimSneak      = false;   // NB fix 336: the sneak mode is on only for the walk with the aim
-    uint64_t       aimWalkAt     = 0;   // NB fix 335: the tick when the hero last walked while aiming (the release of the aim shoots from the walk)
     // NB fix 96: the quick attack of New Balance as on the PC (Ctrl + A/D held, W clicked): blows to the side one after
     // another, each one cut off right after its hit (the reset of W)
     uint64_t       quickUntil = 0;
