@@ -158,6 +158,7 @@ class DialogMenu : public Tempest::Widget {
 
     void startTrade();
     void skipPhrase();
+    void stopTts();
     void stopGestures(Npc* except);
 
     void openPrompt(const GameScript::DlgChoice& e);
@@ -183,6 +184,8 @@ class DialogMenu : public Tempest::Widget {
     State                               state=State::Idle;
     Entry                               current;
     Tempest::SoundEffect                currentSnd;
+    bool                                ttsLine = false;   // the line is read by the synthesizer of the phone (a mod, dialog:line)
+    uint64_t                            ttsHold = 0;       // how long it has been read (ms)
     bool                                curentIsPl=false;
     std::string                         subtitleName;
     uint32_t                            subtitleColor=0xFFFFFFFF;
