@@ -345,8 +345,14 @@ Statusy wszystkich 6145 dialogów identyczne co do wiersza z przebiegiem przed t
 - **Skok** (`mods/devtools/lib/jumpcheck.js`, patch 111): `comcheck jump` szuka płaskiego, odkrytego miejsca przy punktach
   drogi i robi skok w miejscu i z biegu, potem skok w ścianę przed startem (Kroniki: statek) i przy kracie włazu. Co 50 ms
   `debug.heroMove()` („stan ciało skok lot x y z”, stan z `MoveAlgo::State`); sprawdza lądowanie w 2 s, brak wiszenia
-  (ta sama wysokość 300 ms w powietrzu) i brak spadania szybszego niż swobodne. Działa też w G2 (bez części włazu).
+  (ta sama wysokość 300 ms w powietrzu) i brak spadania szybszego niż swobodne. Działa też w G2 (bez części włazu) i w G1
+  (woda liczy się jako lądowanie, na czas testu tryb boga: płaskie miejsce bywa przy spawnie krwiopijców).
   `globalThis.later` w `eval devtools` to timer moda.
+- **Atak potwora** (`mods/devtools/lib/chargecheck.js`, patch 113): `comcheck charge [INSTANCJA]` szuka otwartej drogi 6 m
+  (grunt co metr na wysokości bohatera), stawia tam potwora (domyślnie `YSCAVENGER`) i przez 15 s sprawdza, czy podejdzie
+  na zasięg ciosu (< 3 m) i nie robi uników z daleka (> 4 m); potem go usuwa. W G2 ścierwojady i kretoszczury z 9 m nie
+  widzą bohatera (jedzą), więc 6 m i do G2 wilki (`YWOLF`, `WOLF`). W Kronikach przy punkcie startowym walczą inne
+  postacie: tam test nie mówi nic.
 - **ZenKit: `zCTouchDamage:zCVob`** (klasa bazowa silnika, w Volfzacke 3 strefy, np. `VZ_PIT`): jej archiwum ma jeden
   typ obrażeń `damageTypeDefault` (`zCTouchDamage::GetDamageTypeArcEnum` w `Gothic2.exe`) zamiast ośmiu z
   `oCTouchDamage`; ZenKit czyta go do `barrier`. Wcześniej „Unknown object type” i strefa nie istniała.

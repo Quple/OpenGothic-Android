@@ -42,7 +42,8 @@ function createJumpCheck({ debug, player, world, console, later }) {
         for (let i = 1; i < trace.length; ++i) {
             const s = trace[i], p = trace[i - 1];
             top = Math.max(top, s.y - y0);
-            const air = s.state !== 0;
+            // in the air: not on the ground and not in the water (7 InWater, 8 Swim, 9 Dive: G1, a run into a lake)
+            const air = s.state !== 0 && s.state < 7;
             if (air && left < 0) left = i;
             if (left >= 0 && landed < 0 && !air) landed = i;
             const dt = Math.max(1, s.t - p.t);
@@ -101,7 +102,11 @@ function createJumpCheck({ debug, player, world, console, later }) {
 
     function run() {
         results.length = 0;
+        // the flat place may be at a spawn of monsters (G1: OW_PATH_BLOODFLY11_SPAWN01): the god mode for the time of the check
+        const god = debug.god();
+        debug.god(true);
         const finish = () => {
+            debug.god(god);
             const fail = results.filter(r => !r.ok).length;
             console.log(`jump: ${results.length - fail} passed, ${fail} failed`);
         };

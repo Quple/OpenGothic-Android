@@ -8,6 +8,7 @@ const { createPartyCheck } = require("./partycheck.js");
 const { createCraftCheck } = require("./craftcheck.js");
 const { createWorldCheck } = require("./worldcheck.js");
 const { createJumpCheck } = require("./jumpcheck.js");
+const { createChargeCheck } = require("./chargecheck.js");
 
 function registerArcholosChecks({ debug, player, npcs, world, console, screen, later }) {
     let sequence = 0;
@@ -653,6 +654,11 @@ function registerArcholosChecks({ debug, player, npcs, world, console, screen, l
                 case "jump": {
                     // the jump of the player: standing and running on a flat place, into the wall of the ship (jumpcheck.js)
                     createJumpCheck({ debug, player, world, console, later }).run();
+                    break;
+                }
+                case "charge": {
+                    // a monster 9 m away comes to the player and does not strafe far from him (chargecheck.js)
+                    createChargeCheck({ debug, player, npcs, console, later }).run(args[1]);
                     break;
                 }
                 case "transform": {
