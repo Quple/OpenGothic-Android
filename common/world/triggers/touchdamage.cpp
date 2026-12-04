@@ -4,6 +4,8 @@
 #include "world/world.h"
 #include "game/serialize.h"
 
+#include <cstdio>
+
 TouchDamage::TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& dmg, Flags flags)
   :AbstractTrigger(parent,world,dmg,flags) {
   barrier        = dmg.barrier;
@@ -16,6 +18,17 @@ TouchDamage::TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& 
   fall           = dmg.fall;
   damage         = dmg.damage;
   repeatDelaySec = dmg.repeat_delay_sec;
+  engineBase     = dmg.engine_base_class;
+  collision      = int(dmg.collision);
+  volumeScale    = dmg.volume_scale;
+  boxSize        = Tempest::Vec3(dmg.bbox.max.x-dmg.bbox.min.x,dmg.bbox.max.y-dmg.bbox.min.y,dmg.bbox.max.z-dmg.bbox.min.z);
+  }
+
+std::string TouchDamage::describe() const {
+  char buf[128] = {};
+  std::snprintf(buf,sizeof(buf),"%s coll %d scale %g box %d,%d,%d types %d",engineBase ? "zC" : "oC",collision,double(volumeScale),
+                int(boxSize.x),int(boxSize.y),int(boxSize.z),damageTypes());
+  return buf;
   }
 
 void TouchDamage::onTrigger(const TriggerEvent&/*evt*/) {

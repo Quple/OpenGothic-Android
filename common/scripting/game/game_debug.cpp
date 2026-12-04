@@ -908,6 +908,20 @@ JSValue saveBlock(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewString(ctx,r.c_str());
   }
 
+/// debug.heroMove() -> "state bodystate jump fly x y z": the movement of the player (MoveAlgo::State: 0 run, 1 in the air,
+/// 2 falling, 3 slide, 4 jump, 5 jump up, 6 climb), the body state of the scripts, a jump and a fly animation
+JSValue heroMove(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  auto* w  = world();
+  auto* pl = w==nullptr ? nullptr : w->player();
+  if(pl==nullptr)
+    return JS_NULL;
+  const auto p = pl->position();
+  char buf[160] = {};
+  std::snprintf(buf,sizeof(buf),"%d %d %d %d %.0f %.1f %.0f",pl->moveState(),int(pl->bodyStateMasked()),int(pl->isJumpAnim()),
+                int(pl->isFlyAnim()),double(p.x),double(p.y),double(p.z));
+  return JS_NewString(ctx,buf);
+  }
+
 /// debug.heroKey(action, down): the key of the player as if pressed ("forward", "back", "left", "right", "jump", "rotl", "rotr",
 /// "action": held down it casts a ready spell, as the key of the action)
 JSValue heroKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
@@ -1261,6 +1275,7 @@ JSValue triggers(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     if(dmg!=nullptr) {
       JS_SetPropertyUint32(ctx,e,1,JS_NewString(ctx,dmg->damageTypes()>0 ? "damage" : "damage-without-type"));
       JS_SetPropertyUint32(ctx,e,2,JS_NewFloat64(ctx,dmg->damageAmount()));
+      JS_SetPropertyUint32(ctx,e,6,JS_NewString(ctx,dmg->describe().c_str()));
       }
     else if(auto* mv = dynamic_cast<MoveTrigger*>(&t)) {
       JS_SetPropertyUint32(ctx,e,1,JS_NewString(ctx,"mover"));
@@ -1439,6 +1454,7 @@ void game::installDebug(JSContext* ctx) {
   js::fn(ctx,dbg,"ikarus",    ikarus,0);
   js::fn(ctx,dbg,"gaps",      gaps,1);
   js::fn(ctx,dbg,"triggers",  triggers,2);
+  js::fn(ctx,dbg,"heroMove",  heroMove,0);
   js::fn(ctx,dbg,"trigger",   trigger,2);
   js::fn(ctx,dbg,"cameraShake",cameraShake,0);
   js::fn(ctx,dbg,"focusColor",focusColor,1);

@@ -12,6 +12,8 @@ const { createSoak } = require("./lib/soak.js");
 
 // the second step of the tests that need some seconds of the game (comtest teleport, ...) is done by the ticks of the game
 const timers = createTimers();
+// the timer of the mod for the code of "eval devtools" (later(ms, fn))
+globalThis.later = timers.later;
 // (not while the game is paused by the menu: the commands of the queues that a test waits for do not run then)
 if (typeof events !== "undefined") events.on("tick", ({ dt }) => { if (typeof debug === "undefined" || !debug.paused()) timers.advance(dt); });
 

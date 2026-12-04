@@ -7,6 +7,7 @@ const { createCatInvCheck } = require("./catinvcheck.js");
 const { createPartyCheck } = require("./partycheck.js");
 const { createCraftCheck } = require("./craftcheck.js");
 const { createWorldCheck } = require("./worldcheck.js");
+const { createJumpCheck } = require("./jumpcheck.js");
 
 function registerArcholosChecks({ debug, player, npcs, world, console, screen, later }) {
     let sequence = 0;
@@ -647,6 +648,11 @@ function registerArcholosChecks({ debug, player, npcs, world, console, screen, l
                     // every world of CoM by a change of the level, PASS/FAIL and the errors of each load (worldcheck.js)
                     const itemsApi = typeof items !== "undefined" ? items : { count: () => -1 };
                     createWorldCheck({ debug, player, npcs, items: itemsApi, world, console, later }).run(args.slice(1));
+                    break;
+                }
+                case "jump": {
+                    // the jump of the player: standing and running on a flat place, into the wall of the ship (jumpcheck.js)
+                    createJumpCheck({ debug, player, world, console, later }).run();
                     break;
                 }
                 case "transform": {

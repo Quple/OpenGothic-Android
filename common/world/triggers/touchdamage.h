@@ -11,6 +11,8 @@ class TouchDamage : public AbstractTrigger {
     /// the damage of a touch and the number of its types (the checks of the mods console: debug.triggers)
     float damageAmount() const { return damage; }
     int   damageTypes()  const { return int(barrier)+int(blunt)+int(edge)+int(fire)+int(fly)+int(magic)+int(point)+int(fall); }
+    /// "class collision scale sx,sy,sz": the class of the archive (zC or oC), damageCollType, damageVolDownScale, the box
+    std::string describe() const;
 
   private:
     void onTrigger(const TriggerEvent &evt) override;
@@ -29,4 +31,8 @@ class TouchDamage : public AbstractTrigger {
     bool     fall = false;
     float    damage = 0;
     float    repeatDelaySec = 0;
+    bool     engineBase     = false;
+    int      collision      = 0;
+    float    volumeScale    = 1;
+    Tempest::Vec3 boxSize;
   };
