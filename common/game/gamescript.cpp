@@ -446,6 +446,7 @@ struct NbState {
   const World*                                partyWorld    = nullptr;
   Tempest::Vec3                               partyHeroPos;
   uint64_t                                    nextPartyFocus = 0;   // NB fix 163
+  uint64_t                                    nextGuideWait  = 0;   // NB fix 342
   };
 
 static bool nbEqualsNoCase(std::string_view a, std::string_view b) {
@@ -6071,6 +6072,10 @@ void GameScript::tick(uint64_t dt) {
     nb->second.nextPartyFocus = tickCount()+1000;
     nbPartyFocusTick();     // NB fix 163
     }
+  if(tickCount()>=nb->second.nextGuideWait) {
+    nb->second.nextGuideWait = tickCount()+250;
+    nbGuideWaitTick();      // NB fix 342
+    }
   if(tickCount()>=nb->second.nextVobRepair) {
     nb->second.nextVobRepair = tickCount()+5000;
     nbRepairVobTrees();   // NB fix 165
@@ -10821,6 +10826,22 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
   const std::shared_ptr<zenkit::INpc> tRef = target.handlePtr();
   if(tRef==nullptr)
     return;
+  // NB fix 341: the bleeding finishes off only the monsters (every guild above GIL_SEPERATOR_HUM, the orcs too), the bandits
+  // (GIL_BDT) and the bosses (RX_IsBoss). Another human (a citizen, a militiaman, a mercenary, an opponent of the arena...)
+  // keeps 1 point of life from it and is not killed by it, like the blows of the hero do not kill the humans
+  const auto constInt = [this](std::string_view n, int32_t def) {
+    auto* sym = vm.find_symbol_by_name(n);
+    return sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT ? sym->get_int() : def;
+    };
+  const int32_t tGil    = int32_t(target.guild());
+  bool          mayKill = tGil>constInt("GIL_SEPERATOR_HUM",21) || tGil==constInt("GIL_BDT",9);
+  if(!mayKill) {
+    if(auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS"); isBoss!=nullptr && isBoss->type()==zenkit::DaedalusDataType::FUNCTION) {
+      try { mayKill = vm.call_function<int>(isBoss,tRef)!=0; }
+      catch(...) {}
+      }
+    }
+
   auto& dots = nb->second.dots;
   NbState::Dot d;
   d.target   = tRef;
@@ -10832,6 +10853,7 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
   d.next     = tickCount()+d.interval;
   d.bleed    = true;
   d.wound    = wound;
+  d.notKill  = !mayKill;   // NB fix 341
   // the wounds add up (on the PC each one ticks by itself at once): no renewing; up to 40 at one target
   int32_t onTarget = 0;
   for(auto& o:dots)
@@ -10840,7 +10862,8 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
   if(onTarget>=40 || dots.size()>=400)
     return;
   dots.push_back(d);
-  nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (wounds on the target: ",onTarget+1,")");
+  nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (wounds on the target: ",onTarget+1,")",
+        mayKill ? "" : ", does not kill");
   }
 
 /// NB fix 208: the necromancer (0x100611c8 in the hook of the damage 0x1005d440): a blow of a summoned creature goes
@@ -11457,6 +11480,61 @@ void GameScript::nbClearShots() {
 // (C_Npc.noFocus, so that the player does not hit him), ZS_Attack_End gives the focus back. A state that is started over it
 // without its end (AI_StartState(npc, ..., 0, ""), as AI_OnDead of the shaman of the West Coast does with Fregyal) left
 // the companion without the focus for good: no talk. A companion out of ZS_Attack gets his focus back
+/// NB fix 342: a character that leads the hero (ZS_Guide_Player, ZS_Guide_PlayerWait - 61 routines of NB: the hunts, the
+/// guides to the beach, to the camp of the pirates...) waits when the hero is more than 10 m behind it and goes on when he is
+/// within 6 m. The scripts wait only at 30 m (B_AssessGuidePlayer) and only from the perception of the player, which does
+/// not reach that far: the guide ran away. "Behind" as in the scripts: the hero is farther from the goal (C_Npc.wp) than the
+/// guide. Not for the summoned creatures
+void GameScript::nbGuideWaitTick() {
+  auto* hero = world().player();
+  if(hero==nullptr)
+    return;
+  auto* g1 = vm.find_symbol_by_name("ZS_GUIDE_PLAYER");
+  auto* g2 = vm.find_symbol_by_name("ZS_GUIDE_PLAYERWAIT");
+  if(g1==nullptr && g2==nullptr)
+    return;
+  constexpr float WAIT_FROM = 1000.f;   // cm: more than 10 m - it waits
+  constexpr float GO_FROM   = 600.f;    // cm: within 6 m - it goes on
+  const auto hp = hero->position();
+  world().detectNpc(hp,6000.f,[&](Npc& n) {
+    if(&n==hero)
+      return;
+    size_t fn = size_t(-1);
+    if(!n.isDead() && !nbIsSummon(n)) {
+      if(g1!=nullptr && n.isInState(ScriptFn(g1->index())))
+        fn = g1->index();
+      else if(g2!=nullptr && n.isInState(ScriptFn(g2->index())))
+        fn = g2->index();
+      }
+    if(fn==size_t(-1)) {
+      n.nbSetGuideWait(size_t(-1));
+      return;
+      }
+    const float d      = (n.position()-hp).length();
+    bool        behind = true;
+    if(auto* wp = world().findPoint(n.handle().wp,false); wp!=nullptr) {
+      const auto p = wp->position();
+      behind = (hp-p).length() > (n.position()-p).length();
+      }
+    if(!n.nbGuideWaiting()) {
+      if(d>WAIT_FROM && behind) {
+        n.clearAiQueue();
+        n.nbSetGuideWait(fn);
+        n.aiPush(AiQueue::aiTurnToNpc(hero));
+        nbCtx("guide: ",n.displayName()," waits for the hero (",int(d/100.f)," m)");
+        }
+      return;
+      }
+    if(d<=GO_FROM || !behind) {
+      n.nbSetGuideWait(size_t(-1));
+      nbCtx("guide: ",n.displayName()," goes on (the hero ",int(d/100.f)," m)");
+      return;
+      }
+    if(n.isAiQueueEmpty())
+      n.aiPush(AiQueue::aiTurnToNpc(hero));   // it stands and looks at the hero
+    });
+  }
+
 void GameScript::nbPartyFocusTick() {
   auto* hero = world().player();
   auto* atk  = vm.find_symbol_by_name("ZS_ATTACK");

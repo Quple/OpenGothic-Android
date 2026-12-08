@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **341**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **343**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **340** – launcher: „Wypakuj z instalatora (.exe)” na karcie New Balance – rozpakowuje `NewBalanceMod.exe` + `*.bin` na telefonie do nowego folderu obok exe 🧪
-2. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
-3. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` ✅
-4. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
-5. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
+1. **342** – towarzysz prowadzący bohatera (`ZS_Guide_Player`) czeka, gdy bohater zostanie ponad 10 m z tyłu, i rusza dalej, gdy podejdzie na 6 m (bez przywołańców) 🧪
+2. **341** – krwawienie dobija tylko potwory, bandytów i bossów; inni ludzie zostają z 1 punktem życia 🧪
+3. **340** – launcher: „Wypakuj z instalatora (.exe)” na karcie New Balance – rozpakowuje `NewBalanceMod.exe` + `*.bin` na telefonie do nowego folderu obok exe 🧪
+4. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
+5. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` ✅
 
 ---
 
@@ -284,6 +284,28 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 342. Towarzysz prowadzący czeka na bohatera (10 m / 6 m) – 🧪 (9.12.2026)
+- **Pliki:** `common/game/gamescript.cpp/.h` (`nbGuideWaitTick`), `common/world/objects/npc.cpp/.h` (`nbSetGuideWait`, pętla stanu w `tickRoutine`).
+- **Zgłoszenie (9.12):** gdy bohater jest dalej niż 10 m od towarzysza, towarzysz ma czekać, a gdy bohater podejdzie na 6 m – biec dalej; nie dotyczy przywołańców.
+- **Skrypty NB:** prowadzenie to stany `ZS_Guide_Player` i `ZS_Guide_PlayerWait` (61 rutyn NB: polowania, prowadzenie na plażę, do obozu piratów, do świątyni portalu…). `ZS_Guide_Player_Loop` wysyła postać do celu (`AI_GotoWP` do `C_Npc.wp`). Czekanie jest tylko w percepcji `B_AssessGuidePlayer` – przy ponad 30 m i gdy bohater jest dalej od celu niż prowadzący; `ZS_Guide_PlayerWait` czeka od 7,5 m, ale tylko między odcinkami drogi.
+- **Przyczyna:** pętla stanu działa dopiero po zakończeniu `AI_GotoWP` (całej drogi), a percepcja gracza nie sięga 30 m – prowadzący nie czekał i uciekał bohaterowi.
+- **Zmiana:** silnik co 250 ms sprawdza postacie w stanie prowadzenia w promieniu 60 m od bohatera (bez przywołańców i martwych):
+  - bohater **dalej niż 10 m** i dalej od celu niż prowadzący (jest z tyłu) → prowadzący przerywa drogę, staje i obraca się do bohatera; pętla stanu nie wysyła go dalej;
+  - bohater **w 6 m** albo przed prowadzącym (bliżej celu) → prowadzący od razu rusza dalej;
+  - w logu `[ctx] guide: … waits for the hero (N m)` i `… goes on (the hero N m)`.
+- **Do sprawdzenia:** zadanie z prowadzeniem (np. polowanie, prowadzenie do obozu piratów): zostań ponad 10 m z tyłu – towarzysz staje i patrzy na ciebie; podejdź na 6 m – biegnie dalej; walka i rozmowa po drodze bez zmian.
+
+### 341. Krwawienie dobija tylko potwory, bandytów i bossów – 🧪 (9.12.2026)
+- **Pliki:** `common/game/gamescript.cpp` (`nbBleedOnHit`).
+- **Zgłoszenie (9.12):** krwawienie ma dobijać tylko bandytów, bossów i potwory.
+- **Przyczyna:** krwawienie (313) zabijało każdy cel, także ludzi, których ciosy bohatera tylko powalają (mieszczanie, straż, najemnicy, przeciwnicy na arenie).
+- **Zmiana:** krwawienie może zabić tylko:
+  - potwory – każda gildia powyżej `GIL_SEPERATOR_HUM` (21), także orkowie;
+  - bandytów – `GIL_BDT` (9);
+  - bossów – `RX_IsBoss` ze skryptów NB.
+  Innych ludzi (także piratów `GIL_PIR` i poszukiwaczy `GIL_DMT`) krwawienie zostawia z 1 punktem życia: rana dalej tyka, ale nie schodzi poniżej 1, a przy 1 nie zadaje obrażeń. W logu `bleeding: wound …, does not kill` dla takiego celu.
+- **Do sprawdzenia:** krwawienie na mieszczaninie albo na arenie – przeciwnik zostaje przy 1 życia i nie ginie; na bandycie, potworze i bossie – zabija jak dotąd.
 
 ### 340. Instalator New Balance rozpakowywany w launcherze – 🧪 (8.12.2026)
 - **🆕 Pliki:** `android/java/org/opengothic/app/NbInstaller.java`, `Lzma1Decoder.java`, `NbInstallService.java`; zmiany: `LauncherActivity.java` (menu karty), `android/AndroidManifest.xml` (usługa). Narzędzie na PC: `tools/nb_unpack.py`, opis formatu: [docs/NB_INSTALLER.md](docs/NB_INSTALLER.md).

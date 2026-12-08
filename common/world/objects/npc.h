@@ -117,6 +117,10 @@ class Npc final {
     /// NB fix 175: a character without the collision with the other characters (the wisp of Vatras): the hero and the
     /// others go through it, it goes through them, the arrows and the spells fly through it
     void       nbSetNoCollision(bool n);
+    /// NB fix 342: a guide (ZS_Guide_Player) that waits for the hero: the loop of this state (AI_GotoWP) is not run until
+    /// GameScript::nbGuideWaitTick lets it go on. size_t(-1) - not waiting
+    void       nbSetGuideWait(size_t stateFn);
+    bool       nbGuideWaiting() const { return nbGuideWaitFn!=size_t(-1); }
     bool       nbNoCollision() const { return nbNoCol; }
     bool       resetPositionToTA();
     /// A character who waits at the dead point (TOT: the scripts hide the characters there) and gets a routine somewhere in the world appears
@@ -737,6 +741,7 @@ class Npc final {
     uint64_t                       nbMoveShotAt  = 0;   // NB fix 335: the last shot of the bow from the walk
     DynamicWorld::NpcItem          physic;
     bool                           nbNoCol = false;   // NB fix 175
+    size_t                         nbGuideWaitFn = size_t(-1);   // NB fix 342
 
     WalkBit                        wlkMode                 =WalkBit::WM_Run;
     bool                           walkStopChasmEnabled     =true;

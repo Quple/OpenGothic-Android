@@ -795,6 +795,14 @@ void Npc::clearSpeed() {
   mvAlgo.clearSpeed();
   }
 
+void Npc::nbSetGuideWait(size_t stateFn) {
+  if(nbGuideWaitFn==stateFn)
+    return;
+  nbGuideWaitFn = stateFn;
+  if(stateFn==size_t(-1))
+    aiState.loopNextTime = owner.tickCount();   // the loop sends it on at once
+  }
+
 void Npc::nbSetNoCollision(bool n) {
   if(nbNoCol==n)
     return;
@@ -4604,7 +4612,12 @@ void Npc::tickRoutine() {
       }
 
     int loop = LOOP_CONTINUE;
-    if(aiState.funcLoop.isValid()) {
+    // NB fix 342: the guide waits for the hero - its loop would send it on (AI_GotoWP)
+    const bool guideWait = nbGuideWaitFn!=size_t(-1) && aiState.funcIni.isValid() && aiState.funcIni.ptr==nbGuideWaitFn;
+    if(guideWait) {
+      loop = LOOP_CONTINUE;
+      }
+    else if(aiState.funcLoop.isValid()) {
       static const float MAX_DIST = 300;
       if(fastPath && currentFp!=nullptr && qDistTo(currentFp) < MAX_DIST*MAX_DIST) {
         loop = LOOP_CONTINUE;
