@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **340**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **341**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
-2. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` ✅
-3. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
-4. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
-5. **335** – ruch podczas wolnego celowania z łuku/kuszy (jak na PC): drążek chodzi/cofa/robi kroki boczne przy przytrzymanym celowaniu, puszczenie strzela z ruchu; nazwy opcji „Wolne celowanie…” 🧪
+1. **340** – launcher: „Wypakuj z instalatora (.exe)” na karcie New Balance – rozpakowuje `NewBalanceMod.exe` + `*.bin` na telefonie do nowego folderu obok exe 🧪
+2. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
+3. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` ✅
+4. **337** – chód z naciągniętym łukiem/kuszą na animacjach New Balance (`S_BOW_AIM_MOVE*` na warstwie 2 nad celowaniem): napinanie, strzał z animacją, kroki przód/tył/boki/skosy ✅
+5. **336** – chód w kucki przy celowaniu z łuku/kuszy w ruchu (jak na PC): tryb skradania tylko na czas chodu z przytrzymanym celowaniem 🧪
 
 ---
 
@@ -283,6 +283,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Poprawka (tymczasowa, nie ma jej w skryptach):** boss (`RX_IsBoss`), którego aktualny cel jest przywołańcem, po 3 trafieniach gracza w oknie 8 s (poza własnym ciosem/rzutem) czyści kolejkę, ustawia cel na gracza, woła `B_ClearPerceptions` i startuje `ZS_Attack` (jak skrypt). W logu linia `boss returns to the hero`.
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
+- **Test (data):** czeka.
+
+### 340. Instalator New Balance rozpakowywany w launcherze – 🧪 (8.12.2026)
+- **🆕 Pliki:** `android/java/org/opengothic/app/NbInstaller.java`, `Lzma1Decoder.java`, `NbInstallService.java`; zmiany: `LauncherActivity.java` (menu karty), `android/AndroidManifest.xml` (usługa). Narzędzie na PC: `tools/nb_unpack.py`, opis formatu: [docs/NB_INSTALLER.md](docs/NB_INSTALLER.md).
+- **Zmiana:** w menu „⋮” karty New Balance (obok „Zmień źródło gry” i „Udostępnij log gry”) jest „Wypakuj z instalatora (.exe)”. Wybierasz `NewBalanceMod.exe` (pliki `NewBalanceMod-1.bin` … `-4.bin` muszą leżeć obok), czcionkę, a launcher w tle (powiadomienie z postępem, działa przy zgaszonym ekranie) wypakowuje pliki potrzebne do gry do nowego folderu `NewBalance_mod` obok exe. Każdy plik jest sprawdzany SHA1 z instalatora; przerwane wypakowanie po ponownym uruchomieniu pomija gotowe pliki.
+- **Co trafia do folderu (37 plików, ok. 10,3 GB):** `Data/AB_*.vdf`, wybrana czcionka, `_work/data/Video/*.bik`, `_work/data/Presets`, `System/AB_Translation.lbr`, `_work/data/Scripts/ab_version.txt`. Pomijane: renderer DX11, VC++, Union, narzędzia moderskie, gotowe `.ini`.
+- **Python na telefonie nie działa**, więc logika `tools/nb_unpack.py` jest przepisana na Javę (własny dekoder LZMA1, bez bibliotek). Sprawdzone na komputerze: odczyt prawdziwego `NewBalanceMod.exe` (ta sama lista co skrypt) i dekodowanie sztucznych plików `.bin` (stored przez granicę plików, LZMA, LZMA+x86) z SHA1.
+- **Do sprawdzenia:** wypakowanie na telefonie z prawdziwymi plikami `.bin`; czas i czy wszystkie pliki przechodzą SHA1.
 - **Test (data):** czeka.
 
 ### 339. Kolce w Świątyni Śniącego – minimalne obrażenia – ✅ (3.12.2026)

@@ -116,6 +116,8 @@ public final class LauncherActivity extends Activity {
     private boolean askedAboutExit;
     private int importTarget = -1;
     private int folderTarget = -1;
+    private boolean pickingExe;          // NB fix 340: the storage permission was asked for the choice of NewBalanceMod.exe
+    private AlertDialog nbProgress;
     private boolean ownedAsked;
     private boolean loginShown;
 
@@ -256,13 +258,14 @@ public final class LauncherActivity extends Activity {
             int game = folderTarget;
             folderTarget = -1;
             if (Environment.isExternalStorageManager())
-                showCustomFolderPicker(game);
+                showPicker(game);
             else
                 new AlertDialog.Builder(this)
                         .setMessage(Texts.t("Storage permission is required.", "Dostęp do pamięci jest wymagany."))
                         .setPositiveButton("OK", null).show();
         }
         checkGameExit();
+        checkNbInstall();
     }
 
     private void checkGameExit() {
@@ -807,13 +810,17 @@ public final class LauncherActivity extends Activity {
             menu.getMenu().add(0, 1, 0, Texts.t("Zmień źródło gry", "Zmień źródło gry"));
         else
             menu.getMenu().add(0, 2, 0, Texts.t("Wybierz źródło gry", "Wybierz źródło gry"));
+        if (isNewBalance(game))
+            menu.getMenu().add(0, 4, 1, Texts.t("Unpack the installer (.exe)", "Wypakuj z instalatora (.exe)"));
         if (Logs.hasLog(this))
-            menu.getMenu().add(0, 3, 1, Texts.t("Share the log of the game", "Udostępnij log gry"));
+            menu.getMenu().add(0, 3, 2, Texts.t("Share the log of the game", "Udostępnij log gry"));
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1 || item.getItemId() == 2)
                 pickFolder(game);
             else if (item.getItemId() == 3)
                 Logs.share(this);
+            else if (item.getItemId() == 4)
+                pickExe(game);
             return true;
         });
         menu.show();
@@ -844,6 +851,11 @@ public final class LauncherActivity extends Activity {
     }
 
     private void pickFolder(final int game) {
+        pickingExe = false;
+        requestStorage(game);
+    }
+
+    private void requestStorage(final int game) {
         importTarget = game;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (!Environment.isExternalStorageManager()) {
@@ -858,7 +870,229 @@ public final class LauncherActivity extends Activity {
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE);
             return;
         }
-        showCustomFolderPicker(game);
+        showPicker(game);
+    }
+
+    private void showPicker(int game) {
+        if (pickingExe)
+            showExePicker(game);
+        else
+            showCustomFolderPicker(game);
+    }
+
+    // ---- NB fix 340: the installer of New Balance (NewBalanceMod.exe + *.bin) unpacked on the phone ----
+
+    private static boolean isNewBalance(int game) {
+        return "NewBalance".equals(GAMES[game].folder);
+    }
+
+    private void pickExe(final int game) {
+        if (NbInstallService.running() != null) {
+            showNbProgress();
+            return;
+        }
+        pickingExe = true;
+        requestStorage(game);
+    }
+
+    /** Like the folder picker, with the .exe files listed too: a tap on one starts the unpacking. */
+    private void showExePicker(final int game) {
+        File start = Environment.getExternalStorageDirectory();
+        String last = prefs.getString("nb_exe_dir", null);
+        if (last != null && new File(last).isDirectory())
+            start = new File(last);
+        final File[] currentDir = {start};
+
+        final LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(30, 30, 30, 30);
+
+        final TextView pathView = new TextView(this);
+        pathView.setTextSize(13);
+        pathView.setPadding(0, 0, 0, 15);
+        layout.addView(pathView);
+
+        final ListView listView = new ListView(this);
+        layout.addView(listView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 700));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(Texts.t("New Balance - choose NewBalanceMod.exe", "New Balance - wybierz NewBalanceMod.exe"))
+                .setView(layout)
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .create();
+
+        final Runnable[] loadDir = new Runnable[1];
+        loadDir[0] = () -> {
+            pathView.setText("📂 " + currentDir[0].getAbsolutePath());
+            File[] files = currentDir[0].listFiles();
+            List<File> items = new ArrayList<>();
+            if (currentDir[0].getParentFile() != null)
+                items.add(new File(currentDir[0], ".."));
+            if (files != null) {
+                Arrays.sort(files);
+                for (File f : files)
+                    if (f.isDirectory() && !f.isHidden())
+                        items.add(f);
+                for (File f : files)
+                    if (f.isFile() && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".exe"))
+                        items.add(f);
+            }
+            ArrayAdapter<File> adapter = new ArrayAdapter<File>(this, android.R.layout.simple_list_item_1, items) {
+                @Override
+                public View getView(int position, View convertView, ViewGroup parent) {
+                    TextView view = (TextView) super.getView(position, convertView, parent);
+                    File f = getItem(position);
+                    if (f != null && f.getName().equals(".."))
+                        view.setText(Texts.t("⬆️ [Up]", "⬆️ [W górę]"));
+                    else if (f != null && f.isDirectory())
+                        view.setText("📁 " + f.getName());
+                    else if (f != null)
+                        view.setText("⚙️ " + f.getName() + "   (" + Downloads.size(f.length()) + ")");
+                    return view;
+                }
+            };
+            listView.setAdapter(adapter);
+        };
+
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            File selected = (File) listView.getItemAtPosition(position);
+            if (selected == null)
+                return;
+            if (selected.getName().equals("..")) {
+                File up = currentDir[0].getParentFile();
+                if (up != null) {
+                    currentDir[0] = up;
+                    loadDir[0].run();
+                }
+            } else if (selected.isDirectory()) {
+                currentDir[0] = selected;
+                loadDir[0].run();
+            } else {
+                dialog.dismiss();
+                prefs.edit().putString("nb_exe_dir", currentDir[0].getAbsolutePath()).apply();
+                confirmNbInstall(selected);
+            }
+        });
+
+        dialog.show();
+        loadDir[0].run();
+    }
+
+    /** Reads the installer, tells what will be unpacked where, lets the player choose the font. */
+    private void confirmNbInstall(final File exe) {
+        final NbInstaller inst;
+        try {
+            inst = NbInstaller.open(exe);
+        } catch (IOException e) {
+            new AlertDialog.Builder(this).setTitle("New Balance").setMessage(e.getMessage())
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        String bad = inst.checkSlices();
+        if (bad != null) {
+            new AlertDialog.Builder(this).setTitle(inst.appName)
+                    .setMessage(Texts.t("The .bin files must lie next to the exe.\n\n", "Pliki .bin muszą leżeć obok pliku exe.\n\n") + bad)
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        final String[] fonts = {NbInstaller.FONT_ORIGINAL, NbInstaller.FONT_LATIN, NbInstaller.FONT_CYRILLIC};
+        final String[] names = {
+                Texts.t("Original font of the mod", "Oryginalna czcionka moda"),
+                Texts.t("High resolution font (Latin)", "Czcionka wysokiej rozdzielczości (łacińska)"),
+                Texts.t("High resolution font (Cyrillic)", "Czcionka wysokiej rozdzielczości (cyrylica)"),
+        };
+        final File out = NbInstallService.outputFolder(exe);
+        long size = inst.size(inst.select(fonts[0]));
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(20), dp(8), dp(20), 0);
+        TextView info = new TextView(this);
+        info.setText(Texts.t("The files the game needs (", "Pliki potrzebne do gry (") + Downloads.size(size)
+                + Texts.t(") go to the new folder:\n", ") trafią do nowego folderu:\n") + out.getAbsolutePath()
+                + Texts.t("\n\nIt takes a while; it goes on with the screen off.", "\n\nTo potrwa; działa też przy zgaszonym ekranie."));
+        layout.addView(info);
+        final android.widget.RadioGroup group = new android.widget.RadioGroup(this);
+        group.setPadding(0, dp(8), 0, 0);
+        for (int i = 0; i < names.length; ++i) {
+            android.widget.RadioButton b = new android.widget.RadioButton(this);
+            b.setId(i + 1);
+            b.setText(names[i]);
+            group.addView(b);
+        }
+        group.check(1);
+        layout.addView(group);
+        new AlertDialog.Builder(this)
+                .setTitle(inst.appName)
+                .setView(layout)
+                .setPositiveButton(Texts.t("Unpack", "Wypakuj"), (d, w) ->
+                        startNbInstall(exe, fonts[Math.max(0, group.getCheckedRadioButtonId() - 1)]))
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .show();
+    }
+
+    @SuppressLint("NewApi")
+    private void startNbInstall(File exe, String font) {
+        if (Build.VERSION.SDK_INT >= 33)
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        NbInstallService.state = null;
+        startForegroundService(NbInstallService.intent(this, exe, font));
+        showNbProgress();
+    }
+
+    /** The progress of the unpacking; it can be hidden, the unpacking goes on in the notification. */
+    private void showNbProgress() {
+        if (nbProgress != null && nbProgress.isShowing())
+            return;
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(20), dp(12), dp(20), dp(4));
+        final ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        layout.addView(bar);
+        final TextView text = new TextView(this);
+        text.setPadding(0, dp(8), 0, 0);
+        layout.addView(text);
+        nbProgress = new AlertDialog.Builder(this)
+                .setTitle(Texts.t("Unpacking New Balance", "Wypakowywanie New Balance"))
+                .setView(layout)
+                .setPositiveButton(Texts.t("Hide", "Ukryj"), null)
+                .setNegativeButton(Texts.t("Stop", "Zatrzymaj"), (d, w) ->
+                        startService(new Intent(this, NbInstallService.class).setAction(NbInstallService.ACTION_STOP)))
+                .create();
+        final Runnable[] update = new Runnable[1];
+        update[0] = () -> {
+            if (nbProgress == null || !nbProgress.isShowing())
+                return;
+            NbInstallService.State s = NbInstallService.state;
+            if (s == null || !s.running()) {
+                nbProgress.dismiss();
+                checkNbInstall();
+                return;
+            }
+            bar.setProgress(s.percent());
+            text.setText(s.percent() + "%  ·  " + Downloads.size(s.done) + " / " + Downloads.size(s.total) + "\n" + s.file);
+            ui.postDelayed(update[0], 500);
+        };
+        nbProgress.show();
+        update[0].run();
+    }
+
+    /** Tells once how the unpacking ended. */
+    private void checkNbInstall() {
+        NbInstallService.State s = NbInstallService.state;
+        if (s == null || s.running() || s.reported)
+            return;
+        s.reported = true;
+        String message;
+        if (s.error != null)
+            message = Texts.t("Unpacking failed:\n", "Wypakowywanie nie powiodło się:\n") + s.error;
+        else if (s.cancelled)
+            message = Texts.t("Unpacking stopped. Start it again to continue where it stopped.",
+                    "Wypakowywanie zatrzymane. Uruchom je ponownie, aby kontynuować od miejsca przerwania.");
+        else
+            message = Texts.t("Done. The files of the mod are in:\n", "Gotowe. Pliki moda są w folderze:\n") + s.out.getAbsolutePath();
+        new AlertDialog.Builder(this).setTitle("New Balance").setMessage(message)
+                .setPositiveButton("OK", null).show();
     }
 
     @Override
@@ -869,7 +1103,7 @@ public final class LauncherActivity extends Activity {
         int game = folderTarget;
         folderTarget = -1;
         if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
-            showCustomFolderPicker(game);
+            showPicker(game);
         else
             new AlertDialog.Builder(this)
                     .setMessage(Texts.t("Storage permission is required.", "Dostęp do pamięci jest wymagany."))

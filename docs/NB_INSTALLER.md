@@ -45,9 +45,18 @@ Każdy plik jest sprawdzany SHA1 z nagłówka instalatora. Plik ze złą sumą t
 - **Niesprawdzone na prawdziwych `.bin`** – wynik `test` na prawdziwych plikach rozstrzyga sprawę.
   Jedna niewiadoma: po skompresowanych blokach jest 15 bajtów więcej, niż mówi nagłówek. Skrypt czyta z zapasem i kończy po właściwej liczbie bajtów, a SHA1 pokaże, czy to działa.
 
-## Przeniesienie do launchera (Java)
+## W launcherze (poprawka 340)
 
-- LZMA1 surowe: `org.tukaani.xz.LZMAInputStream(in, uncompSize, propsByte, dictSize)` (XZ for Java, domena publiczna).
+Karta New Balance → menu „⋮” → **„Wypakuj z instalatora (.exe)”** → wybór `NewBalanceMod.exe` (pliki `.bin` obok) → wybór czcionki → **Wypakuj**.
+Pliki trafiają do nowego folderu **`NewBalance_mod`** obok exe. Wypakowanie działa w tle (powiadomienie z postępem i przyciskiem „Zatrzymaj”), także przy zgaszonym ekranie.
+Po przerwaniu wystarczy uruchomić je jeszcze raz: gotowe pliki (zapisane dopiero po sprawdzeniu SHA1) są pomijane.
+
+Python nie działa na telefonie, dlatego launcher ma tę samą logikę w Javie:
+`NbInstaller.java` (nagłówki, pliki `.bin`, SHA1, filtr x86), `Lzma1Decoder.java` (dekoder LZMA1 bez bibliotek), `NbInstallService.java` (usługa w tle).
+
+## Przeniesienie do launchera (Java) – notatki
+
+- LZMA1 surowe: własny `Lzma1Decoder.java` (build APK nie ma bibliotek, więc zamiast XZ for Java).
 - Stored: zwykłe kopiowanie strumienia.
 - Filtr x86 i komponenty `dx11`/`redist` można pominąć.
 - Parsowanie nagłówka: dwa bloki LZMA/stored z exe (`Installer.__init__`), rekord lokalizacji ma 74 bajty (`LOC_FMT`).

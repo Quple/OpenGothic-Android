@@ -64,6 +64,9 @@
         <receiver android:name="org.opengothic.app.UpdateReceiver" android:exported="false" />
         <service android:name="org.opengothic.app.SteamDownloadService" android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- NB fix 340: the installer of New Balance (NewBalanceMod.exe + *.bin) unpacked on the phone -->
+        <service android:name="org.opengothic.app.NbInstallService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- Runs in its own process, the launcher stays alive when the game exits -->
         <activity android:name="org.opengothic.app.GameActivity" android:exported="false" android:process=":game"
             android:screenOrientation="userLandscape"

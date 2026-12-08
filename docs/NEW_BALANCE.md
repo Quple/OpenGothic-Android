@@ -134,6 +134,7 @@ Pliki, które zmieniły się po poprawce 243. Jeśli plik jest też w tabeli wy�
 | 🆕 `common/graphics/pfx/nbtrail.cpp` (+ `.h`) | `common/graphics/pfx/` | ślad zamachu bronią i ślad lecącej strzały / bełtu (jak na PC) | 260, 319 |
 | 🆕 `android/assets/touch-icons/nbstat_*.png` (frame, banner, slate, sh0–sh4 on/off) | `android/assets/touch-icons/` | ozdobna ramka, baner, tabliczka i pięć tarcz panelu statystyk | 257, 258 |
 | 🆕 `mods/tts/` (`index.js`, `manifest.json`), `mods/tts.zip` | `mods/` | mod JS „lektor dialogów” (instalacja: launcher → Mods → Add a mod) | 324 |
+| 🆕 `android/java/org/opengothic/app/NbInstaller.java`, `Lzma1Decoder.java`, `NbInstallService.java`, `tools/nb_unpack.py` | `android/java/org/opengothic/app/`, `tools/` | rozpakowanie instalatora New Balance (`NewBalanceMod.exe` + `*.bin`) w launcherze: menu karty New Balance → „Wypakuj z instalatora (.exe)”; zmienione też `LauncherActivity.java` i `AndroidManifest.xml` (usługa) | 340 |
 | 🆕 `tools/nbcompare.py`, `tools/pc-logger/` (`nblog.c`, `nblog.dll`, `nblog*.cfg`, `README.md`) | `tools/` | porównanie logu PC z portem; logger PC (`nblog.dll`, od 331 opcja `VARALL`, `nblog_boss.cfg`, `nblog_stagger.cfg`, `nblog_switch.cfg`…) | 241, 248, 288, 314, 331 |
 
 ### Zmienione pliki
