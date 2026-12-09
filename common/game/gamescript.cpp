@@ -10833,8 +10833,16 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
     auto* sym = vm.find_symbol_by_name(n);
     return sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT ? sym->get_int() : def;
     };
-  const int32_t tGil    = int32_t(target.guild());
-  bool          mayKill = tGil>constInt("GIL_SEPERATOR_HUM",21) || tGil==constInt("GIL_BDT",9);
+  // NB fix 343: the guild alone is not enough. A mercenary of New Balance had the guild 70, above GIL_MAX of the scripts (66):
+  // Npc::guild() made it 65, a "monster", and the bleeding killed it. A body with the skeleton of a human (HUMANS) is a human
+  // whatever its guild is: only a bandit or a boss among them may be killed. The guild decides for the other bodies
+  const int32_t tGil      = int32_t(target.guild());
+  const int32_t rawGil    = target.handle().guild;
+  const auto    scheme    = target.nbSkeletonScheme();
+  const bool    humanBody = nbEqualsNoCase(scheme,"HUMANS");
+  bool          mayKill   = rawGil==constInt("GIL_BDT",9);
+  if(!humanBody)
+    mayKill = mayKill || tGil>constInt("GIL_SEPERATOR_HUM",21);
   if(!mayKill) {
     if(auto* isBoss = vm.find_symbol_by_name("RX_ISBOSS"); isBoss!=nullptr && isBoss->type()==zenkit::DaedalusDataType::FUNCTION) {
       try { mayKill = vm.call_function<int>(isBoss,tRef)!=0; }
@@ -10863,7 +10871,7 @@ void GameScript::nbBleedOnHit(Npc& attacker, Npc& target, const Item& weapon, in
     return;
   dots.push_back(d);
   nbCtx("bleeding: wound ",wound," ticks ",ticks," damage ",perTick," chance ",int32_t(chance),"% (wounds on the target: ",onTarget+1,")",
-        mayKill ? "" : ", does not kill");
+        mayKill ? "" : ", does not kill"," [guild ",rawGil,", body ",scheme.empty() ? std::string_view("?") : scheme,"]");
   }
 
 /// NB fix 208: the necromancer (0x100611c8 in the hook of the damage 0x1005d440): a blow of a summoned creature goes

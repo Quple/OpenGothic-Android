@@ -334,6 +334,8 @@ class Npc final {
     uint32_t   guild() const;
     bool       isMonster() const;
     bool       isHuman() const;
+    // NB fix 343: the skeleton of the body without its extension ("HUMANS", "ORC", "WOLF"...), whatever the guild says
+    std::string_view nbSkeletonScheme() const { return visual.visualSkeletonScheme(); }
     void       setTrueGuild(int32_t g);
     int32_t    trueGuild() const;
     int32_t    magicCyrcle() const;

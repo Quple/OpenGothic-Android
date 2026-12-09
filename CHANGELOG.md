@@ -5,7 +5,7 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 **Status:** ✅ sprawdzone w grze · 🧪 czeka na test · ⏸ wycofane / odłożone
 
-**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **343**; numery 61, 63–67 są w opisie ognika – poprawka 11).
+**Numery:** każda poprawka ma swój numer, a komentarze w kodzie (`NB fix N`) i tabela plików odwołują się do tych numerów. Poprawki o tym samym temacie są tu połączone w jeden wpis – wtedy w nagłówku stoi kilka numerów (np. „36–38”). Nowe poprawki dostają kolejny wolny numer (następny: **344**; numery 61, 63–67 są w opisie ognika – poprawka 11).
 
 **🆕** oznacza plik, którego nie ma w projekcie borsuczyny i który trzeba dodać.
 
@@ -15,11 +15,11 @@ Lista plików (co podmienić, co dodać) jest w [docs/NEW_BALANCE.md](docs/NEW_B
 
 Pięć ostatnich zmian, od najnowszej. Szczegóły w pełnych wpisach niżej.
 
-1. **342** – towarzysz prowadzący bohatera (`ZS_Guide_Player`) czeka, gdy bohater zostanie ponad 10 m z tyłu, i rusza dalej, gdy podejdzie na 6 m (bez przywołańców) 🧪
-2. **341** – krwawienie dobija tylko potwory, bandytów i bossów; inni ludzie zostają z 1 punktem życia 🧪
-3. **340** – launcher: „Wypakuj z instalatora (.exe)” na karcie New Balance – rozpakowuje `NewBalanceMod.exe` + `*.bin` na telefonie do nowego folderu obok exe 🧪
-4. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
-5. **338** – diagnostyka kolczatek (obiekty zadające obrażenia przy dotyku, np. Świątynia Śniącego): log `[touchdmg]` ✅
+1. **343** – ochrona przed śmiercią od krwawienia rozpoznaje człowieka po ciele (szkielet `HUMANS`), nie tylko po gildii: najemnik z gildią 70 już nie ginie od krwawienia 🧪
+2. **342** – towarzysz prowadzący bohatera (`ZS_Guide_Player`) czeka, gdy bohater zostanie ponad 10 m z tyłu, i rusza dalej, gdy podejdzie na 6 m (bez przywołańców) 🧪
+3. **341** – krwawienie dobija tylko potwory, bandytów i bossów; inni ludzie zostają z 1 punktem życia 🧪
+4. **340** – launcher: „Wypakuj z instalatora (.exe)” na karcie New Balance – rozpakowuje `NewBalanceMod.exe` + `*.bin` na telefonie do nowego folderu obok exe 🧪
+5. **339** – kolce/pułapki (obiekty obrażeń przy dotyku) zadają co najmniej minimalne obrażenia rozdziału (`NPC_MINIMAL_DAMAGE`), kolce i spadające sufity zabijają od razu ✅
 
 ---
 
@@ -284,6 +284,14 @@ Funkcje zewnętrzne z UNION_ABI.DLL wybrane według liczby wywołań w GOTHIC.DA
 - **Do zastąpienia** progami z logu PC (`tools/pc-logger/nblog_switch.cfg`). Próg 2 trafień golemów na zmianę na golema nie zmieniony (port: 4).
 - **Do sprawdzenia:** Zeld po 3 Twoich czarach wraca na Ciebie, potem znów na golemy; walka bez golemów bez zmian.
 - **Test (data):** czeka.
+
+### 343. Ochrona przed krwawieniem nie działała na najemnika (gildia 70) – 🧪 (9.12.2026)
+- **Pliki:** `common/game/gamescript.cpp` (`nbBleedOnHit`), `common/world/objects/npc.h` (`nbSkeletonScheme`).
+- **Zgłoszenie (9.12, log):** najemnik zabity krwawieniem mimo poprawki 341.
+- **Przyczyna (z logu):** ten najemnik ma gildię **70** (`guild of the victim 70`), większą niż `GIL_MAX` skryptów NB (66). `Npc::guild()` przycina ją do 65, czyli gildii „potwora” (powyżej `GIL_SEPERATOR_HUM` = 21), więc 341 pozwalała krwawieniu go zabić (w logu brak `does not kill`, potem `killed, not knocked out: allowUnconscious=0` od ticka). Skrypty NB nigdzie nie przypisują gildii 70 (sprawdzone w `GOTHIC.DAT`) – skąd ją ma, nie wiadomo (zapis z PC? plugin?).
+- **Zmiana:** krwawienie patrzy najpierw na ciało: postać ze szkieletem człowieka (`HUMANS`) jest człowiekiem bez względu na gildię – zabić ją może tylko jako bandytę (`GIL_BDT`) albo bossa (`RX_IsBoss`). Dla innych ciał (potwory, orkowie) decyduje gildia jak w 341. Linia w logu ma teraz gildię i ciało celu: `bleeding: wound … , does not kill [guild 70, body HUMANS]`.
+- **Nie zmienione:** ciosy bohatera nadal traktują postać z gildią 70 jak potwora (`Npc::isHuman()` liczy po gildii, jak oryginał), więc taki najemnik może zginąć od zwykłego ciosu zamiast paść na ziemię. Do decyzji, czy to też poprawić.
+- **Do sprawdzenia:** ten sam najemnik – krwawienie zostawia go z 1 życia, w logu `does not kill [guild 70, body HUMANS]`; bandyta, potwór, boss – krwawienie zabija jak dotąd.
 
 ### 342. Towarzysz prowadzący czeka na bohatera (10 m / 6 m) – 🧪 (9.12.2026)
 - **Pliki:** `common/game/gamescript.cpp/.h` (`nbGuideWaitTick`), `common/world/objects/npc.cpp/.h` (`nbSetGuideWait`, pętla stanu w `tickRoutine`).
