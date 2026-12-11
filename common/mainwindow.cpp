@@ -1066,7 +1066,7 @@ void MainWindow::drawTouchBars(Painter& p, Npc& pl) {
                           std::to_string(pl.attribute(ATR_HITPOINTSMAX));
   const auto  mpText    = std::to_string(pl.attribute(ATR_MANA))+"/"+std::to_string(pl.attribute(ATR_MANAMAX));
   const auto  xpText    = std::to_string(pl.experience())+"/"+std::to_string(pl.experienceNext());
-  auto&       hudFont   = Resources::font(Gothic::interfaceScale(this));
+  auto        hudFont   = Resources::font(Gothic::interfaceScale(this)*1.3f);
   // the text is drawn twice, the dark one is a shadow: it can be read on any background
   auto drawText = [&](const std::string& text, int x, int baseline) {
     hudFont.tinted(Tempest::Color(0.f,0.f,0.f,0.85f)).drawText(p,x+1,baseline+1,text);
@@ -1083,6 +1083,8 @@ void MainWindow::drawTouchBars(Painter& p, Npc& pl) {
     drawBar(p,barMana,10,yMana,width,mp,AlignLeft);
     // the numbers stand to the right of the bars, the experience under them
     const int bh = barHeight(width);
+    hudFont.fit(hpText,w()-width-18,yMana-10);
+    hudFont.fit(mpText,w()-width-18,yMana-10);
     const int th = hudFont.textSize(hpText).h;
     if(numbers) {
       drawText(hpText,10+width+8,10+(bh+th)/2);
@@ -1118,6 +1120,12 @@ void MainWindow::drawTouchBars(Painter& p, Npc& pl) {
     }
 
   const int bh = barHeight(width);
+  if(numbers) {
+    hudFont.fit(hpText,width,h());
+    hudFont.fit(mpText,width,h());
+    }
+  if(xp)
+    hudFont.fit(xpText,2*(half-width)-4,h());
   const int th = hudFont.textSize(hpText).h;
   if(numbers) {
     // centered over the bars (the text is above the frame, not in it)
@@ -2336,6 +2344,7 @@ void MainWindow::updateMobileAvailability() {
       const auto ws     = pl->weaponState();
       const bool armed  = ws!=WeaponState::NoWeapon;
       const bool ranged = ws==WeaponState::Bow || ws==WeaponState::CBow;
+      androidControls.combatLayout(armed);
       const bool melee  = armed && !ranged && ws!=WeaponState::Mage;
 
       movement = alive && active;
