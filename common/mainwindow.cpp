@@ -2114,6 +2114,8 @@ const Item* hotbarItem(Npc& pl, int index) {
     return pl.currentMeleeWeapon();
   if(index==1)
     return pl.currentRangedWeapon();
+  if(auto item = pl.quickConsumable(uint8_t(index+1)))
+    return item;
   return pl.inventory().currentSpell(uint8_t(index-2));
   }
 
@@ -2123,7 +2125,7 @@ void cycleSpell(Npc& pl) {
   const int start = (3<=slot && slot<=10) ? slot-3 : -1;
   for(int n=1; n<=count; ++n) {
     const int next = (start+n)%count;
-    if(pl.inventory().currentSpell(uint8_t(next))) {
+    if(!pl.quickConsumable(uint8_t(next+3)) && pl.inventory().currentSpell(uint8_t(next))) {
       pl.drawMage(uint8_t(next+3));
       break;
       }
@@ -2377,7 +2379,7 @@ void MainWindow::updateMobileAvailability() {
           if(hotbarItem(*pl,i)==nullptr)
             continue;
           allowed |= keyMask(Key(int(Key::One)+i));
-          if(i>=2)
+          if(i>=2 && !pl->quickConsumable(uint8_t(i+1)))
             ++spellCount;
           }
         spells = ws==WeaponState::Mage && spellCount>1;
@@ -2392,6 +2394,9 @@ void MainWindow::updateMobileAvailability() {
     }
 
   if(mode==Mobile::Mode::Inventory) {
+    if(inventory.canAssignHotbar())
+      for(int key=int(Key::Three);key<=int(Key::Zero);++key)
+        allowed |= keyMask(Key(key));
     if(inventory.hasSelectedItem()) {
       allowed |= keyMask(Key::Enter) | keyMask(Key::Weapon) |
                  keyMask(Key::Up) | keyMask(Key::Down) | keyMask(Key::Left) | keyMask(Key::Right);
