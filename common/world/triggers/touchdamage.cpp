@@ -1,5 +1,7 @@
 #include "touchdamage.h"
 
+#include <Tempest/Log>
+
 #include "world/objects/npc.h"
 #include "world/world.h"
 #include "game/serialize.h"
@@ -22,6 +24,7 @@ TouchDamage::TouchDamage(Vob* parent, World &world, const zenkit::VTouchDamage& 
   collision      = int(dmg.collision);
   volumeScale    = dmg.volume_scale;
   boxSize        = Tempest::Vec3(dmg.bbox.max.x-dmg.bbox.min.x,dmg.bbox.max.y-dmg.bbox.min.y,dmg.bbox.max.z-dmg.bbox.min.z);
+  onMover        = isMoverChild();
   }
 
 std::string TouchDamage::describe() const {
@@ -39,8 +42,17 @@ void TouchDamage::onIntersect(Npc& n) {
   enableTicks();
   }
 
+void TouchDamage::moveEvent() {
+  AbstractTrigger::moveEvent();
+  movedAt = world.tickCount();
+  }
+
 void TouchDamage::tick(uint64_t dt) {
   AbstractTrigger::tick(dt);
+
+  // A zone carried by a mover (a falling rock) hurts only while it travels, not after it has landed
+  if(onMover && (movedAt==0 || world.tickCount()>movedAt+200))
+    return;
 
   if(world.tickCount()<=repeatTimeout)
     return;
@@ -55,6 +67,12 @@ void TouchDamage::tick(uint64_t dt) {
     mask[zenkit::DamageType::MAGIC]   = magic;
     mask[zenkit::DamageType::POINT]   = point;
     mask[zenkit::DamageType::FALL]    = fall;
+
+    if(npc->isPlayer()) {
+      auto p = position();
+      Tempest::Log::i("TouchDamage hits the player: name=\"", name(), "\" onMover=", int(onMover),
+                      " damage=", damage, " pos=", p.x, " ", p.y, " ", p.z);
+      }
 
     auto& hnpc = npc->handle();
     for(size_t i=0; i<zenkit::DamageType::NUM; ++i) {
