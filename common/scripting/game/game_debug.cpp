@@ -1009,14 +1009,24 @@ JSValue mobPoint(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_NULL;
   }
 
-/// debug.focus() -> {focus, locked}: the character in the focus of the player and the one held by the lock button (or null)
+/// debug.focus() -> {focus, locked, mob}: the character in the focus of the player and the one held by the lock button (or null);
+/// mob: [vob name, focus name constant] of the mob in the focus
 JSValue focus(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   auto*   pc  = PlayerControl::active;
   JSValue ret = JS_NewObject(ctx);
   Npc*    f   = pc!=nullptr ? pc->focus().npc : nullptr;
   Npc*    l   = pc!=nullptr ? pc->lockedTarget() : nullptr;
+  auto*   m   = pc!=nullptr ? pc->focus().interactive : nullptr;
   JS_SetPropertyStr(ctx,ret,"focus", f!=nullptr ? game::wrapNpc(ctx,*f) : JS_NULL);
   JS_SetPropertyStr(ctx,ret,"locked",l!=nullptr ? game::wrapNpc(ctx,*l) : JS_NULL);
+  if(m!=nullptr) {
+    JSValue mob = JS_NewArray(ctx);
+    JS_SetPropertyUint32(ctx,mob,0,JS_NewString(ctx,std::string(m->tag()).c_str()));
+    JS_SetPropertyUint32(ctx,mob,1,JS_NewString(ctx,std::string(m->focusName()).c_str()));
+    JS_SetPropertyStr(ctx,ret,"mob",mob);
+    } else {
+    JS_SetPropertyStr(ctx,ret,"mob",JS_NULL);
+    }
   return ret;
   }
 
