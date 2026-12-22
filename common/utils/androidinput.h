@@ -9,6 +9,7 @@
 
 #include "ui/gamepadmodel.h"
 #include "ui/mobilecontrolsmodel.h"
+#include "ui/mousemodel.h"
 
 #ifdef __ANDROID__
 struct AInputEvent;
@@ -136,6 +137,7 @@ class Controller {
     std::function<void(float,float,int)> menuTouch;
     std::function<void(float,float)>     menuTap;
     std::function<void(float)>           menuScroll;
+    std::function<void(int)>             zoom;       // the wheel of a mouse in the game
     std::function<void(int)>             action;
 
   private:
@@ -143,6 +145,10 @@ class Controller {
     int32_t onInput(AInputEvent* event);
     int32_t onPadKey(AInputEvent* event);
     int32_t onPadMotion(AInputEvent* event);
+    int32_t onMouse(AInputEvent* event);
+    void    mouseButtons(float x, float y);
+    void    useDesk(uint64_t sinceTouch);
+    void    updateCapture();
 #endif
     void    pushPadAxes();
     void    applyPreferences();
@@ -160,6 +166,18 @@ class Controller {
 
     Mobile::Controls controls;
     Mobile::Gamepad  pad;
+    Mobile::Mouse    mouse;
+    // a mouse and a keyboard of Android
+    struct DeskState {
+      uint64_t touchAt  = 0;       // the last touch of the screen, 0: none yet
+      bool     mouse    = false;   // a mouse has been used
+      bool     captured = false;   // what PointerCapture has been asked for
+      bool     backKey  = false;   // the right button that the system says as the key "back"
+      uint32_t buttons  = 0;
+      bool     known    = false;   // lastX, lastY are a place to count a move from
+      int32_t  finger   = -1;      // a touchpad: whose place it is
+      float    lastX = 0, lastY = 0;
+      } deskState;
     // what the gamepad has said last: the sticks and triggers are axes, a pad may also say the triggers and the D-pad as keys
     struct PadState {
       float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;

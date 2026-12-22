@@ -19,6 +19,8 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
+    <!-- A keyboard and a mouse are enough (Samsung DeX, a monitor) -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.vulkan.level" android:version="0" android:required="true" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00401000" android:required="true" />
     <!-- The servers of the content of Steam answer on plain HTTP too: the data is encrypted and checked by Steam's own hashes -->
@@ -77,7 +79,7 @@
         <!-- Runs in its own process, the launcher stays alive when the game exits -->
         <activity android:name="org.opengothic.app.GameActivity" android:exported="false" android:process=":game"
             android:screenOrientation="userLandscape"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode">
+            android:configChanges="touchscreen|keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode">
             <meta-data android:name="android.app.lib_name" android:value="Gothic2Notr" />
         </activity>
         <!-- Gothic II New Balance: the engine of the mod (nb/, libGothic2NotrNB.so) in a process of its own -->
