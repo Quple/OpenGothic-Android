@@ -3465,7 +3465,10 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       // routine, but the routine still has to take it to the free point where it stands, the new state would keep it at the way
       // point (the militia vow of Chronicles: Roderich stopped behind the tower of the lookout, out of the cutscene camera).
       // Let the loop of the routine run once more: it queues the walk to the free point, and the new state waits behind it.
-      if(&queue==&aiQueue && queue.size()==0 && isInRoutine(aiState.funcIni) &&
+      // A state without a loop (ZS_GotoBed of CoM, it starts ZS_Sleep) has nothing to queue, and its tick would end it: the
+      // time of the end was lost with it and the sleepers did not get up in the morning.
+      const gtime eTime = aiState.eTime;
+      if(&queue==&aiQueue && queue.size()==0 && isInRoutine(aiState.funcIni) && aiState.funcLoop.isValid() &&
          currentFp!=nullptr && !currentFp->isFreePoint() && aiState.loopNextTime<=owner.tickCount()) {
         const ScriptFn st = aiState.funcIni;
         tickRoutine();
@@ -3482,7 +3485,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       AiQueue::Saved saved;
       if(keep)
         saved = queue.take();
-      if(startState(act.func,act.s0,aiState.eTime,act.i0==0)) {
+      if(startState(act.func,act.s0,eTime,act.i0==0)) {
         setOther(act.target);
         setVictim(act.victim);
         }

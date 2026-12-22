@@ -929,7 +929,10 @@ bool Interactive::setPos(Npc &npc,const Tempest::Vec3& pos) {
   auto prev = npc.position();
   npc.setPosition(pos);
   world.script().fixNpcPosition(npc,0,0);
-  if(npc.hasCollision()) {
+  // A character is put at the place of the mob even when it touches a wall there, like in the original game: the beds of
+  // eleven sleepers of CoM stand at the walls. They were refused, their state asked again every frame, and each time the
+  // search above tried all the places around (~20 ms a character): 5 fps every night, anywhere in the world.
+  if(npc.hasCollision() && npc.isPlayer()) {
     npc.setPosition(prev);
     return false;
     }
