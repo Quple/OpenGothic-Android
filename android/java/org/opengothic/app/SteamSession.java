@@ -5,11 +5,13 @@ import in.dragonbra.javasteam.depotdownloader.IDownloadListener;
 import in.dragonbra.javasteam.depotdownloader.data.AppItem;
 import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
 import in.dragonbra.javasteam.enums.EResult;
+import in.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_AllowedConfirmation;
+import in.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.EAuthSessionGuardType;
 import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
+import in.dragonbra.javasteam.steam.authentication.AuthSession;
 import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
 import in.dragonbra.javasteam.steam.authentication.AuthenticationException;
 import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
 import in.dragonbra.javasteam.steam.handlers.steamapps.License;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest;
@@ -42,6 +44,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -77,8 +80,8 @@ final class SteamSession implements Closeable {
         /** The code of Steam Guard from the app of Steam or from the e-mail. Complete it with null to give up. */
         void code(boolean email, String emailHint, boolean previousWasWrong, CompletableFuture<String> answer);
 
-        /** Steam waits until the login is approved in the app of Steam: only to tell the player. */
-        void approve();
+        /** Steam waits until the login is approved in the app of Steam: only to tell the player. again: a new request, the last one has ended. */
+        void approve(boolean again);
     }
 
     interface Progress {
@@ -92,9 +95,17 @@ final class SteamSession implements Closeable {
         /** The session has ended or the password is not right: the player has to sign in again. */
         final boolean signIn;
 
+        /** The connection was lost or silent: the same question may work with a new one. */
+        final boolean lost;
+
         Failure(String message, boolean signIn) {
+            this(message, signIn, false);
+        }
+
+        Failure(String message, boolean signIn, boolean lost) {
             super(message);
             this.signIn = signIn;
+            this.lost = lost;
         }
     }
 
@@ -103,6 +114,10 @@ final class SteamSession implements Closeable {
         String refreshToken;
         String steamId;
     }
+
+    /** The time that the player has for the app of Steam, and how many times a request that Steam has ended is made again in it. */
+    private static final long LOGIN_TIME = 30 * 60 * 1000L;
+    private static final int RENEWALS = 5;
 
     private final SteamClient client;
     private final CallbackManager manager;
@@ -205,53 +220,27 @@ final class SteamSession implements Closeable {
         details.password = password;
         details.deviceFriendlyName = deviceName;
         details.persistentSession = true;
-        details.authenticator = new IAuthenticator() {
-            @Override
-            public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-                CompletableFuture<String> answer = new CompletableFuture<>();
-                prompt.code(false, null, previousCodeWasIncorrect, answer);
-                return answer;
-            }
+        // no authenticator: the library asks through it and gives up at the first question that gets no answer, see approved()
 
-            @Override
-            public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-                CompletableFuture<String> answer = new CompletableFuture<>();
-                prompt.code(true, email, previousCodeWasIncorrect, answer);
-                return answer;
-            }
-
-            @Override
-            public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-                prompt.approve();
-                // the library waits for the approval of the app of Steam
-                return CompletableFuture.completedFuture(Boolean.TRUE);
-            }
-        };
-
+        final long deadline = System.currentTimeMillis() + LOGIN_TIME;
         AuthPollResult result;
         try {
-            // the first call goes to a server that may be slow or may have just been lost: one more try
-            CredentialsAuthSession auth;
-            for (int attempt = 0; ; ++attempt) {
+            for (int renewed = 0; ; ++renewed) {
+                AuthSession auth = persist(() -> client.getAuthentication().beginAuthSessionViaCredentials(details), 90,
+                        Math.min(deadline, System.currentTimeMillis() + 3 * 60 * 1000L));
                 try {
-                    auth = client.getAuthentication().beginAuthSessionViaCredentials(details).get(90, TimeUnit.SECONDS);
+                    result = approved(auth, prompt, renewed > 0, deadline);
                     break;
-                } catch (ExecutionException e) {
-                    if (attempt > 0 || closing || !(e.getCause() instanceof AsyncJobFailedException))
+                } catch (AuthenticationException e) {
+                    // Steam keeps a request for a few minutes only, its time cannot be changed: ask with a new one
+                    EResult r = e.getResult();
+                    if ((r != EResult.Expired && r != EResult.FileNotFound) || renewed >= RENEWALS)
                         throw e;
-                    Log.w(TAG, "the login did not get an answer, trying again");
+                    Log.i(TAG, "the request of the login has ended (" + r + "), a new one");
                 }
             }
-            result = auth.pollingWaitForResult().get();
-        } catch (TimeoutException e) {
-            throw new Failure("Steam did not answer in time. Check the connection and try again.", false);
         } catch (AuthenticationException e) {
             throw explain(e);
-        } catch (ExecutionException e) {
-            throw explain(e.getCause() != null ? e.getCause() : e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new Failure("The login was interrupted.", false);
         } catch (CancellationException e) {
             throw new Failure("The login was cancelled.", false);
         }
@@ -259,9 +248,152 @@ final class SteamSession implements Closeable {
         Login login = new Login();
         login.account = result.getAccountName();
         login.refreshToken = result.getRefreshToken();
-        logOn(login.account, login.refreshToken);
+        // the connection may be lost right after the approval too
+        for (int attempt = 0; ; ++attempt) {
+            try {
+                reconnect(System.currentTimeMillis() + 60 * 1000L);
+                logOn(login.account, login.refreshToken);
+                break;
+            } catch (Failure e) {
+                if (!e.lost || attempt >= 3 || !running)
+                    throw e;
+                Log.w(TAG, "the logon got no answer, trying again: " + e.getMessage());
+                pause(1000);
+            }
+        }
         login.steamId = Long.toString(client.getSteamID().convertToUInt64());
         return login;
+    }
+
+    /**
+     * Waits until the player has approved the login in the app of Steam or has typed the code. The player leaves for another
+     * application then, and the system may freeze this one and close its connections: the request belongs to the account and not to
+     * the connection, so a lost connection is only made again and the question asked again.
+     */
+    AuthPollResult approved(AuthSession auth, Prompt prompt, boolean again, long deadline) throws Failure, AuthenticationException {
+        List<CAuthentication_AllowedConfirmation> allowed = auth.getAllowedConfirmations();
+        EAuthSessionGuardType type = allowed.isEmpty() ? EAuthSessionGuardType.k_EAuthSessionGuardType_Unknown : allowed.get(0).getConfirmationType();
+        switch (type) {
+            case k_EAuthSessionGuardType_None:
+                break;
+            case k_EAuthSessionGuardType_DeviceConfirmation:
+                prompt.approve(again);
+                break;
+            case k_EAuthSessionGuardType_DeviceCode:
+            case k_EAuthSessionGuardType_EmailCode:
+                sendCode((CredentialsAuthSession) auth, type, allowed.get(0).getAssociatedMessage(), prompt, deadline);
+                break;
+            default:
+                throw new Failure("Steam asks for a confirmation that is not supported: " + type + ".", false);
+        }
+
+        long interval = Math.max(1000L, (long) (auth.getPollingInterval() * 1000));
+        while (true) {
+            AuthPollResult result = persist(auth::pollAuthSessionStatus, 20, deadline);
+            if (result != null)
+                return result;
+            pause(interval);
+        }
+    }
+
+    private void sendCode(CredentialsAuthSession auth, EAuthSessionGuardType type, String email, Prompt prompt, long deadline)
+            throws Failure, AuthenticationException {
+        boolean mail = type == EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode;
+        for (boolean wrong = false; ; wrong = true) {
+            CompletableFuture<String> answer = new CompletableFuture<>();
+            prompt.code(mail, mail ? email : null, wrong, answer);
+            String code = typed(answer, deadline);
+            try {
+                persist(() -> auth.sendSteamGuardCode(code, type), 20, deadline);
+                return;
+            } catch (AuthenticationException e) {
+                if (e.getResult() != (mail ? EResult.InvalidLoginAuthCode : EResult.TwoFactorCodeMismatch))
+                    throw e;
+            }
+        }
+    }
+
+    private String typed(CompletableFuture<String> answer, long deadline) throws Failure {
+        while (true) {
+            check(deadline);
+            try {
+                String code = answer.get(1, TimeUnit.SECONDS);
+                if (code == null || code.isEmpty())
+                    throw new Failure("The login was cancelled.", false);
+                return code;
+            } catch (TimeoutException ignored) {
+                // the player is still looking for the code
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new Failure("The login was interrupted.", false);
+            } catch (ExecutionException e) {
+                throw explain(e.getCause() != null ? e.getCause() : e);
+            }
+        }
+    }
+
+    /** Asks Steam until there is an answer: without a connection, or with one that is silent, it connects again. */
+    private <T> T persist(Callable<CompletableFuture<T>> question, int seconds, long deadline) throws Failure, AuthenticationException {
+        while (true) {
+            reconnect(deadline);
+            try {
+                return question.call().get(seconds, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                // the connection may be dead without the phone knowing it yet
+                Log.w(TAG, "no answer from Steam, connecting again");
+                client.disconnect();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new Failure("The login was interrupted.", false);
+            } catch (Exception e) {
+                Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
+                if (cause instanceof AuthenticationException) {
+                    EResult r = ((AuthenticationException) cause).getResult();
+                    if (r != EResult.TryAnotherCM && r != EResult.ServiceUnavailable && r != EResult.Timeout && r != EResult.Busy
+                            && r != EResult.NoConnection)
+                        throw (AuthenticationException) cause;
+                    if (r == EResult.TryAnotherCM || r == EResult.NoConnection)
+                        client.disconnect();
+                } else if (!(cause instanceof AsyncJobFailedException) && !(cause instanceof CancellationException)
+                        && !(cause instanceof IOException) && client.isConnected()) {
+                    throw explain(cause);
+                }
+                Log.w(TAG, "the question to Steam failed, asking again: " + cause);
+            }
+            pause(2000);
+        }
+    }
+
+    private void reconnect(long deadline) throws Failure {
+        while (true) {
+            check(deadline);
+            if (client.isConnected())
+                return;
+            try {
+                connect();
+                Log.i(TAG, "connected again");
+                return;
+            } catch (Failure e) {
+                Log.w(TAG, "no connection yet: " + e.getMessage());
+            }
+            pause(3000);
+        }
+    }
+
+    private void check(long deadline) throws Failure {
+        if (!running)
+            throw new Failure("The login was cancelled.", false);
+        if (System.currentTimeMillis() > deadline)
+            throw new Failure("Steam did not answer in time. Check the connection and try again.", false);
+    }
+
+    private void pause(long ms) throws Failure {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Failure("The login was interrupted.", false);
+        }
     }
 
     /** The session that was kept: no password and no code. */
@@ -550,7 +682,7 @@ final class SteamSession implements Closeable {
 
     private void onDisconnected(DisconnectedCallback c) {
         if (!closing && !c.isUserInitiated())
-            failAll(new Failure("The connection to Steam was lost.", false));
+            failAll(new Failure("The connection to Steam was lost.", false, true));
     }
 
     private void failAll(Failure f) {
@@ -566,7 +698,7 @@ final class SteamSession implements Closeable {
         try {
             return future.get(seconds, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
-            throw new Failure(timeout, false);
+            throw new Failure(timeout, false, true);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Failure("Interrupted.", false);
