@@ -76,7 +76,10 @@
         <!-- The login to Steam, the first screen when nobody is signed in -->
         <activity android:name="org.opengothic.app.SteamLoginActivity" android:exported="false"
             android:screenOrientation="userLandscape" android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation" />
+        <!-- The application stays awake while the player approves the login in the app of Steam -->
+        <service android:name="org.opengothic.app.SteamLoginService" android:exported="false" android:stopWithTask="true"
+            android:foregroundServiceType="dataSync" />
         <service android:name="org.opengothic.app.SteamDownloadService" android:exported="false"
             android:foregroundServiceType="dataSync" />
         <!-- Runs in its own process, the launcher stays alive when the game exits -->
