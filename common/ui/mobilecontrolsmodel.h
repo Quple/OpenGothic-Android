@@ -178,7 +178,7 @@ struct Button {
   };
 
 struct Event {
-  enum Kind { Down, Up, Look, Text, Tap, Scroll, Special, MenuTouch, Opacity };
+  enum Kind { Down, Up, Look, Text, Tap, Scroll, Special, MenuTouch, Opacity, Zoom };
 
   Kind     kind = Down;
   Key      key  = Key::Enter;
@@ -221,6 +221,20 @@ class Controls {
     void  resetPointers();
     void  tick(uint64_t now);
     void  physical(Key key, bool down);
+
+    /// The player has a keyboard or a mouse (a phone on a monitor, Samsung DeX): the buttons of the game, the stick and the
+    /// keyboard of the screen are not drawn and not there. The hotbar stays (its numbers are the keys), and so do the
+    /// buttons of the menus and of the inventory, a mouse clicks them. Keys and fingers that are held stay held.
+    void  desk(bool on);
+    bool  isDesk() const { return deskMode; }
+    /// The hero is played: a mouse turns the camera and its buttons are keys. Else it is a pointer that clicks
+    bool  playing() const { return current==Mode::Game && !settingsOpen && !editing && !dead; }
+    /// A move of a mouse in its counts, and the notches of its wheel (positive: away from the player)
+    void  mouseLook(float dx, float dy);
+    void  mouseWheel(int notches);
+    /// A character of a real keyboard, for a field of text
+    void  text(uint32_t character);
+    void  tapKey(Key key) { pulse(key); }
 
     /// A gamepad (see Gamepad): its keys are counted apart from the keyboard and the fingers, so they do not release each other
     void  padKey(Key key, bool down);
@@ -319,6 +333,7 @@ class Controls {
     void  joystick(float x, float y, float ox, float oy);
     void  cancelFinger(Finger& f);
     bool  hasOwner(bool Finger::* role) const;
+    bool  keyboardShown() const { return keyboard && !deskMode; }
     void  activate(Button button);
 
     float    width  = 1000, height = 500;
@@ -334,6 +349,7 @@ class Controls {
 
     Mode     current  = Mode::Loading;
     bool     keyboard = false;
+    bool     deskMode = false;   // a real keyboard or a mouse is used, see desk()
     bool     shift    = false;   // the next letter of the keyboard is a capital one
     bool     settingsOpen = false;
     int      lang         = 0;

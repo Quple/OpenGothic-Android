@@ -7,12 +7,14 @@
 #endif
 #include <Tempest/Application>
 #include <Tempest/Event>
+#include <Tempest/Log>
 #include <Tempest/Painter>
 #include <Tempest/Utf8Iterator>
 #include <Tempest/SystemApi>
 #include <Tempest/Window>
 #ifdef __ANDROID__
 #include <android/input.h>
+#include "pointercapture.h"
 #endif
 
 #include <algorithm>
@@ -119,9 +121,11 @@ Key translate(int32_t keyCode) {
     case AKEYCODE_D:
       return Key::StrafeRight;
     case AKEYCODE_CTRL_LEFT:
+    case AKEYCODE_E:
     case AKEYCODE_BUTTON_A:
       return Key::Action;
     case AKEYCODE_ALT_LEFT:
+    case AKEYCODE_CTRL_RIGHT:
     case AKEYCODE_BUTTON_X:
       return Key::Jump;
     case AKEYCODE_SPACE:
@@ -130,6 +134,7 @@ Key translate(int32_t keyCode) {
     case AKEYCODE_TAB:
       return Key::Inventory;
     case AKEYCODE_ENTER:
+    case AKEYCODE_NUMPAD_ENTER:
     case AKEYCODE_BUTTON_START:
       return Key::Enter;
     case AKEYCODE_BACK:
@@ -137,19 +142,27 @@ Key translate(int32_t keyCode) {
     case AKEYCODE_BUTTON_B:
       return Key::Escape;
     case AKEYCODE_L:
+    case AKEYCODE_N:
       return Key::Log;
     case AKEYCODE_M:
       return Key::Map;
     case AKEYCODE_SHIFT_LEFT:
+    case AKEYCODE_SHIFT_RIGHT:
       return Key::Walk;
     case AKEYCODE_B:
       return Key::Status;
     case AKEYCODE_DEL:
       return Key::Backspace;
     case AKEYCODE_Q:
+    case AKEYCODE_MOVE_END:
       return Key::Block;
     case AKEYCODE_C:
+    case AKEYCODE_X:
       return Key::Sneak;
+    case AKEYCODE_FORWARD_DEL:
+      return Key::AttackLeft;
+    case AKEYCODE_PAGE_DOWN:
+      return Key::AttackRight;
     case AKEYCODE_0:
       return Key::Zero;
     default:
@@ -519,6 +532,7 @@ void AndroidInput::Controller::bind() {
 
 void AndroidInput::Controller::unbind() {
 #ifdef __ANDROID__
+  PointerCapture::set(false);
   AndroidApi::setInputHandler(nullptr,nullptr);
 #endif
   if(paused) {
@@ -531,6 +545,10 @@ void AndroidInput::Controller::cancel() {
   controls.resetPointers();
   padState = PadState();
   pad.reset();
+  mouse.reset();
+  deskState.buttons = 0;
+  deskState.backKey = false;
+  deskState.known   = false;
   }
 
 #ifdef __ANDROID__
@@ -628,15 +646,145 @@ int32_t AndroidInput::Controller::onPadMotion(AInputEvent* e) {
   return 1;
   }
 
+/// A keyboard or a mouse is used: the touch controls go away, unless the screen has just been touched (a player may walk with a
+/// keyboard and turn the camera with a finger). A touch brings them back, see onInput
+void AndroidInput::Controller::useDesk(uint64_t sinceTouch) {
+  if(controls.isDesk())
+    return;
+  if(deskState.touchAt!=0 && Application::tickCount()-deskState.touchAt<sinceTouch)
+    return;
+  Log::i("input: a keyboard or a mouse, the touch controls are hidden");
+  controls.desk(true);
+  }
+
+void AndroidInput::Controller::mouseButtons(float x, float y) {
+  const uint32_t mask = deskState.buttons | (deskState.backKey ? uint32_t(Mobile::Mouse::Right) : 0u);
+  mouse.state(controls,mask,x,y,Application::tickCount());
+  }
+
+/// The pointer belongs to the game only while a mouse plays the hero
+void AndroidInput::Controller::updateCapture() {
+  const bool want = deskState.mouse && controls.isDesk() && controls.playing();
+  if(want==deskState.captured)
+    return;
+  deskState.captured = want;
+  deskState.known    = false;
+  PointerCapture::set(want);
+  }
+
+int32_t AndroidInput::Controller::onMouse(AInputEvent* e) {
+  const int32_t source   = AInputEvent_getSource(e);
+  const int32_t action   = AMotionEvent_getAction(e) & AMOTION_EVENT_ACTION_MASK;
+  const bool    relative = hasSource(source,uint32_t(AINPUT_SOURCE_MOUSE_RELATIVE));   // captured: x and y are moves
+  const bool    touchpad = hasSource(source,uint32_t(AINPUT_SOURCE_TOUCHPAD));         // captured: x and y are places on the pad
+  const float   x        = AMotionEvent_getX(e,0);
+  const float   y        = AMotionEvent_getY(e,0);
+  auto&         s        = deskState;
+
+  s.mouse = true;
+  useDesk(1000);
+
+  if(action==AMOTION_EVENT_ACTION_SCROLL) {
+    mouse.wheel(controls,AMotionEvent_getAxisValue(e,AMOTION_EVENT_AXIS_VSCROLL,0));
+    return 1;
+    }
+  if(action==AMOTION_EVENT_ACTION_CANCEL) {
+    s.buttons = 0;
+    s.known   = false;
+    controls.resetPointers();
+    mouse.reset();
+    return 1;
+    }
+
+  if(relative) {
+    s.known = false;
+    // Android puts more moves in one event: the older ones are its history
+    float dx = x, dy = y;
+    for(size_t i=0; i<AMotionEvent_getHistorySize(e); ++i) {
+      dx += AMotionEvent_getHistoricalX(e,0,i);
+      dy += AMotionEvent_getHistoricalY(e,0,i);
+      }
+    mouse.look(dx,dy);
+    } else {
+    const int32_t finger = AMotionEvent_getPointerId(e,0);
+    const bool    single = !touchpad || (AMotionEvent_getPointerCount(e)==1 && action==AMOTION_EVENT_ACTION_MOVE);
+    if(s.known && single && s.finger==finger) {
+      const float k = touchpad ? 0.5f : 1.f;
+      mouse.look((x-s.lastX)*k,(y-s.lastY)*k);
+      }
+    s.known  = action!=AMOTION_EVENT_ACTION_HOVER_EXIT && (!touchpad || action!=AMOTION_EVENT_ACTION_UP);
+    s.finger = finger;
+    s.lastX  = x;
+    s.lastY  = y;
+    }
+
+  const int32_t state = AMotionEvent_getButtonState(e);
+  s.buttons = 0;
+  if((state & AMOTION_EVENT_BUTTON_PRIMARY)!=0)
+    s.buttons |= Mobile::Mouse::Left;
+  if((state & (AMOTION_EVENT_BUTTON_SECONDARY|AMOTION_EVENT_BUTTON_BACK))!=0)
+    s.buttons |= Mobile::Mouse::Right;
+  if((state & AMOTION_EVENT_BUTTON_TERTIARY)!=0)
+    s.buttons |= Mobile::Mouse::Middle;
+  // a pointer that is down without a button (a tap on a touchpad on some systems) is a click
+  if(!relative && !touchpad && state==0 && (action==AMOTION_EVENT_ACTION_DOWN || action==AMOTION_EVENT_ACTION_MOVE))
+    s.buttons |= Mobile::Mouse::Left;
+  mouseButtons(x,y);
+  return 1;
+  }
+
 int32_t AndroidInput::Controller::onInput(AInputEvent* e) {
   if(AInputEvent_getType(e)==AINPUT_EVENT_TYPE_KEY) {
     if(onPadKey(e))
       return 1;
-    const auto key = translate(AKeyEvent_getKeyCode(e));
+    const int32_t code   = AKeyEvent_getKeyCode(e);
+    const int32_t source = AInputEvent_getSource(e);
+    const bool    down   = AKeyEvent_getAction(e)==AKEY_EVENT_ACTION_DOWN;
+    const bool    first  = AKeyEvent_getRepeatCount(e)==0;
+
+    // the right or the side button of a mouse, some systems say it as a key (too)
+    if((code==AKEYCODE_BACK || code==AKEYCODE_FORWARD) &&
+       (hasSource(source,uint32_t(AINPUT_SOURCE_MOUSE)) || hasSource(source,uint32_t(AINPUT_SOURCE_MOUSE_RELATIVE)))) {
+      if(code==AKEYCODE_BACK && first) {
+        deskState.backKey = down;
+        mouseButtons(deskState.lastX,deskState.lastY);
+        }
+      return 1;
+      }
+
+    if(controls.typing()) {
+      // a field of text has the focus: the letters are letters, not the keys of the game
+      const int32_t meta = AKeyEvent_getMetaState(e);
+      const auto    ch   = Mobile::textFromKey(code,(meta & AMETA_SHIFT_ON)!=0,(meta & AMETA_CAPS_LOCK_ON)!=0,
+                                               (meta & AMETA_ALT_RIGHT_ON)!=0);
+      if(ch!=0) {
+        useDesk(0);
+        if(down)
+          controls.text(ch);
+        return 1;
+        }
+      if(code==AKEYCODE_DEL && !first) {
+        if(down)
+          controls.tapKey(Key::Backspace);
+        return 1;
+        }
+      }
+
+    if(code==AKEYCODE_F5 || code==AKEYCODE_T) {
+      useDesk(10000);
+      if(down && first && controls.playing())
+        controls.padSpecial(code==AKEYCODE_F5 ? Mobile::Special::QuickSave : Mobile::Special::Target);
+      return 1;
+      }
+
+    const auto key = translate(code);
     if(key==Key::Count)
       return 0;
-    if(AKeyEvent_getRepeatCount(e)==0)
-      controls.physical(key,AKeyEvent_getAction(e)==AKEY_EVENT_ACTION_DOWN);
+    // "back" is a gesture or a button of every phone
+    if(code!=AKEYCODE_BACK && hasSource(source,uint32_t(AINPUT_SOURCE_KEYBOARD)))
+      useDesk(10000);
+    if(first)
+      controls.physical(key,down);
     return 1;
     }
   if(AInputEvent_getType(e)!=AINPUT_EVENT_TYPE_MOTION)
@@ -646,7 +794,12 @@ int32_t AndroidInput::Controller::onInput(AInputEvent* e) {
   const int32_t source = AInputEvent_getSource(e);
   if(hasSource(source,uint32_t(AINPUT_SOURCE_JOYSTICK)) && !hasSource(source,uint32_t(AINPUT_SOURCE_TOUCHSCREEN)))
     return onPadMotion(e);
+  if(!hasSource(source,uint32_t(AINPUT_SOURCE_TOUCHSCREEN)) &&
+     (hasSource(source,uint32_t(AINPUT_SOURCE_MOUSE)) || hasSource(source,uint32_t(AINPUT_SOURCE_MOUSE_RELATIVE)) ||
+      hasSource(source,uint32_t(AINPUT_SOURCE_TOUCHPAD))))
+    return onMouse(e);
 
+  deskState.touchAt = Application::tickCount();
   const int32_t action = AMotionEvent_getAction(e);
   const int32_t masked = action & AMOTION_EVENT_ACTION_MASK;
   const size_t  index  = size_t((action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK)
@@ -670,6 +823,12 @@ int32_t AndroidInput::Controller::onInput(AInputEvent* e) {
       controls.down(id,x,y,Application::tickCount()); else
     if(masked==AMOTION_EVENT_ACTION_UP || masked==AMOTION_EVENT_ACTION_POINTER_UP)
       controls.up(id,x,y);
+    }
+
+  // The touch controls are back. After the touch: the finger that brings them back does not press a button that was not there
+  if(controls.isDesk()) {
+    Log::i("input: a touch, the touch controls are back");
+    controls.desk(false);
     }
 
   // All motion is owned here. It must never become a mouse click in MenuRoot.
@@ -776,6 +935,10 @@ bool AndroidInput::Controller::update(Window& window, Mobile::Mode mode) {
   WinPad::poll(pad);
 #endif
   pad.update(controls,mode,Application::tickCount(),padSensitivity);
+#ifdef __ANDROID__
+  updateCapture();
+#endif
+  mouse.flush(controls);
   if(const int step = pad.takeCategoryStep(); step!=0 && action) {
     const int count = Mobile::CategoryCount;
     action(Mobile::Special::FirstCategory+(hud.inventoryCategory+step+count)%count);
@@ -806,6 +969,10 @@ void AndroidInput::Controller::dispatch(Window& window, Mobile::Mode mode, const
     case Mobile::Event::Scroll:
       if(menuScroll)
         menuScroll(input.y);
+      break;
+    case Mobile::Event::Zoom:
+      if(mode==Mobile::Mode::Game && zoom)
+        zoom(int(input.y));
       break;
     case Mobile::Event::Special:
       onSpecial(int(input.code));
@@ -1237,7 +1404,8 @@ void AndroidInput::Controller::paint(PaintEvent& event) {
 
   const bool game = controls.gameLayout();
   if(game || controls.mode()==Mobile::Mode::Inventory) {
-    if(game && (controls.movementAvailable() || controls.editingHud())) {
+    if(game && (controls.stickActive() || !controls.isDesk() || controls.editingHud()) &&
+       (controls.movementAvailable() || controls.editingHud())) {
       paintStick(p);
       }
     return;

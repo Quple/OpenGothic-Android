@@ -2044,6 +2044,11 @@ void MainWindow::setupMobileControls() {
     camera->onRotateMouse(PointF(dy,-dx));
     player.onRotateMouse(-dx,-dy);
     };
+  androidControls.zoom = [](int delta) {
+    auto camera = Gothic::inst().camera();
+    if(camera!=nullptr && !camera->isCutscene() && !Gothic::inst().isPause())
+      camera->changeZoom(delta);
+    };
   androidControls.menuTouch = [this](float x, float y, int phase) {
     if(modMenu.isActive())
       modMenu.mobileTouch(x,y,phase); else
