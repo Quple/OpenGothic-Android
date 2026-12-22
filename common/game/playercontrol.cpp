@@ -322,6 +322,7 @@ void PlayerControl::tickFocus() {
   if(!ctrl[Action::ActionGeneric])
     return;
 
+  logRefusedTalk();
   auto focus = currentFocus;
   if(focus.interactive!=nullptr && interact(*focus.interactive)) {
     clearInput();
@@ -336,6 +337,44 @@ void PlayerControl::tickFocus() {
   if(focus.npc)
     actionFocus(*focus.npc); else
     emptyFocus();
+  }
+
+/// The action is pressed next to a character and no talk can start: the reason goes to the log, once in 2 seconds
+/// (Timo of CoM does not answer on a phone, on a computer he does)
+void PlayerControl::logRefusedTalk() const {
+  auto w  = Gothic::inst().world();
+  auto pl = w!=nullptr ? w->player() : nullptr;
+  if(pl==nullptr || pl->isTalk() || pl->weaponState()!=WeaponState::NoWeapon)
+    return;
+
+  static uint64_t next = 0;
+  const uint64_t  now  = w->tickCount();
+  if(now<next && next-now<=2000)   // the clock of a loaded game is another one
+    return;
+
+  if(auto* n = currentFocus.npc) {
+    if(n->isDown() || (canInteract() && !pl->isInAir() && (pl->bodyStateMasked()&BS_MAX)==BS_NONE && n->hasPerc(PERC_ASSESSTALK)))
+      return;
+    next = now+2000;
+    Tempest::Log::i("[talk] no talk with ",n->displayName()," (",n->instanceSymbol(),"): state ",n->stateName(),", takes talks ",n->hasPerc(PERC_ASSESSTALK),
+           ", hero: busy ",pl->isAiBusy(),", in air ",pl->isInAir(),", body state ",int(pl->bodyStateMasked()));
+    return;
+    }
+
+  Npc* close = nullptr;
+  for(uint32_t i=0; i<w->npcCount(); ++i) {
+    auto* n = w->npcById(i);
+    if(n==nullptr || n==pl || n->isDown() || pl->qDistTo(*n)>250.f*250.f)
+      continue;
+    if(close==nullptr || pl->qDistTo(*n)<pl->qDistTo(*close))
+      close = n;
+    }
+  if(close==nullptr)
+    return;
+  next = now+2000;
+  Tempest::Log::i("[talk] ",close->displayName()," (",close->instanceSymbol(),") is near and not in the focus: no focus flag ",int(close->handle().no_focus),
+         ", seen ",pl->canSeeNpc(*close,true),", state ",close->stateName(),", mob in the focus ",
+         currentFocus.interactive!=nullptr ? currentFocus.interactive->tag() : std::string_view("-"));
   }
 
 void PlayerControl::clearFocus() {

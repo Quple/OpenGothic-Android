@@ -53,6 +53,7 @@ class PlayerControl final {
     void  clearInput();
 
     void  setTarget(Npc* other);
+    void  logRefusedTalk() const;
     void  actionFocus(Npc& other);
     void  emptyFocus();
 
