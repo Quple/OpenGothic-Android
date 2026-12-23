@@ -222,6 +222,7 @@ class World final {
     void                 registerVob  (std::string_view name, Vob* vob);
     void                 unregisterVob(std::string_view name, Vob* vob);
     size_t               setVobVisual (std::string_view name, bool show, bool collide);
+    void                 setVobPosition(std::string_view name, const Tempest::Vec3& pos);
     /// MORPHMESH_STARTANIMATION: an animation of the morph mesh of the first vob of the name (zCWorld::SearchVobByName)
     bool                 startVobMorphAnim(std::string_view name, std::string_view anim);
     Interactive*         mobsiByName  (std::string_view name) const;

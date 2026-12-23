@@ -204,7 +204,7 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
       if(vob.sprite_camera_facing_mode!=zenkit::SpriteAlignment::NONE) {
         setType(M_Pfx);
         pfx = PfxEmitter(world,vob);
-        pfx.setActive(true);
+        pfx.setActive(vob.show_visual);
         pfx.setLooped(true);
         }
       else if(auto decal = dynamic_cast<const zenkit::VisualDecal*>(vob.visual.get())) {
@@ -300,6 +300,8 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
       }
     case M_None:
     case M_Pfx:
+      pfx.setActive(show);
+      break;
     case M_Bundle:
       break;
     }

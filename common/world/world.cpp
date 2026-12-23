@@ -1081,6 +1081,17 @@ Interactive* World::mobsiByName(std::string_view name) const {
   return nullptr;
   }
 
+void World::setVobPosition(std::string_view name, const Tempest::Vec3& pos) {
+  auto range = vobNames.equal_range(upperName(name));
+  for(auto i=range.first; i!=range.second; ++i) {
+    auto m = i->second->transform();
+    m.set(3,0,pos.x);
+    m.set(3,1,pos.y);
+    m.set(3,2,pos.z);
+    i->second->setGlobalTransform(m);
+    }
+  }
+
 /// The focus name of all the mobs of the vob name (the name of the vob, not of the focus)
 size_t World::setMobFocusName(std::string_view name, std::string_view focusSymbol) {
   size_t count = 0;
