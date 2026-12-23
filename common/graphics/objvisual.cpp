@@ -299,6 +299,7 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
       break;
       }
     case M_None:
+      break;   // nothing to show: the memory of the union is not an emitter (a vob without a visual, CHANGEVOBCOLLISION of CoM)
     case M_Pfx:
       pfx.setActive(show);
       break;
