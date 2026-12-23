@@ -274,6 +274,9 @@ class Gothic final {
     std::unique_ptr<MusicDefinitions>       music;
 
     std::mutex                              syncSnd;
+    enum { MaxGlobalSounds = 64 };
+    template<class F>
+    void                                    playGlobalSound(const F& load);
     Tempest::SoundDevice                    sndDev;
     bool                                    soundOutputPaused = false;
     std::unordered_map<std::string,SoundFx> sndFxCache;
