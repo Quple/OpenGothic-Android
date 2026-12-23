@@ -422,6 +422,13 @@ void DirectMemory::eventDialogUpdate(Npc* npc, Npc* player, const std::vector<Ga
       }
     return;
     }
+  if(!dlgOpen) {
+    // ZS_TALK_LOOP of 2.0 ends the talk only after it has seen the character of oCInformationManager once. The original runs the loop
+    // when the dialog opens, before its first line; here the lines are in the queue already and a talk without a choice was over
+    // before the first loop: it waited for ever, the player could not move (Jorn on the beach)
+    if(auto* seen = vm.find_symbol_by_name("ZSTALKBUGFIX2"); seen!=nullptr && seen->type()==zenkit::DaedalusDataType::INT && !seen->is_const())
+      seen->set_int(1);
+    }
   dlgOpen = true;
 
   std::string key = active ? "+" : "-";
