@@ -66,6 +66,22 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::EquipBestWeapons,
     HookAdr::UnequipItem,
     HookAdr::DropUnconscious,
+    HookAdr::MenuEnabled,
+    HookAdr::GodMode,
+    HookAdr::TradeBegin,
+    HookAdr::DialogChoicesReset,
+    HookAdr::ArrowCollision,
+    HookAdr::ItemInitByScript,
+    HookAdr::ItemGetDescription,
+    HookAdr::ItemStateFunc,
+    HookAdr::ItemRender,
+    HookAdr::PickLockBreak,
+    HookAdr::DoDie,
+    HookAdr::ShootArrow,
+    HookAdr::OpenDeadNpc,
+    0x724D41,   // PickLockBreak in oCMobLockable::PickLock of the AI, the same function of the scripts
+    0x749393,   // oCNpc::PutInInv: the description of the item (ItemInitByScript and ItemGetDescription do it)
+    0x707C99,   // oCItemContainer::Draw: the flag for ItemRender, isUnreadDocument is asked only for the inventory
     };
   return answered.find(address)!=answered.end();
   }
@@ -96,7 +112,8 @@ bool DirectMemory::cutsceneMenuBlocked() {
   HookRegs regs;
   regs.eax = (inCamera() || inFinalBoards()) ? 1 : 0;
   fireHook(HookAdr::CutsceneMenu,regs);
-  return regs.eax!=0;
+  bool save = true;
+  return regs.eax!=0 || !menuEnabled(save);
   }
 
 bool DirectMemory::cutsceneStatusHidden() {

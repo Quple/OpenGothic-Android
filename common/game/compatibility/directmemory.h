@@ -102,6 +102,19 @@ class DirectMemory {
     bool        canParadeJump (Npc& npc, Npc& enemy);
     bool        canFocusNpc(Npc& npc, bool armed);
     bool        showFocusBar(Npc& npc);
+    // the hooks of the scripts of Archolos 2.0, see directmemory_archolos2.cpp
+    bool        eventNpcDie(Npc& npc);
+    bool        eventOpenDeadNpc(Npc& body);
+    void        eventItemDescription(const std::shared_ptr<zenkit::IItem>& item, bool created);
+    void        eventItemUse(Item& item);
+    bool        isUnreadDocument(const Item& item);
+    int         lockPickBreakLimit(int limit);
+    bool        eventArrowHit(Npc& target, Npc& offender);
+    void        eventShootArrow(Npc& npc);
+    bool        menuEnabled(bool& save);
+    void        eventTradeBegin();
+    void        eventGodMode();
+    void        eventDialogUpdate(Npc* npc, Npc* player, const std::vector<GameScript::DlgChoice>& choices, bool active, int selection);
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
     bool        saveDisabled() const { return saveOff; }
     bool        loadDisabled() const { return loadOff; }
@@ -202,6 +215,17 @@ class DirectMemory {
       zenkit::DaedalusSymbol* canParadeJump    = nullptr;
       };
     UnionCalls  unionCalls;
+    // the dialog as oCInformationManager
+    ptr32_t              infoManager = 0;
+    ptr32_t              dlgView     = 0;      // zCViewDialogChoice
+    bool                 dlgOpen     = false;
+    std::string          dlgKey;
+    std::vector<ptr32_t> dlgMemory;
+    std::vector<ptr32_t> dlgTexts;             // zString with a buffer of its own
+    void        setupArcholos2Functions();
+    void        freeDialogView();
+    int32_t     memberOffset(std::string_view name);
+    void        writeMember(ptr32_t object, std::string_view name, int32_t value);
     void        setupUnionCallbacks();
     void        tickUnionCallbacks();
     bool        unionCondition(zenkit::DaedalusSymbol* fn, bool fallback, Npc* self = nullptr, Npc* other = nullptr);

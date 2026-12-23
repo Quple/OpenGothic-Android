@@ -117,7 +117,7 @@ class GameScript final {
     bool         dmaDialogCameraOff() const;
     bool         dmaTrialogFinishPending() const;
     bool         dmaUnderwaterPickup() const;
-    bool         dmaSaveDisabled() const;
+    bool         dmaSaveDisabled();
     bool         dmaLoadDisabled() const;
     bool         dmaInCamera() const;
     bool         dmaCutsceneMenuBlocked() const;
@@ -151,6 +151,17 @@ class GameScript final {
     bool         dmaForceUntransform();
     bool         dmaCanUntransform();
     bool         dmaHasParadeRules() const;
+    bool         dmaNpcDie(Npc& npc);
+    bool         dmaCanOpenDead(Npc& body);
+    void         dmaItemDescription(const Item& item);
+    void         dmaItemUse(Item& item);
+    bool         dmaIsUnreadDocument(const Item& item);
+    int          dmaLockPickBreakLimit(int limit);
+    bool         dmaArrowHit(Npc& target, Npc& offender);
+    void         dmaShootArrow(Npc& npc);
+    void         dmaTradeBegin();
+    void         dmaGodMode();
+    void         dmaDialogUpdate(Npc* npc, Npc* player, const std::vector<DlgChoice>& choices, bool active, int selection);
     bool         dmaCanParadeBlock(Npc& npc, Npc& enemy);
     bool         dmaCanParadeJump(Npc& npc, Npc& enemy);
     bool         dmaInFinalBoards() const;

@@ -49,6 +49,17 @@ void AnimationSolver::load(Serialize &fin) {
   }
 
 void AnimationSolver::setSkeleton(const Skeleton *sk) {
+  if(baseSk==nullptr && sk!=nullptr) {
+    // the overlays that the script has set before the visual, see addOverlay
+    for(size_t i=0; i<overlay.size();) {
+      if(overlay[i].skeleton->nodes.size()==sk->nodes.size()) {
+        ++i;
+        continue;
+        }
+      Log::d("overlay '", overlay[i].skeleton->name(), "' is not compatible with the skeleton and is skipped");
+      overlay.erase(overlay.begin()+int(i));
+      }
+    }
   baseSk = sk;
   invalidateCache();
   }
@@ -63,8 +74,9 @@ bool AnimationSolver::hasOverlay(const Skeleton* sk) const {
 void AnimationSolver::addOverlay(const Skeleton* sk, uint64_t time) {
   if(sk==nullptr)
     return;
-  // incompatible overlay
-  if(baseSk==nullptr || sk->nodes.size()!=baseSk->nodes.size()) {
+  // incompatible overlay. A character without a visual keeps the overlay until it gets one (oCNpc::activeOverlays of the original):
+  // B_SetAttributesToLevel of Archolos 2.0 takes the blows of the fists from every human before Mdl_SetVisual of its instance
+  if(baseSk!=nullptr && sk->nodes.size()!=baseSk->nodes.size()) {
     Log::d("overlay '", sk->name(), "' is not compatible with the skeleton and is skipped");
     return;
     }

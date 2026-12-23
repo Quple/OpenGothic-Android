@@ -197,6 +197,7 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
   setupUiFunctions();
   setupFontFunctions();
   setupNpcFunctions();
+  setupArcholos2Functions();
   setupWorldFunctions();
 
   // various

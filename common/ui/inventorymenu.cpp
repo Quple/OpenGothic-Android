@@ -205,11 +205,12 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
+  pl.world().script().dmaTradeBegin();
   }
 
 bool InventoryMenu::ransack(Npc &pl, Npc &tr) {
   infoItem.reset();
-  if(pl.isDown())
+  if(pl.isDown() || !pl.world().script().dmaCanOpenDead(tr))
     return false;
   auto it = tr.inventory().iterator(Inventory::T_Ransack);
   if(!it.isValid())
@@ -831,6 +832,15 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
     renderer.drawItem(x-dsz, y-dsz, slotSize().w+2*dsz, slotSize().h+2*dsz, *it);
 #endif
     } else {
+    // CoM 2.0: the label of a document that was not read, in the corner of the slot (from 250 to 2250 of 8192)
+    if(player!=nullptr && page.is(&player->inventory()) && player->world().script().dmaIsUnreadDocument(*it)) {
+      if(auto* label = Resources::loadTexture("READ_DOCS_LABEL.TGA")) {
+        const auto sz = slotSize();
+        p.setBrush(Brush(*label,Painter::Alpha));
+        p.drawRect(x+sz.w*250/8192,y+sz.h*250/8192,sz.w*2000/8192,sz.h*2000/8192,0,0,label->w(),label->h());
+        }
+      }
+
     auto fnt = Resources::font(scale);
 
     if(it.count()>1) {
@@ -1411,6 +1421,8 @@ void InventoryMenu::syncScriptCategory(bool reset) {
   }
 
 void InventoryMenu::updateItemInfo(const Item& item) {
+  if(player!=nullptr)
+    player->world().script().dmaItemDescription(item);
   if(player==nullptr || infoItem.lock()==item.handlePtr())
     return;
   player->world().script().dmaItemInfo(item);

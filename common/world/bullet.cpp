@@ -150,6 +150,9 @@ void Bullet::onCollide(zenkit::MaterialGroup matId) {
 bool Bullet::onCollide(Npc& npc) {
   if(&npc==origin() || isFinished())
     return false;
+  // CoM 2.0: the arrow does not hit a companion of the player and who the scripts do not let hit
+  if(ow!=nullptr && !isSpell() && !wrld->script().dmaArrowHit(npc,*ow))
+    return false;
 
   if(ow!=nullptr) {
     // no damage between ally npc's, only emit pfx effect
