@@ -368,6 +368,7 @@ GameMenu::GameMenu(MenuRoot &owner, KeyCodec& keyCodec, zenkit::DaedalusVm& vm, 
   initItems();
   initLogSections();
 #ifdef OPENGOTHIC_TOUCH_UI
+  scanPolish(); // the main menu says the language, the menus under it have not always a word to tell it by
   if(savesKind>=0)
     saves.reset(new SaveScreen(savesKind==0 ? SaveScreen::Load : SaveScreen::Save,scanPolish()));
 #endif
@@ -636,7 +637,130 @@ std::vector<uint32_t> GameMenu::touchRows() const {
   return rows;
   }
 
+/// A text that belongs to the page itself: no button, no name of an option
+bool GameMenu::isPageNote(uint32_t index) const {
+  const auto& it = hItems[index];
+  if(!it.handle || !it.visible || it.handle->type!=zenkit::MenuItemType::TEXT || it.handle->text[0].empty() ||
+     isHidden(it.handle) || isSelectable(it.handle) || isHorSelectable(it.handle))
+    return false;
+  for(const auto& c:hItems) {
+    // the name of an option that has none in its own item, see touchRowLabel
+    if(c.handle && c.visible && isSelectable(c.handle) && c.handle->text[0].empty() &&
+       c.handle->pos_x>it.handle->pos_x && std::abs(c.handle->pos_y-it.handle->pos_y)<350)
+      return false;
+    }
+  return true;
+  }
+
+bool GameMenu::isPage() const {
+  if(!touch.list || embedded)
+    return false;
+  const auto rows = touchRows();
+  if(rows.empty())
+    return false;
+
+  bool options = false;
+  int  top     = int(scriptDiv);
+  for(auto r:rows) {
+    const auto& h = hItems[touchControl(r)].handle;
+    top = std::min(top,hItems[r].handle->pos_y);
+    if(h->type==zenkit::MenuItemType::SLIDER || h->type==zenkit::MenuItemType::INPUT)
+      return false;
+    options |= h->type==zenkit::MenuItemType::CHOICEBOX;
+    }
+  // the rows have to be far enough from each other for a finger
+  for(auto a:rows)
+    for(auto b:rows) {
+      const auto& l = hItems[a].handle;
+      const auto& r = hItems[b].handle;
+      if(a!=b && std::abs(l->pos_y-r->pos_y)<400 && std::abs(l->pos_x-r->pos_x)<2000)
+        return false;
+      }
+
+  int notes = 0, headline = 0;
+  for(uint32_t i=0; i<zenkit::IMenu::item_count; ++i) {
+    const auto& it = hItems[i];
+    if(it.handle && it.visible && it.handle->type==zenkit::MenuItemType::TEXT && it.handle->text[0].empty() &&
+       it.img!=nullptr && it.img->w()>=256 && !isHidden(it.handle) && !isSelectable(it.handle))
+      return false;   // the logo of the game: the main menu
+    if(!isPageNote(i))
+      continue;
+    if(it.handle->pos_y<=top)
+      ++headline; else
+      ++notes;
+    }
+  return notes>0 || (!options && headline>0);
+  }
+
+std::vector<GameMenu::PageItem> GameMenu::pageItems() const {
+  const float W  = float(w());
+  const float H  = float(h());
+  const float cw = std::min(W*0.96f,H*1.55f);
+  const float x0 = (W-cw)/2;
+  auto X = [&](int v) { return int(x0+float(v)/scriptDiv*cw); };
+  auto Y = [&](int v) { return int(H*(0.035f+float(v+750)/(scriptDiv+750.f)*0.92f)); };
+  const int line = int(H*0.054f);
+
+  const auto rows = touchRows();
+  std::vector<PageItem> ret;
+  for(uint32_t i=0; i<zenkit::IMenu::item_count; ++i) {
+    const bool row = std::find(rows.begin(),rows.end(),i)!=rows.end();
+    if(!row && !isPageNote(i))
+      continue;
+    const auto& h = hItems[i].handle;
+    PageItem it;
+    it.index   = i;
+    it.control = row ? touchControl(i) : i;
+    it.row     = row;
+    it.text.x  = X(h->pos_x);
+    it.text.y  = Y(h->pos_y);
+    it.text.w  = h->dim_x>0 ? int(float(h->dim_x)/scriptDiv*cw) : std::max(1,X(int(scriptDiv))-it.text.x);
+    it.text.h  = line;
+    if(!row && h->pos_y<0) {
+      // the headline, its place in the script fits the font of the original
+      it.text.x = int(x0);
+      it.text.w = int(cw);
+      }
+    if(it.control!=i) {
+      const auto& c = hItems[it.control].handle;
+      it.value.x = X(c->pos_x);
+      it.value.y = Y(c->pos_y);
+      it.value.w = c->dim_x>0 ? int(float(c->dim_x)/scriptDiv*cw) :
+                   X(c->pos_x<int(scriptDiv/2) ? int(scriptDiv)-c->pos_x : int(scriptDiv))-it.value.x;
+      it.value.h = line;
+      }
+    ret.push_back(it);
+    }
+  return ret;
+  }
+
+int GameMenu::pageRowAt(float px, float py) const {
+  int   ret  = -1;
+  float best = 0;
+  auto test = [&](const PageItem& it, const Rect& r) {
+    if(r.w<=0)
+      return;
+    const float dy = std::abs(py-float(r.y+r.h/2))/float(r.h);
+    const float dx = std::abs(px-float(r.x+r.w/2))/float(r.w);
+    if(dy>1.f || dx>0.6f)
+      return;
+    const float d = dy+dx*2.f;
+    if(ret<0 || d<best) {
+      ret  = int(it.index);
+      best = d;
+      }
+    };
+  for(auto& it:pageItems())
+    if(it.row) {
+      test(it,it.text);
+      test(it,it.value);
+      }
+  return ret;
+  }
+
 int GameMenu::touchRowAt(float px, float py) const {
+  if(isPage())
+    return pageRowAt(px,py);
   if(!embedded && isButtonList()) {
     const auto m = mainRows();
     if(px<float(w())*0.04f || px>float(w())*0.34f)
@@ -780,6 +904,8 @@ void GameMenu::mobileScroll(float dy) {
     }
   if(touch.consumed || ctrlInput!=nullptr)
     return;
+  if(isPage())
+    return;
   if(!touch.list) {
     onKeyboard(dy<0 ? KeyCodec::Back : KeyCodec::Forward);
     return;
@@ -818,7 +944,12 @@ void GameMenu::mobileTap(float px, float py) {
   if(control.handle->type==zenkit::MenuItemType::SLIDER)
     return;
   if(control.handle->type==zenkit::MenuItemType::CHOICEBOX) {
-    const float mid = embedded ? float(panelGeom().valueR)-float(w())*0.12f : float(w())*TouchChoiceMid;
+    float mid = embedded ? float(panelGeom().valueR)-float(w())*0.12f : float(w())*TouchChoiceMid;
+    if(isPage()) {
+      for(auto& it:pageItems())
+        if(it.index==uint32_t(row))
+          mid = float(it.value.x+it.value.w/2);
+      }
     int         dir = px<mid ? -1 : 1;
     if(embedded && strEnumSize(control.handle->text[0])==2) {
       // a switch: a tap changes it, whatever the place
@@ -879,7 +1010,90 @@ void touchFrame(Painter& p, int x, int y, int w, int h, int th, const Color& bor
   }
 }
 
+void GameMenu::paintPage(Painter& p) {
+  const int   W  = w();
+  const int   H  = h();
+  const float ms = std::min(float(W)/1000.f,float(H)/540.f);
+  p.setBrush(Brush(Color(0.f,0.f,0.f,0.82f)));
+  p.drawRect(0,0,W,H);
+
+  // the size of the letters follows the page, not the font of the game: the lines of the script stand close to each other
+  auto fontFor = [&](const Item& item, Resources::FontType type) {
+    const auto&  name  = item.handle->fontname;
+    const bool   small = name.find("10")!=std::string::npos;
+    auto         fnt   = Resources::font(name,type,1.f);
+    const float  px    = float(H)*(small ? 0.040f : 0.050f);
+    fnt.setScale(px/float(std::max(1,fnt.pixelSize())));
+    return fnt;
+    };
+  auto line = [&](GthFont fnt, const Rect& r, std::string_view txt, bool center) {
+    const int tw = fnt.textSize(txt).w;
+    if(tw>r.w && tw>0) {
+      const float px = float(fnt.pixelSize())*std::max(0.5f,float(r.w)/float(tw));
+      fnt.setScale(1.f);
+      fnt.setScale(px/float(std::max(1,fnt.pixelSize())));
+      }
+    const int x = center ? r.x+(r.w-fnt.textSize(txt).w)/2 : r.x;
+    fnt.drawText(p,x,r.y+r.h/2+fnt.pixelSize()/2,txt);
+    return x;
+    };
+
+  int bottom = 0;
+  for(auto& it:pageItems()) {
+    auto&       item     = hItems[it.index];
+    const auto& flags    = item.handle->flags;
+    const bool  selected = it.row && &item==selectedItem();
+    const auto  type     = it.row && !isEnabled(item.handle) ? Resources::FontType::Disabled :
+                           (selected ? Resources::FontType::Hi : Resources::FontType::Normal);
+    auto        fnt      = fontFor(item,type);
+    const bool  center   = (flags & zenkit::MenuItemFlag::CENTERED) && (item.handle->dim_x>0 || item.handle->pos_y<0);
+    bottom = std::max(bottom,it.text.y);
+
+    if(!it.row) {
+      if(flags & zenkit::MenuItemFlag::MULTILINE)
+        fnt.drawText(p,it.text.x,it.text.y+fnt.pixelSize(),it.text.w,H-it.text.y,item.handle->text[0],center ? AlignHCenter : NoAlign); else
+        line(fnt,it.text,item.handle->text[0],center);
+      continue;
+      }
+
+    const std::string label = touchRowLabel(it.index,it.control);
+    const int         x     = line(fnt,it.text,label,center);
+    if(it.control==it.index) {
+      if(selected)
+        touchDiamond(p,float(x)-14.f*ms,float(it.text.y+it.text.h/2),5.f*ms,Gold);
+      continue;
+      }
+
+    // the value of the option
+    auto&       control = hItems[it.control];
+    const auto& r       = it.value;
+    const int   th      = std::max(2,int(2*ms));
+    const int   yc      = r.y+r.h/2;
+    getText(control,textBuf);
+    touchFrame(p,r.x,r.y,r.w,r.h,th,selected ? Gold : GoldSoft,Color(0.02f,0.03f,0.05f,0.82f));
+    const int arrow = int(26*ms);
+    auto      val   = fontFor(item,type);
+    line(val,Rect(r.x+arrow,r.y,r.w-2*arrow,r.h),textBuf.data(),true);
+    touchStroke(p,float(r.x)+16.f*ms,float(yc)-6.f*ms,float(r.x)+10.f*ms,float(yc),2.f*ms,Gold);
+    touchStroke(p,float(r.x)+10.f*ms,float(yc),float(r.x)+16.f*ms,float(yc)+6.f*ms,2.f*ms,Gold);
+    touchStroke(p,float(r.x+r.w)-16.f*ms,float(yc)-6.f*ms,float(r.x+r.w)-10.f*ms,float(yc),2.f*ms,Gold);
+    touchStroke(p,float(r.x+r.w)-10.f*ms,float(yc),float(r.x+r.w)-16.f*ms,float(yc)+6.f*ms,2.f*ms,Gold);
+    }
+
+  // the second text of the selected item is its description
+  if(auto sel=selectedItem(); sel!=nullptr && sel->handle->type==zenkit::MenuItemType::TEXT && !sel->handle->text[1].empty() &&
+     bottom<int(float(H)*0.80f)) {
+    auto fnt = Resources::font(Resources::FontType::Normal,1.f);
+    fnt.setScale(float(H)*0.038f/float(std::max(1,fnt.pixelSize())));
+    line(fnt,Rect(int(float(W)*0.05f),int(float(H)*0.89f),int(float(W)*0.80f),int(float(H)*0.05f)),sel->handle->text[1],true);
+    }
+  }
+
 void GameMenu::paintTouch(Painter& p) {
+  if(isPage()) {
+    paintPage(p);
+    return;
+    }
   if(isButtonList()) {
     paintMainList(p);
     return;

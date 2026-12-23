@@ -130,6 +130,21 @@ class GameMenu : public Tempest::Widget {
       std::vector<const Tempest::Texture2d*> imgTex;
       };
     bool                                  isButtonList() const;
+
+    /// The menus that explain something (Hardcore of CoM 2.0, "Are you sure?") are drawn as a page: every text and every button at the
+    /// place that the script has given to it
+    struct PageItem {
+      uint32_t      index   = 0;
+      uint32_t      control = 0;      // the item with the value of a row
+      bool          row     = false;  // can be touched
+      Tempest::Rect text;
+      Tempest::Rect value;
+      };
+    bool                                  isPage() const;
+    bool                                  isPageNote(uint32_t index) const;
+    std::vector<PageItem>                 pageItems() const;
+    int                                   pageRowAt(float x, float y) const;
+    void                                  paintPage(Tempest::Painter& p);
     MainRows                              mainRows() const;
     int                                   visibleRows() const;
     void                                  paintMainList(Tempest::Painter& p);
