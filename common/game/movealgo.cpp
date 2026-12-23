@@ -191,7 +191,17 @@ static void logHeroMove(Npc& npc, const char* what, const Tempest::Vec3& pos, fl
   Tempest::Log::d("[move] ", what, " at ", pos.x, " ", pos.y, " ", pos.z, " ground ", gValid ? ground : -99999.f, " dY ", dY, " state ", state);
   }
 
+/// Below every world of the games: nothing is there to stand on
+static constexpr float BottomOfWorlds = -500000.f;
+
 bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
+  if(npc.position().y<BottomOfWorlds) {
+    // The scripts put the player at a point without a ground (CoM hides him at TOT2 while the slides of the ending are shown):
+    // he fell for minutes, until the numbers were too long for the log and the game ended in the middle of the ending
+    clearSpeed();
+    return true;
+    }
+
   if(flags==ClimbUp) {
     tickClimb(dt);
     return true;
