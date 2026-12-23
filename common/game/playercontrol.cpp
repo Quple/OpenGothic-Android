@@ -1225,8 +1225,7 @@ void PlayerControl::processAutoRotate(Npc& pl, float& rot, uint64_t dt) {
       }
     else if(!pl.isAttack()) {
       auto  dp   = other->centerPosition() - pl.centerPosition();
-      auto  gl   = pl.guild();
-      float step = float(pl.world().script().guildVal().turn_speed[gl]);
+      float step = pl.turnSpeed();
       if(actrl[ActGeneric])
         step*=2.f;
       pl.rotateTo(dp.x,dp.z,step,AnimationSolver::TurnType::Std,dt);
@@ -1240,8 +1239,7 @@ void PlayerControl::processLockRotate(Npc& pl, float& rot, uint64_t dt) {
   if(lockedNpc==nullptr)
     return;
   auto  dp   = lockedNpc->centerPosition() - pl.centerPosition();
-  auto  gl   = pl.guild();
-  float step = float(pl.world().script().guildVal().turn_speed[gl])*2.f;
+  float step = pl.turnSpeed()*2.f;
   step = std::max(step,LockTurnSpeed);
   pl.rotateTo(dp.x,dp.z,step,AnimationSolver::TurnType::Std,dt);
   rot = pl.rotation();

@@ -77,6 +77,8 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::ItemRender,
     HookAdr::PickLockBreak,
     HookAdr::DoDie,
+    HookAdr::PlayerStatusCondition,
+    0x6C356C,   // the end of PlayerStatusCondition: only the life is drawn
     HookAdr::ShootArrow,
     HookAdr::OpenDeadNpc,
     0x724D41,   // PickLockBreak in oCMobLockable::PickLock of the AI, the same function of the scripts

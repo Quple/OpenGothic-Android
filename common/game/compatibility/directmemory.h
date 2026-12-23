@@ -93,6 +93,8 @@ class DirectMemory {
     bool        hidesPartyFocus() const;
     // the callbacks of the engine patch of Archolos 2.0, see directmemory_union.cpp
     bool        hasUnionCallbacks() const { return unionCalls.active; }
+    /// CoM 2.0 (Npc_SetTurnSpeedModifier): a faster or a slower character also turns so
+    bool        isTurnWithTime() const { return turnFollowsTime; }
     bool        canOpenInventory();
     bool        canShowManaBar();
     bool        canProgressTime();
@@ -124,6 +126,7 @@ class DirectMemory {
     bool        cutsceneStatusHidden();
     /// oCGame.showPlayerStatus: the scripts set it to 0 to hide the status of the player (the bars, the focus)
     bool        playerStatusShown() const { return memGame.SHOWPLAYERSTATUS!=0; }
+    bool        alwaysShowHpBar();
     void        eventDialogMessage(std::string& name, uint32_t& color, bool& bottom, bool playerLine);
     /// who OTHER was in the last command that AI_Function ran (for the developer tests)
     const std::string& lastCallOther() const { return lastCallOtherName; }
@@ -224,6 +227,7 @@ class DirectMemory {
     std::vector<ptr32_t> dlgMemory;
     std::vector<ptr32_t> dlgTexts;             // zString with a buffer of its own
     void        setupArcholos2Functions();
+    bool        turnFollowsTime = false;
     void        setupLogSections();
     // what the scripts write into the lists and the texts of the log menu (the bestiary, the wanted posters)
     std::vector<GameScript::LogCard>             logList;

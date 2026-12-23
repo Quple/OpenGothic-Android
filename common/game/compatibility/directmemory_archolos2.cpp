@@ -8,6 +8,7 @@
 #include "gothic.h"
 #include "hookaddresses.h"
 #include "logbudget.h"
+#include "graphics/visualfx.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
@@ -43,6 +44,34 @@ void DirectMemory::setupArcholos2Functions() {
     if(const VisualFx* vfx = Gothic::inst().loadVisualFx(name))
       npc->stopEffect(*vfx);
     });
+
+  // oCNpc::AddEffect(name, target): the fire on a burning man, the weakness, the time that a spell slows, the lights of the magic path
+  const ptr32_t OCNPC__ADDEFFECT = 0x759530;
+  cpu.register_thiscall(OCNPC__ADDEFFECT,[npcAt](ptr32_t self, std::string name, ptr32_t target) {
+    auto* npc = npcAt(self);
+    if(npc==nullptr || name.empty())
+      return;
+    const VisualFx* vfx = Gothic::inst().loadVisualFx(name);
+    if(vfx==nullptr) {
+      Log::e("DMA: oCNpc::AddEffect: no effect \"",name,"\"");
+      return;
+      }
+    auto* to = npcAt(target);
+    npc->startEffect(to!=nullptr ? *to : *npc,*vfx);
+    });
+
+  // oCNpc::DropUnconscious(azimuth, attacker): the fire and the other magic of 2.0 knock a man out instead of killing him
+  const ptr32_t OCNPC__DROPUNCONSCIOUS = 0x735EB0;
+  cpu.register_thiscall(OCNPC__DROPUNCONSCIOUS,[npcAt](ptr32_t self, int32_t /*azimuth, a float*/, ptr32_t attacker) {
+    if(auto* npc = npcAt(self))
+      npc->dropUnconscious(npcAt(attacker));
+    });
+
+  // the turn of a character follows the speed of his time, see Npc::turnSpeed
+  if(auto* sym = vm.find_symbol_by_name("NPC_SETTURNSPEEDMODIFIER"); sym!=nullptr && sym->type()==zenkit::DaedalusDataType::FUNCTION) {
+    turnFollowsTime = true;
+    vm.override_function("NPC_SETTURNSPEEDMODIFIER",[](std::shared_ptr<zenkit::INpc> /*npc*/, int32_t /*modifier, a float*/) {});
+    }
 
   // zCActiveSnd::RemoveSoundByVobSlot(vob, slot): the sounds that this character makes now
   const ptr32_t ZCACTIVESND__REMOVESOUNDBYVOBSLOT = 0x4F7440;
@@ -216,6 +245,14 @@ bool DirectMemory::menuEnabled(bool& save) {
   save = mem32.readInt(ptr)!=0;
   mem32.free(ptr);
   return r.eax!=0;
+  }
+
+/// PLAYERSTATUSCONDITION_HOOK: the life of the player is drawn also when his status is hidden (SetAlwaysShowHPBar)
+bool DirectMemory::alwaysShowHpBar() {
+  if(!hasHook(HookAdr::PlayerStatusCondition))
+    return false;
+  auto* s = vm.find_symbol_by_name("ALWAYSSHOWHPBAR");
+  return s!=nullptr && s->type()==zenkit::DaedalusDataType::INT && s->get_int()!=0;
   }
 
 void DirectMemory::eventTradeBegin() {
