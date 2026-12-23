@@ -468,15 +468,30 @@ final class SteamSession implements Closeable {
 
     /**
      * The files of the Windows version of the game go to the folder, in the language that was chosen (the name that Steam
-     * gives it, "polish"). An interrupted download goes on from what is there.
+     * gives it, "polish"). An interrupted download goes on from what is there. depots: the packages of the version (branch) and of
+     * the addons that the player has chosen (SteamApp.select), empty: all that the library finds for the language.
      */
-    void download(int appId, java.io.File dir, boolean verify, String language, final Progress progress) throws Failure {
+    void download(int appId, java.io.File dir, boolean verify, String language, String branch, List<Integer> depots,
+                  final Progress progress) throws Failure {
         List<License> list = await(licenses, 30, "Steam did not give the list of the licenses.");
         final CompletableFuture<Void> done = new CompletableFuture<>();
         final Failure[] failed = {null};
 
         // the library tells the part of a depot, never the part of the game: the game is the sum of its depots
-        final Map<Integer, Long> sizes = new java.util.HashMap<>(depotSizes(appId, language));
+        final Map<Integer, Long> sizes = new java.util.HashMap<>();
+        try {
+            SteamApp app = app(appId, false);
+            for (SteamApp.Depot depot : app.depots) {
+                Long size = depot.sizes.get(branch);
+                boolean wanted = depots.isEmpty() ? depot.dlc == 0 && (depot.language.isEmpty() || depot.language.equals(language))
+                        : depots.contains(depot.id);
+                if (wanted && size != null && size > 0)
+                    sizes.put(depot.id, size);
+            }
+        } catch (Failure e) {
+            Log.w(TAG, "sizes of the depots: " + e.getMessage());   // the whole is learned on the way
+        }
+        Log.i(TAG, "depots of " + appId + " (" + branch + "): " + sizes);
         final Map<Integer, Float> parts = new java.util.HashMap<>();
         final Object lock = new Object();
         final Runnable report = () -> {
@@ -561,9 +576,9 @@ final class SteamSession implements Closeable {
             d.addListener(listener);
             // the game, the files of Windows and every architecture, in the language that the player has chosen:
             // what has no language (the world, the textures) comes with it
-            d.add(new AppItem(appId, false, dir.getAbsolutePath(), null, null,
+            d.add(new AppItem(appId, false, dir.getAbsolutePath(), branch, null,
                     false, "windows", true, null, false, language, false,
-                    Collections.<Integer>emptyList(), Collections.<Long>emptyList(), verify, false));
+                    depots, Collections.<Long>emptyList(), verify, false));
             d.finishAdding();
             final long started = System.currentTimeMillis();
             while (!done.isDone() && running) {
@@ -597,46 +612,102 @@ final class SteamSession implements Closeable {
         }
     }
 
-    /**
-     * The sizes of the depots that this download takes, from the information of the app: the Windows ones and those of the chosen
-     * language (or of none). It is a guess of the library's own choice, an empty answer only means that the whole is learned on the way.
-     */
-    private Map<Integer, Long> depotSizes(int appId, String language) {
-        Map<Integer, Long> ret = new java.util.HashMap<>();
-        try {
-            Long token = apps.picsGetAccessTokens(appId).toFuture().get(30, TimeUnit.SECONDS).getAppTokens().get(appId);
-            PICSRequest request = new PICSRequest(appId, token != null ? token : 0L);
-            for (PICSProductInfoCallback c : apps.picsGetProductInfo(request).toFuture().get(30, TimeUnit.SECONDS).getResults()) {
-                PICSProductInfo info = c.getApps().get(appId);
-                if (info == null)
-                    continue;
-                for (KeyValue depot : info.getKeyValues().get("depots").getChildren()) {
-                    int id;
-                    try {
-                        id = Integer.parseInt(depot.getName());
-                    } catch (NumberFormatException e) {
-                        continue;   // "branches" and the like
-                    }
-                    KeyValue config = depot.get("config");
-                    String os = config.get("oslist").getValue();
-                    String lang = config.get("language").getValue();
-                    String low = config.get("lowviolence").getValue();
-                    if (os != null && !os.isEmpty() && !os.contains("windows"))
-                        continue;
-                    if (lang != null && !lang.isEmpty() && !lang.equals(language))
-                        continue;
-                    if ("1".equals(low))
-                        continue;
-                    long size = depot.get("manifests").get("public").get("size").asLong(0);
-                    if (size > 0)
-                        ret.put(id, size);
-                }
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "sizes of the depots: " + e);
+    /** The information of an app of Steam that anyone can read: its versions, its packages and its addons. */
+    SteamApp app(int appId, boolean ownership) throws Failure {
+        SteamApp ret = new SteamApp();
+        KeyValue info = productInfo(Collections.singletonList(appId)).get(appId);
+        if (info == null)
+            throw new Failure("Steam did not give the information of the game.", false);
+        fill(ret, info);
+
+        Set<Integer> dlcs = new java.util.TreeSet<>();
+        for (SteamApp.Depot d : ret.depots) {
+            if (d.dlc != 0)
+                dlcs.add(d.dlc);
         }
-        Log.i(TAG, "depots of " + appId + ": " + ret);
+        if (dlcs.isEmpty())
+            return ret;
+        String game = text(info.get("common").get("name"));
+        Map<Integer, KeyValue> infos = productInfo(new ArrayList<>(dlcs));
+        Set<Integer> have = ownership ? owned(dlcs) : Collections.<Integer>emptySet();
+        for (int id : dlcs) {
+            SteamApp.Dlc d = new SteamApp.Dlc();
+            d.appId = id;
+            KeyValue k = infos.get(id);
+            String name = k != null ? text(k.get("common").get("name")) : "";
+            d.name = name.isEmpty() ? "DLC " + id : SteamApp.shortName(name, game);
+            d.owned = have.contains(id);
+            ret.dlcs.add(d);
+        }
         return ret;
+    }
+
+    private Map<Integer, KeyValue> productInfo(List<Integer> ids) throws Failure {
+        Map<Integer, KeyValue> ret = new java.util.HashMap<>();
+        try {
+            Map<Integer, Long> tokens = apps.picsGetAccessTokens(ids, Collections.<Integer>emptyList()).toFuture()
+                    .get(30, TimeUnit.SECONDS).getAppTokens();
+            List<PICSRequest> requests = new ArrayList<>();
+            for (int id : ids) {
+                Long token = tokens.get(id);
+                requests.add(new PICSRequest(id, token != null ? token : 0L));
+            }
+            for (PICSProductInfoCallback c : apps.picsGetProductInfo(requests, Collections.<PICSRequest>emptyList()).toFuture()
+                    .get(30, TimeUnit.SECONDS).getResults()) {
+                for (Map.Entry<Integer, PICSProductInfo> e : c.getApps().entrySet())
+                    ret.put(e.getKey(), e.getValue().getKeyValues());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Failure("Interrupted.", false);
+        } catch (Exception e) {
+            throw explain(e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e);
+        }
+        return ret;
+    }
+
+    private static String text(KeyValue k) {
+        return k != null && k.getValue() != null ? k.getValue() : "";
+    }
+
+    /** The Windows packages of the app in every version. */
+    static void fill(SteamApp ret, KeyValue info) {
+        for (KeyValue depot : info.get("depots").getChildren()) {
+            if ("branches".equals(depot.getName())) {
+                for (KeyValue b : depot.getChildren()) {
+                    // a version with a password is only for the ones who know it
+                    if ("1".equals(text(b.get("pwdrequired"))))
+                        continue;
+                    SteamApp.Branch branch = new SteamApp.Branch();
+                    branch.name = b.getName();
+                    branch.description = text(b.get("description"));
+                    branch.time = b.get("timeupdated").asLong(0);
+                    ret.branches.add(branch);
+                }
+                continue;
+            }
+            SteamApp.Depot d = new SteamApp.Depot();
+            try {
+                d.id = Integer.parseInt(depot.getName());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            KeyValue config = depot.get("config");
+            String os = text(config.get("oslist"));
+            // the libraries of Windows that the games share, the files of the Steam Deck and the cut versions are not for us
+            if ((!os.isEmpty() && !os.contains("windows")) || "1".equals(text(depot.get("sharedinstall")))
+                    || "1".equals(text(config.get("steamdeck"))) || "1".equals(text(config.get("lowviolence"))))
+                continue;
+            d.language = text(config.get("language"));
+            d.dlc = depot.get("dlcappid").asInteger(0);
+            for (KeyValue m : depot.get("manifests").getChildren()) {
+                // a manifest without a size is an older form of the same: -1, there is something but it is not known how much
+                String size = text(m.get("size"));
+                d.sizes.put(m.getName(), size.isEmpty() ? -1L : m.get("size").asLong(0));
+            }
+            if (!d.sizes.isEmpty())
+                ret.depots.add(d);
+        }
     }
 
     /** Stops what is going on, the files stay for the next try. */

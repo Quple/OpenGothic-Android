@@ -1095,9 +1095,11 @@ public final class LauncherActivity extends Activity {
                 setChip(c, importText, 0x33c9a24a, 0xffe7c873);
                 setPrimary(c, "...", false, false);
             } else if (installed) {
-                setChip(c, "✓  " + Texts.t("Installed", "Zainstalowane") + (isLinked(i) ? Texts.t(" (your folder)", " (twój folder)") : ""),
+                setChip(c, "✓  " + Texts.t("Installed", "Zainstalowane") + (isLinked(i) ? Texts.t(" (your folder)", " (twój folder)") : versionChip(i)),
                         0x331f7a4a, 0xff7fe0a0);
                 setPrimary(c, "▶  " + Texts.t("Play", "Graj"), true, !working);
+                if (dl != null && g.appId != 0 && dl.appId == g.appId && dl.error != null)
+                    c.error.setText(dl.error);   // another version or an addon
             } else if (i == G3) {
                 // only a folder of the phone: the game has no download here and is too big for a ZIP
                 setChip(c, Texts.t("No folder chosen", "Nie wskazano folderu"), 0x33415563, 0xff9fb2c0);
@@ -1112,6 +1114,16 @@ public final class LauncherActivity extends Activity {
                     setPrimary(c, Texts.t("Import", "Importuj"), false, !working);
             }
         }
+    }
+
+    /** The version, when it is not the usual one or when there are more of them on the phone. */
+    private String versionChip(int game) {
+        if (GAMES[game].appId == 0)
+            return "";
+        String branch = GameRoots.branchOf(rootOf(game), GAMES[game].folder);
+        if (branch.equals(SteamApp.PUBLIC) && GameRoots.versions(external, GAMES[game].folder).size() < 2)
+            return "";
+        return " · " + versionName(branch);
     }
 
     private void setChip(Card c, String text, int fill, int color) {
@@ -1139,26 +1151,221 @@ public final class LauncherActivity extends Activity {
             return;
         }
         if (isInstallation(game, rootOf(game))) {
-            if (GAMES[game].appId == 39510)
-                chooseEditionToPlay(game);
-            else if (GameRoots.hasHardcore(rootOf(game)))
-                chooseHardcoreToPlay(game);
-            else
-                play(game, GAMES[game].ini);
+            chooseVersionToPlay(game);
             return;
         }
         if (canDownload(game))
-            chooseEdition(game);
+            askVersions(game);
         else if (game == G3)
             pickFolder(game);
         else
             chooseSource(game);
     }
 
+    private void playInstalled(int game) {
+        if (GAMES[game].appId == 39510)
+            chooseEditionToPlay(game);
+        else if (GameRoots.hasHardcore(rootOf(game)))
+            chooseHardcoreToPlay(game);
+        else
+            play(game, GAMES[game].ini);
+    }
+
+    // ---- the versions and the addons of Steam (the "betas" and the DLC of the properties of a game there)
+
+    /** The name of a version for the player: the usual one has none of its own. */
+    private static String versionName(String branch) {
+        return branch.equals(SteamApp.PUBLIC) ? Texts.t("The current version", "Aktualna wersja") : branch;
+    }
+
+    private File versionOf(int game, String branch) {
+        for (File f : GameRoots.versions(external, GAMES[game].folder)) {
+            if (GameRoots.branchOf(f, GAMES[game].folder).equals(branch))
+                return f;
+        }
+        return null;
+    }
+
+    /** With more than one version on the phone the player chooses at the start. */
+    private void chooseVersionToPlay(final int game) {
+        final List<File> have = isLinked(game) ? new ArrayList<File>() : GameRoots.versions(external, GAMES[game].folder);
+        if (have.size() < 2) {
+            playInstalled(game);
+            return;
+        }
+        final String[] names = new String[have.size()];
+        int selected = 0;
+        for (int i = 0; i < names.length; ++i) {
+            names[i] = versionName(GameRoots.branchOf(have.get(i), GAMES[game].folder));
+            if (have.get(i).equals(rootOf(game)))
+                selected = i;
+        }
+        final int[] chosen = {selected};
+        new AlertDialog.Builder(this)
+                .setTitle(Texts.t("Which version?", "Która wersja?"))
+                .setSingleChoiceItems(names, selected, (d, which) -> chosen[0] = which)
+                .setPositiveButton(Texts.t("Play", "Graj"), (d, w) -> {
+                    GameRoots.activate(this, GAMES[game].folder, have.get(chosen[0]));
+                    refresh();
+                    playInstalled(game);
+                })
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .show();
+    }
+
+    /** Asks Steam for the versions and the addons of the game, then the player chooses. */
+    private void askVersions(final int game) {
+        final SteamStore.Session s = session;
+        if (s == null)
+            return;
+        final boolean[] stopped = {false};
+        final AlertDialog wait = new AlertDialog.Builder(this)
+                .setTitle(GAMES[game].title)
+                .setMessage(Texts.t("Asking Steam for the versions and the addons...", "Pytam Steam o wersje i dodatki..."))
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), (d, w) -> stopped[0] = true)
+                .setOnCancelListener(d -> stopped[0] = true)
+                .show();
+        new Thread(() -> {
+            SteamApp got = null;
+            String problem = null;
+            try {
+                got = SteamBridge.app(s, GAMES[game].appId);
+            } catch (SteamBridge.Denied e) {
+                problem = e.getMessage();
+            }
+            final SteamApp app = got;
+            final String error = problem;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || stopped[0])
+                    return;
+                wait.dismiss();
+                if (app != null && !app.versions().isEmpty()) {
+                    chooseVersion(game, app);
+                } else if (isInstallation(game, rootOf(game))) {
+                    new AlertDialog.Builder(this).setTitle("Steam")
+                            .setMessage(error != null ? error : Texts.t("Steam has no other versions of this game.", "Steam nie ma innych wersji tej gry."))
+                            .setPositiveButton("OK", null).show();
+                } else {
+                    // no list: the usual version, as before
+                    chooseEdition(game, null, SteamApp.PUBLIC);
+                }
+            });
+        }, "steam-versions").start();
+    }
+
+    private void chooseVersion(final int game, final SteamApp app) {
+        final List<SteamApp.Branch> list = app.versions();
+        if (list.size() == 1 && versionOf(game, list.get(0).name) == null) {
+            chooseEdition(game, app, list.get(0).name);
+            return;
+        }
+        final File root = rootOf(game);
+        final String[] names = new String[list.size()];
+        int selected = 0;
+        for (int i = 0; i < names.length; ++i) {
+            SteamApp.Branch b = list.get(i);
+            File at = versionOf(game, b.name);
+            StringBuilder t = new StringBuilder(versionName(b.name));
+            if (at != null)
+                t.append(Texts.t("  (installed)", "  (zainstalowana)"));
+            if (b.time > 0)
+                t.append("\n").append(android.text.format.DateFormat.getMediumDateFormat(this).format(new java.util.Date(b.time * 1000)));
+            if (!b.description.isEmpty())
+                t.append(b.time > 0 ? "  \u00b7  " : "\n").append(b.description);
+            names[i] = t.toString();
+            if (root.equals(at))
+                selected = i;
+        }
+        final int[] chosen = {selected};
+        new AlertDialog.Builder(this)
+                .setTitle(Texts.t("Version of the game", "Wersja gry"))
+                .setSingleChoiceItems(names, selected, (d, which) -> chosen[0] = which)
+                .setPositiveButton(Texts.t("Next", "Dalej"), (d, w) -> versionChosen(game, app, list.get(chosen[0]).name))
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .show();
+    }
+
+    private void versionChosen(int game, SteamApp app, String branch) {
+        File at = versionOf(game, branch);
+        if (at == null) {
+            chooseEdition(game, app, branch);
+            return;
+        }
+        // it is on the phone: it becomes the one that is played, and the addons that are not there can be added
+        GameRoots.activate(this, GAMES[game].folder, at);
+        refresh();
+        String language = GameRoots.steamValue(at, "language");
+        if (language == null)
+            language = Texts.steamLanguage();
+        Set<Integer> have = GameRoots.addonsOf(at);
+        List<SteamApp.Dlc> missing = new ArrayList<>();
+        for (SteamApp.Dlc d : app.addons(branch, language)) {
+            if (!have.contains(d.appId))
+                missing.add(d);
+        }
+        if (missing.isEmpty())
+            Toast.makeText(this, Texts.t("This version will be played: ", "Uruchamiana będzie wersja: ") + versionName(branch), Toast.LENGTH_LONG).show();
+        else
+            chooseAddons(game, app, branch, language, true, missing, at);
+    }
+
+    /** installed: the version that the addons are for, null for a download of the whole game. */
+    private void chooseAddons(final int game, final SteamApp app, final String branch, final String language, final boolean classic,
+                              final List<SteamApp.Dlc> list, final File installed) {
+        final String[] names = new String[list.size()];
+        final boolean[] checked = new boolean[names.length];
+        for (int i = 0; i < names.length; ++i) {
+            SteamApp.Dlc d = list.get(i);
+            long size = SteamApp.size(app.selectDlc(branch, language, java.util.Collections.singleton(d.appId)), branch);
+            names[i] = d.name + "\n" + (d.owned ? size < 1024 * 1024 ? Texts.t("less than 1 MB", "mniej niż 1 MB") : Downloads.size(size)
+                    : Texts.t("not on your account: add it in Steam first", "nie ma go na twoim koncie: najpierw dodaj go w Steam"));
+            checked[i] = d.owned && size < 100L * 1024 * 1024;
+        }
+        SteamApp.Dlc shop = null;
+        for (SteamApp.Dlc d : list) {
+            if (!d.owned && shop == null)
+                shop = d;
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this);
+        if (shop != null) {
+            // the free ones are added to the account there with one button
+            final String page = "https://store.steampowered.com/app/" + shop.appId;
+            dialog.setNeutralButton(Texts.t("Open the shop", "Otwórz sklep"), (d, w) -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
+                } catch (android.content.ActivityNotFoundException e) {
+                    Toast.makeText(this, page, Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+        dialog.setTitle(Texts.t("Addons (DLC)", "Dodatki (DLC)"))
+                .setMultiChoiceItems(names, checked, (d, which, on) -> {
+                    if (on && !list.get(which).owned) {
+                        checked[which] = false;
+                        ((AlertDialog) d).getListView().setItemChecked(which, false);
+                        Toast.makeText(this, Texts.t("Add this addon to your account in the shop of Steam first.",
+                                "Najpierw dodaj ten dodatek do swojego konta w sklepie Steam."), Toast.LENGTH_LONG).show();
+                    } else {
+                        checked[which] = on;
+                    }
+                })
+                .setPositiveButton(Texts.t("Download", "Pobierz"), (d, w) -> {
+                    Set<Integer> dlc = new java.util.TreeSet<>();
+                    for (int i = 0; i < checked.length; ++i) {
+                        if (checked[i])
+                            dlc.add(list.get(i).appId);
+                    }
+                    if (installed == null || !dlc.isEmpty())
+                        startDownload(game, language, classic, app, branch, dlc, installed);
+                })
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .show();
+    }
+
     /** The app of Steam of Gothic II brings Night of the Raven and the mod Classic, Gothic II without the addon. The player keeps one or both. */
-    private void chooseEdition(final int game) {
+    private void chooseEdition(final int game, final SteamApp app, final String branch) {
         if (GAMES[game].appId != 39510) {
-            chooseLanguage(game, true);
+            chooseLanguage(game, true, app, branch);
             return;
         }
         // 0: with the addon only, 1: the original (without the addon), 2: both, the choice is made when the game starts
@@ -1173,7 +1380,7 @@ public final class LauncherActivity extends Activity {
                 .setSingleChoiceItems(names, 2, (d, which) -> chosen[0] = which)
                 .setPositiveButton(Texts.t("Next", "Dalej"), (d, w) -> {
                     prefs.edit().putInt("g2edition", chosen[0]).apply();
-                    chooseLanguage(game, chosen[0] != 0);
+                    chooseLanguage(game, chosen[0] != 0, app, branch);
                 })
                 .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
                 .show();
@@ -1308,7 +1515,7 @@ public final class LauncherActivity extends Activity {
         // an installation from before the choice was written down: the language of the phone (CoM started in Russian with the volumes
         // of two languages, Polish was chosen)
         if (game != NB)
-            Texts.writeGameLanguage(new File(external, GAMES[game].folder), Texts.steamLanguage(), false);
+            Texts.writeGameLanguage(GameRoots.downloaded(this, external, GAMES[game].folder), Texts.steamLanguage(), false);
         // the engine reads which of the installations it is and which mod (the ini of it): it has no command line.
         // The engine of New Balance takes only a full path, and works in the folder of the game (its saves and logs are there).
         String path = game == NB ? rootOf(game).getAbsolutePath() : GameRoots.gameTxt(this, GAMES[game].folder);
@@ -1320,42 +1527,86 @@ public final class LauncherActivity extends Activity {
         startActivity(new Intent(this, game == NB ? NbGameActivity.class : GameActivity.class));
     }
 
-    private void chooseLanguage(final int game, final boolean classic) {
-        int selected = 1;
+    private void chooseLanguage(final int game, final boolean classic, final SteamApp app, final String branch) {
         String phone = Texts.steamLanguage();
-        final String[] names = new String[LANGUAGES.length];
-        for (int i = 0; i < LANGUAGES.length; ++i) {
-            names[i] = LANGUAGES[i][1];
-            if (LANGUAGES[i][0].equals(phone))
+        // only the languages that the version has: the Chronicles 2.0 have fewer of them than 1.x, and without its files there are no scripts
+        Set<String> have = app != null ? app.languages(branch) : new HashSet<String>();
+        final List<String[]> list = new ArrayList<>();
+        for (String[] l : LANGUAGES) {
+            if (have.isEmpty() || have.contains(l[0]))
+                list.add(l);
+        }
+        if (list.isEmpty())
+            list.addAll(java.util.Arrays.asList(LANGUAGES));
+        int selected = 0;
+        final String[] names = new String[list.size()];
+        for (int i = 0; i < names.length; ++i) {
+            names[i] = list.get(i)[1];
+            if (list.get(i)[0].equals("english"))
+                selected = i;
+        }
+        for (int i = 0; i < names.length; ++i) {
+            if (list.get(i)[0].equals(phone))
                 selected = i;
         }
         final int[] chosen = {selected};
         new AlertDialog.Builder(this)
                 .setTitle(Texts.t("Language of the game", "Język gry"))
                 .setSingleChoiceItems(names, selected, (d, which) -> chosen[0] = which)
-                .setPositiveButton(Texts.t("Download", "Pobierz"), (d, w) -> startDownload(game, LANGUAGES[chosen[0]][0], classic))
+                .setPositiveButton(Texts.t("Next", "Dalej"), (d, w) -> {
+                    String language = list.get(chosen[0])[0];
+                    List<SteamApp.Dlc> addons = app != null ? app.addons(branch, language) : new ArrayList<SteamApp.Dlc>();
+                    if (addons.isEmpty())
+                        startDownload(game, language, classic, app, branch, new HashSet<Integer>(), null);
+                    else
+                        chooseAddons(game, app, branch, language, classic, addons, null);
+                })
                 .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
                 .show();
     }
 
-    private void startDownload(int game, String language, boolean classic) {
-        if (external.getUsableSpace() < 1500L * 1024 * 1024) {
+    private void startDownload(int game, String language, boolean classic, SteamApp app, String branch, Set<Integer> dlc, File installed) {
+        String base = GAMES[game].folder;
+        String folder = installed != null ? installed.getName() : GameRoots.placeFor(external, base, branch).getName();
+        List<SteamApp.Depot> depots = app == null ? new ArrayList<SteamApp.Depot>()
+                : installed != null ? app.selectDlc(branch, language, dlc) : app.select(branch, language, dlc);
+        // the whole size is known when Steam has told it, a part of it is there already when the download goes on
+        long need = installed != null ? 0 : 1500L * 1024 * 1024;
+        if (app != null && !new File(external, folder + ".download").exists())
+            need = Math.max(need, SteamApp.size(depots, branch) + 300L * 1024 * 1024);
+        if (external.getUsableSpace() < need) {
             new AlertDialog.Builder(this)
-                    .setMessage(Texts.t("There is not enough free space on the phone.", "Brakuje wolnego miejsca w telefonie."))
+                    .setMessage(Texts.t("There is not enough free space on the phone. Needed: ", "Brakuje wolnego miejsca w telefonie. Potrzeba: ")
+                            + Downloads.size(need))
                     .setPositiveButton("OK", null).show();
             return;
         }
         if (Build.VERSION.SDK_INT >= 33)
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
         Downloads.state = null;
-        Intent download = SteamBridge.downloadIntent(this, GAMES[game].appId, GAMES[game].folder, GAMES[game].title,
-                language, classic);
+        Intent download = SteamBridge.downloadIntent(this, GAMES[game].appId, base, folder, GAMES[game].title,
+                language, classic, branch, ids(depots), toArray(dlc), installed != null);
         // startForegroundService exists since Android 8, the minimum of the app is lower
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             startForegroundService(download);
         else
             startService(download);
         refresh();
+    }
+
+    private static int[] ids(List<SteamApp.Depot> depots) {
+        int[] ret = new int[depots.size()];
+        for (int i = 0; i < ret.length; ++i)
+            ret[i] = depots.get(i).id;
+        return ret;
+    }
+
+    private static int[] toArray(Set<Integer> set) {
+        int[] ret = new int[set.size()];
+        int i = 0;
+        for (int v : set)
+            ret[i++] = v;
+        return ret;
     }
 
     /** Writes the saves to a ZIP or reads them from one on a thread, the result is shown in a dialog. */
@@ -1570,6 +1821,8 @@ public final class LauncherActivity extends Activity {
             menu.getMenu().add(0, 2, 0, Texts.t("Import from ZIP", "Importuj z ZIP"));
             menu.getMenu().add(0, 5, 1, Texts.t("Use a folder on the phone", "Użyj folderu z telefonu"));
         }
+        if (canDownload(game) && !isLinked(game) && GAMES[game].appId != 0)
+            menu.getMenu().add(0, 8, 0, Texts.t("Version and addons (Steam)", "Wersja i dodatki (Steam)"));
         if (game == NB && isInstallation(game, rootOf(game)))
             menu.getMenu().add(0, 6, 1, Texts.t("Import a save from the PC", "Importuj zapis z PC"));
         // Gothic 3 has a log of its own (next to its Data folder), the other games share the one of OpenGothic
@@ -1597,6 +1850,9 @@ public final class LauncherActivity extends Activity {
                     break;
                 case 5:
                     pickFolder(game);
+                    break;
+                case 8:
+                    askVersions(game);
                     break;
                 case 6:
                     // the engine of New Balance reads Saves/import at the next New game, like ours
@@ -1650,7 +1906,7 @@ public final class LauncherActivity extends Activity {
         if (importing >= 0 || Downloads.running() != null)
             return;
         new AlertDialog.Builder(this)
-                .setTitle(GAMES[game].title)
+                .setTitle(GAMES[game].title + versionChip(game))
                 .setMessage(Texts.t("The files of the game will be deleted from this phone. The saves are kept.",
                         "Pliki gry zostaną usunięte z telefonu. Zapisy zostaną."))
                 .setPositiveButton(Texts.t("Remove", "Usuń"), (d, w) -> removeFiles(game, null))
@@ -1665,7 +1921,8 @@ public final class LauncherActivity extends Activity {
         importText = Texts.t("Removing...", "Usuwanie...");
         refresh();
         new Thread(() -> {
-            remove(defaultRoot(game));
+            // the version that is played; another one that is on the phone takes its place
+            remove(GameRoots.downloaded(this, external, GAMES[game].folder));
             runOnUiThread(() -> {
                 importing = -1;
                 refresh();
