@@ -48,7 +48,7 @@ Each title has its own library entry. The full Gradle-built APK includes the ded
 | **Unified game library** | Separate game installations, individual launch cards, file import and built-in update notifications. |
 | **Touch-first gameplay** | Virtual movement stick, swipe camera, contextual actions, touch menus and inventory management. |
 | **Mobile graphics settings** | Adjustable 3D resolution, shadows, effects, FPS limit and interface scaling in the OpenGothic engine. |
-| **Steam integration** | Optional account sign-in, game downloads, language selection and resumable downloads. |
+| **Steam integration** | Optional account sign-in, game downloads, language, version and addon (DLC) selection and resumable downloads. |
 | **Mod library** | Browse and install Gothic I/II community mods from Spine and Sefaris, subject to compatibility. |
 | **JavaScript modding** | Import ZIP mods, manage them in the launcher or in-game, and use the built-in developer console. |
 | **Save management** | On-screen keyboard, save renaming, overwriting and deletion; accessible save locations where supported. |
@@ -83,7 +83,7 @@ Open the app and either sign in to Steam or select **Continue without an account
 
 Choose one of the following:
 
-- **Download** — download the supported game files from Steam using your account, and select the language.
+- **Download** — download the supported game files from Steam using your account, and select the version of the game, the language and the addons (DLC).
 - **Import** — select a ZIP containing your existing game installation.
 - **A folder on the phone** — select an existing unpacked installation without copying the entire game into app-specific storage.
 
