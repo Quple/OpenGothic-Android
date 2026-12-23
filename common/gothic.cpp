@@ -389,51 +389,42 @@ void Gothic::emitGlobalSound(std::string_view sfx) {
   }
 
 void Gothic::emitGlobalSound(const SoundFx *sfx) {
-  if(sfx!=nullptr) {
-    bool loop = false;
-    auto s = sfx->load(sndDev,loop);
-    s.play();
+  if(sfx!=nullptr)
+    playGlobalSound([&](){ bool loop = false; return sfx->load(sndDev,loop); });
+  }
 
-    for(size_t i=0;i<sndStorage.size();){
-      if(sndStorage[i].isFinished()){
-        sndStorage[i]=std::move(sndStorage.back());
-        sndStorage.pop_back();
-        } else {
-        ++i;
-        }
+template<class F>
+void Gothic::playGlobalSound(const F& load) {
+  // the finished ones first: they still hold their sources
+  for(size_t i=0;i<sndStorage.size();){
+    if(sndStorage[i].isFinished()){
+      sndStorage[i]=std::move(sndStorage.back());
+      sndStorage.pop_back();
+      } else {
+      ++i;
       }
+    }
+
+  // The device has 256 sources. A script that writes many entries of the diary at once took all of them, and the error went through the
+  // script: the rest of the talk and the whole frame were lost
+  if(sndStorage.size()>=MaxGlobalSounds)
+    return;
+  try {
+    auto s = load();
+    s.play();
     sndStorage.push_back(std::move(s));
+    }
+  catch(const std::bad_alloc&) {
+    Log::e("no free source for a sound of the interface");
     }
   }
 
 void Gothic::emitGlobalSound(const Tempest::Sound &sfx) {
-  auto s = sndDev.load(sfx);
-  s.play();
-
-  for(size_t i=0;i<sndStorage.size();){
-    if(sndStorage[i].isFinished()){
-      sndStorage[i]=std::move(sndStorage.back());
-      sndStorage.pop_back();
-      } else {
-      ++i;
-      }
-    }
-  sndStorage.push_back(std::move(s));
+  playGlobalSound([&](){ return sndDev.load(sfx); });
   }
 
 void Gothic::emitGlobalSoundWav(std::string_view wav) {
-  auto s = sndDev.load(Resources::loadSoundBuffer(wav));
-  s.play();
-
-  for(size_t i=0;i<sndStorage.size();){
-    if(sndStorage[i].isFinished()){
-      sndStorage[i]=std::move(sndStorage.back());
-      sndStorage.pop_back();
-      } else {
-      ++i;
-      }
-    }
-  sndStorage.push_back(std::move(s));
+  playGlobalSound([&](){ return sndDev.load(Resources::loadSoundBuffer(wav)); });
   }
 
 void Gothic::stopGlobalSounds() {
