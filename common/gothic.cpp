@@ -188,7 +188,7 @@ Gothic::Gothic() {
     }
   if(CommandLine::inst().isArcholos2()) {
     // what the ini of 1.x said; an ini that was left by an update over the old files says the same
-    Log::i("The Chronicles of Myrtana: Archolos 2.0");
+    Log::i("The Chronicles of Myrtana: Archolos 2.0",CommandLine::inst().isHardcore() ? ", Hardcore" : "");
     if(wrldDef.empty())
       wrldDef = "ARCHOLOS_MAINLAND.ZEN";
     modFilter = false;
@@ -540,6 +540,8 @@ void Gothic::startSave(Tempest::Texture2d&& tex,
   }
 
 std::string Gothic::loadingBannerName(GameScript* script, std::string_view fallback) {
+  if(fallback=="LOADING.TGA" && CommandLine::inst().isHardcore())
+    fallback = "LOADING_HARDCORE.TGA";
   std::string alt = script==nullptr ? std::string() : script->dmaLoadingTexture();
   for(auto& c:alt)
     c = char(std::toupper(static_cast<unsigned char>(c)));
@@ -757,7 +759,7 @@ std::string Gothic::saveGameId() const {
         id.push_back(char(std::tolower(static_cast<unsigned char>(c))));
     // the saved games of 1.x do not work with 2.0: it keeps its own ones in the folder TheChroniclesOfMyrtana_MotD
     if(!id.empty())
-      return CommandLine::inst().isArcholos2() ? id+"motd" : id;
+      return CommandLine::inst().isArcholos2() ? id+(CommandLine::inst().isHardcore() ? "motdhardcore" : "motd") : id;
     }
   return version().game==1 ? "g1" : std::string();
   }
@@ -1059,6 +1061,14 @@ std::u16string Gothic::nestedPath(const std::initializer_list<const char16_t*> &
 
 void Gothic::setupVmCommonApi(zenkit::DaedalusVm& vm) {
   vm.register_default_external([](std::string_view name) { notImplementedRoutine(std::string {name}); });
+
+  if(CommandLine::inst().isHardcore()) {
+    // zArcholosHardcore.patch sets the constants of the menu and of the game before they start
+    if(auto* s = vm.find_symbol_by_name("HARDCORE"); s!=nullptr && s->type()==zenkit::DaedalusDataType::INT)
+      s->set_int(1);
+    if(auto* s = vm.find_symbol_by_name("SAVE_VERSION"); s!=nullptr && s->type()==zenkit::DaedalusDataType::INT && s->get_int()<100)
+      s->set_int(s->get_int()+100);
+    }
 
   if(auto sym = vm.find_symbol_by_name("C_SVM"))
     vm.register_as_opaque(sym);

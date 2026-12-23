@@ -225,7 +225,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
   auto st    = Gothic::inst().checkLoading();
 
   if(!Gothic::inst().isInGame() && st==Gothic::LoadState::Idle && background.isEmpty()) {
-    background = Resources::loadTextureUncached("STARTSCREEN.TGA");
+    background = Resources::loadTextureUncached(CommandLine::inst().isHardcore() ? "STARTSCREEN_HARDCORE.TGA" : "STARTSCREEN.TGA");
     }
 
   if(world==nullptr && !background.isEmpty()) {
