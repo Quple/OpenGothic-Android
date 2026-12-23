@@ -56,6 +56,7 @@ int DirectMemory::eventChangeAttribute(Npc& npc, int attribute, int change) {
 
 /// A key that nobody in the game has taken: oCGame::HandleEvent, the default case
 void DirectMemory::eventKey(int key) {
+  unionKeyEvent(key);
   if(!hasHook(HookAdr::KeyEvent))
     return;
   HookRegs r;

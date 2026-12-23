@@ -142,7 +142,17 @@ class GameScript final {
     void         dmaSpellBegin(Npc& caster);
     bool         dmaSpellKeepsItem(int spellId);
     /// The mods of Ikarus and LeGo (CoM) keep the party members out of the focus of a player with a weapon
-    bool         dmaHidesPartyFocus() const;
+    /// what the scripts of an Ikarus mod say about the hero (Chronicles of Myrtana), see DirectMemory
+    bool         dmaCanFocusNpc(Npc& npc, bool armed);
+    bool         dmaShowFocusBar(Npc& npc);
+    bool         dmaCanOpenInventory();
+    bool         dmaCanShowManaBar();
+    bool         dmaCanProgressTime();
+    bool         dmaForceUntransform();
+    bool         dmaCanUntransform();
+    bool         dmaHasParadeRules() const;
+    bool         dmaCanParadeBlock(Npc& npc, Npc& enemy);
+    bool         dmaCanParadeJump(Npc& npc, Npc& enemy);
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);

@@ -168,6 +168,8 @@ void InventoryMenu::open(Npc &pl) {
     return;
   if(pl.bodyStateMasked()==BS_UNCONSCIOUS || pl.bodyStateMasked()==BS_LIE)
     return;
+  if(!pl.world().script().dmaCanOpenInventory())
+    return;
   if(pl.weaponState()!=WeaponState::NoWeapon) {
     pl.stopAnim("");
     pl.closeWeapon(false);

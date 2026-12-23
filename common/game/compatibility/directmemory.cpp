@@ -160,6 +160,7 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     Log::i("DMA mod detected: ", version);
     }
 
+  setupUnionCallbacks();
   setupFunctionTable();
   setupIkarusLoops();
   setupEngineText();
@@ -312,6 +313,7 @@ void DirectMemory::tick(uint64_t dt) {
   if(auto* sym = vm.find_symbol_by_name("_FF_Hook")) {
     vm.call_function(sym);
     }
+  tickUnionCallbacks();
 
   if(!hooksReported && !hooksUnanswered.empty()) {
     hooksReported = true;
@@ -1125,6 +1127,9 @@ std::string_view DirectMemory::demangleAddress(uint32_t addr){
   }
 
 std::string_view DirectMemory::menuMain() const {
+  // the engine patch of Archolos 2.0: a running game has a menu of its own (with "Resume" and "Save")
+  if(unionCalls.active && ::menuMain==menuName)
+    return "MENU_GAME";
   return menuName;
   }
 

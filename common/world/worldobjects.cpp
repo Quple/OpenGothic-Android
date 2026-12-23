@@ -1256,15 +1256,12 @@ static bool checkFlag(Interactive& i,WorldObjects::SearchFlg f){
   return true;
   }
 
-/// CoM (HIDEFOCUSFORPARTYMEMBERS): the companions (AIV_PARTYMEMBER=15) are not in the focus of a player with a weapon
+/// CoM: the scripts keep a character out of the focus of the player (the companions when he has a weapon in the hand)
 template<class T>
-static bool checkParty(T&, const Npc&, World&) { return true; }
+static bool canFocus(T&, const Npc&, World&) { return true; }
 
-static bool checkParty(Npc& n, const Npc& pl, World& w) {
-  constexpr size_t AIV_PARTYMEMBER = 15;
-  if(pl.weaponState()==WeaponState::NoWeapon || n.handle().aivar[AIV_PARTYMEMBER]==0)
-    return true;
-  return !w.script().dmaHidesPartyFocus();
+static bool canFocus(Npc& n, const Npc& pl, World& w) {
+  return w.script().dmaCanFocusNpc(n,pl.weaponState()!=WeaponState::NoWeapon);
   }
 
 template<class T>
@@ -1332,8 +1329,6 @@ bool WorldObjects::testObj(T &src, const Npc &pl, const WorldObjects::SearchOpt 
 
   if(!checkFlag(npc,opt.flags))
     return false;
-  if(!checkParty(npc,pl,owner))
-    return false;
   if(!checkTargetType(npc,opt.collectType,owner))
     return false;
 
@@ -1346,6 +1341,8 @@ bool WorldObjects::testObj(T &src, const Npc &pl, const WorldObjects::SearchOpt 
   auto angle = std::atan2(dpos.z,dpos.x);
 
   if(std::cos(plAng-angle)<ang && !bool(opt.flags&SearchFlg::NoAngle))
+    return false;
+  if(!canFocus(npc,pl,owner))
     return false;
 
   l = std::sqrt(l);
