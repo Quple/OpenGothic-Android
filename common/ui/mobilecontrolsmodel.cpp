@@ -1041,7 +1041,9 @@ void Controls::applyAvailability() {
       usable = availableTarget; else
     if(b.special==Special::Spell)
       usable = availableSpells; else
-    if(b.special==Special::Speed || b.special==Special::LoadSave || b.special==Special::QuickSave)
+    if(b.special==Special::QuickSave)
+      usable = (availableKeys & keyMask(Key::Status))!=0; else   // not over the slides of the ending
+    if(b.special==Special::Speed || b.special==Special::LoadSave)
       usable = true;
 
     // The hotbar stays visible while the player can move, other controls hide when unusable

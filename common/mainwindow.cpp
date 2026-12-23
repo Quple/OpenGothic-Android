@@ -2238,6 +2238,11 @@ void MainWindow::updateMobileAvailability() {
 
   if(mode==Mobile::Mode::Game) {
     bool target = false, spells = false, movement = false;
+    // the slides of the ending of CoM: the stick, the buttons and the hotbar lay over their text
+    if(auto* w = Gothic::inst().world(); w!=nullptr && w->script().dmaInFinalBoards()) {
+      androidControls.availability(allowed,target,spells,movement);
+      return;
+      }
     if(auto pl = Gothic::inst().player()) {
       const auto camera = Gothic::inst().camera();
       const bool alive  = !pl->isDead() && !pl->isDown();
