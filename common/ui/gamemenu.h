@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "game/savegameheader.h"
+#include "game/gamescript.h"
 #include "game/questlog.h"
 #include "utils/keycodec.h"
 #include "ui/savescreen.h"
@@ -61,9 +62,12 @@ class GameMenu : public Tempest::Widget {
       Old       = uint8_t(QuestLog::Status::Success),
       Failed    = uint8_t(QuestLog::Status::Failed),
       Log       = uint8_t(5),
+      Bestiary  = uint8_t(6),   // the sections of CoM 2.0, see GameScript::dmaLogSection
+      Bounties  = uint8_t(7),
       };
 
     struct ListContentDialog;
+    struct CardDialog;
     struct ListViewDialog;
     struct KeyEditDialog;
     struct SavNameDialog;
@@ -166,7 +170,7 @@ class GameMenu : public Tempest::Widget {
     /// The journal is a screen of its own
     struct LogView {
       Tempest::Rect                       frame;   // picture of the menu
-      Tempest::Rect                       tab[4];
+      Tempest::Rect                       tab[6];
       Tempest::Rect                       area;    // list of the quests or the notes
       Tempest::Rect                       back;    // from the notes to the list
       };
@@ -188,8 +192,20 @@ class GameMenu : public Tempest::Widget {
     Tempest::Rect                         touchFrameRect() const;
     void                                  paintTouchFrame(Tempest::Painter& p, const Tempest::Rect& r);
     LogView                               touchLogView() const;
-    std::vector<const QuestLog::Quest*>   touchLogQuests() const;
+    struct LogTab {
+      QuestStat                           stat   = QuestStat::Current;
+      std::string                         name;
+      bool                                locked = false;    // the bestiary and the wanted posters of CoM 2.0 have to be found
+      };
+    struct LogEntry {
+      std::string_view                    name;
+      std::vector<std::string_view>       entry;
+      std::string_view                    image;
+      std::string_view                    paper;      // of a wanted poster: the picture is drawn with a dark ink
+      };
+    std::vector<LogEntry>                 touchLogQuests() const;
     std::array<std::string,4>             touchLogTabNames() const;
+    std::vector<LogTab>                   touchLogTabs() const;
     void                                  mobileLogTouch(float x, float y, int phase);
     void                                  mobileLogTap(float x, float y);
     void                                  paintTouchLog(Tempest::Painter& p);
@@ -213,6 +229,11 @@ class GameMenu : public Tempest::Widget {
     void                                  drawSlider(Tempest::Painter& p, Item& it, int x, int y, int w, int h);
     void                                  drawQuestList(Tempest::Painter& p, Item& it, int x, int y, int w, int h,
                                                         const QuestLog& log, QuestStat st);
+    void                                  initLogSections();
+    const GameScript::LogSection*         logSection(QuestStat st) const;
+    void                                  showCard(const GameScript::LogSection& sec, size_t id, QuestStat st);
+    static bool                           isCardItem(std::string_view name);
+    std::array<GameScript::LogSection,2>  logSections;   // the bestiary, the wanted posters
 
     Item*                                 selectedItem();
     Tempest::Rect                         itemRect(const Item& item) const;

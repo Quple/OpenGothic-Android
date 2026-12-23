@@ -77,6 +77,33 @@ struct GameMenu::ListContentDialog : Dialog {
   Item& textView;
   };
 
+/// A page of the bestiary or a wanted poster: left and right go to the next one
+struct GameMenu::CardDialog : ListContentDialog {
+  CardDialog(GameMenu& owner, Item& textView, Item& list, const GameScript::LogSection& sec, QuestStat st)
+    :ListContentDialog(textView), owner(owner), list(list), sec(sec), st(st) {}
+
+  void keyUpEvent(KeyEvent &e) override {
+    const int num = int(sec.cards.size());
+    int       dx  = 0;
+    if(e.key==Event::K_A || e.key==Event::K_Left)
+      dx = -1;
+    if(e.key==Event::K_D || e.key==Event::K_Right)
+      dx = +1;
+    if(dx==0 || num==0) {
+      ListContentDialog::keyUpEvent(e);
+      return;
+      }
+    list.value = (list.value+dx+num)%num;
+    owner.showCard(sec,size_t(list.value),st);
+    update();
+    }
+
+  GameMenu&                     owner;
+  Item&                         list;
+  const GameScript::LogSection& sec;
+  QuestStat                     st;
+  };
+
 struct GameMenu::ListViewDialog : Dialog {
   ListViewDialog(GameMenu& owner, Item& list):owner(owner),list(list){
     setFocusPolicy(ClickFocus);
@@ -96,6 +123,26 @@ struct GameMenu::ListViewDialog : Dialog {
 
   void showQuest() {
     auto  prev = owner.curItem;
+    if(auto* sec = owner.logSection(status)) {
+      if(list.value<0 || size_t(list.value)>=sec->cards.size())
+        return;
+      const std::string_view viewer = status==QuestStat::Bestiary ? "MENU_ITEM_BESTIARY_CONTENT_VIEWER" : "MENU_ITEM_BOUNTYLOG_CONTENT_VIEWER";
+      for(uint32_t i=0; i<zenkit::IMenu::item_count; ++i) {
+        if(owner.hItems[i].name!=viewer)
+          continue;
+        owner.showCard(*sec,size_t(list.value),status);
+        owner.curItem = i;
+        CardDialog dlg(owner,owner.hItems[i],list,*sec,status);
+        dlg.resize(owner.owner.size());
+        dlg.exec();
+        owner.curItem = prev;
+        for(auto& it:owner.hItems)
+          if(isCardItem(it.name))
+            it.visible = false;
+        break;
+        }
+      return;
+      }
     auto* next = owner.selectedContentItem(&list);
     auto* ql   = selectedQuest();
     if(next==nullptr || ql==nullptr)
@@ -170,6 +217,8 @@ struct GameMenu::ListViewDialog : Dialog {
   void paintShadow(PaintEvent&) override {}
 
   size_t numQuests() const {
+    if(auto* sec = owner.logSection(status))
+      return sec->cards.size();
     return size_t(GameMenu::numQuests(Gothic::inst().questLog(),status));
     }
 
@@ -316,6 +365,7 @@ GameMenu::GameMenu(MenuRoot &owner, KeyCodec& keyCodec, zenkit::DaedalusVm& vm, 
 #endif
 
   initItems();
+  initLogSections();
 #ifdef OPENGOTHIC_TOUCH_UI
   if(savesKind>=0)
     saves.reset(new SaveScreen(savesKind==0 ? SaveScreen::Load : SaveScreen::Save,scanPolish()));
@@ -377,7 +427,81 @@ GameMenu::QuestStat GameMenu::toStatus(std::string_view str) {
     return QuestStat::Failed;
   if(str=="LOG")
     return QuestStat::Log;
+  if(str=="BESTIARY")
+    return QuestStat::Bestiary;
+  if(str=="BOUNTYLOG")
+    return QuestStat::Bounties;
   return QuestStat::Log;
+  }
+
+/// The parts of a page of the bestiary and of a wanted poster, they are shown only with the page
+bool GameMenu::isCardItem(std::string_view name) {
+  if(name=="MENU_ITEM_BOUNTYLOG_COMPLETED_INFO")
+    return false;
+  return name.starts_with("MENU_ITEM_BESTIARY_") || name.starts_with("MENU_ITEM_BOUNTYLOG_");
+  }
+
+const GameScript::LogSection* GameMenu::logSection(QuestStat st) const {
+  if(st!=QuestStat::Bestiary && st!=QuestStat::Bounties)
+    return nullptr;
+  auto& sec = logSections[st==QuestStat::Bestiary ? 0 : 1];
+  return sec.exists ? &sec : nullptr;
+  }
+
+/// The bestiary and the wanted posters of CoM 2.0: the scripts of the game make their pages, here they come to the items of the menu
+void GameMenu::initLogSections() {
+  bool cards = false;
+  for(auto& it:hItems) {
+    if(!isCardItem(it.name))
+      continue;
+    it.visible = false;
+    cards      = true;
+    }
+  if(!cards)
+    return;
+
+  if(auto* w = Gothic::inst().world()) {
+    logSections[0] = w->script().dmaLogSection(false);
+    logSections[1] = w->script().dmaLogSection(true);
+    }
+
+  // the section that the player has not found yet cannot be chosen (IT_DISABLED of the scripts)
+  for(auto& it:hItems) {
+    if(it.handle==nullptr)
+      continue;
+    const bool best = it.name=="MENU_ITEM_SEL_BESTIARY";
+    if(best || it.name=="MENU_ITEM_SEL_BOUNTYLOG") {
+      const auto flags = uint32_t(it.handle->flags);
+      if(logSections[best ? 0 : 1].unlocked)
+        it.handle->flags = zenkit::MenuItemFlag(flags & ~uint32_t(zenkit::MenuItemFlag::DISABLED)); else
+        it.handle->flags = zenkit::MenuItemFlag((flags | uint32_t(zenkit::MenuItemFlag::DISABLED)) & ~uint32_t(zenkit::MenuItemFlag::SELECTABLE));
+      }
+    }
+  }
+
+void GameMenu::showCard(const GameScript::LogSection& sec, size_t id, QuestStat st) {
+  if(id>=sec.cards.size())
+    return;
+  auto&             card   = sec.cards[id];
+  const std::string pref   = st==QuestStat::Bestiary ? "MENU_ITEM_BESTIARY_" : "MENU_ITEM_BOUNTYLOG_";
+  const std::string viewer = pref+"CONTENT_VIEWER";
+  for(auto& it:hItems) {
+    if(it.handle==nullptr || !it.name.starts_with(pref) || !isCardItem(it.name))
+      continue;
+    it.visible = true;
+    it.scroll  = 0;
+    if(it.name==viewer)
+      it.handle->text[0] = card.text;
+    else if(it.name==viewer+"_TITLE")
+      it.handle->text[0] = card.title;
+    else if(it.name==viewer+"_DETAILS")
+      it.handle->text[0] = card.details;
+    else if(it.name==viewer+"_IMAGE")
+      it.img = card.image.empty() ? nullptr : Resources::loadTexture(card.image);
+    else if(it.name==viewer+"_BACK" && !card.back.empty())
+      it.img = Resources::loadTexture(card.back);
+    }
+  update();
   }
 
 bool GameMenu::isCompatible(const QuestLog::Quest& q, QuestStat st) {
@@ -972,24 +1096,77 @@ GameMenu::LogView GameMenu::touchLogView() const {
   auto fy = [&](float n) { return f.y+int(float(f.h)*n); };
 
   // slots of the sections are drawn by the picture of the menu
-  for(int i=0; i<4; ++i)
-    v.tab[i] = Tempest::Rect(fx(0.045f),fy(0.150f+0.1255f*float(i)),int(float(f.w)*0.317f),int(float(f.h)*0.1255f));
+  if(touchLogTabs().size()==6) {
+    // CoM 2.0: six sections, the first one is above the first line of the picture
+    for(int i=0; i<6; ++i)
+      v.tab[i] = Tempest::Rect(fx(0.045f),fy(0.154f+0.1235f*float(i-1)),int(float(f.w)*0.317f),int(float(f.h)*0.1235f));
+    } else {
+    for(int i=0; i<4; ++i)
+      v.tab[i] = Tempest::Rect(fx(0.045f),fy(0.150f+0.1255f*float(i)),int(float(f.w)*0.317f),int(float(f.h)*0.1255f));
+    }
 
   v.area = Tempest::Rect(fx(0.380f),fy(0.070f),int(float(f.w)*0.560f),int(float(f.h)*0.845f));
   v.back = Tempest::Rect(v.area.x,v.area.y,int(float(f.h)*0.085f),int(float(f.h)*0.085f));
   return v;
   }
 
-std::vector<const QuestLog::Quest*> GameMenu::touchLogQuests() const {
-  static const QuestStat tabs[4] = {QuestStat::Current, QuestStat::Old, QuestStat::Failed, QuestStat::Log};
-  std::vector<const QuestLog::Quest*> ret;
+std::vector<GameMenu::LogEntry> GameMenu::touchLogQuests() const {
+  const auto tabs = touchLogTabs();
+  const auto stat = tabs[size_t(std::clamp(touchLog.tab,0,int(tabs.size())-1))].stat;
+  std::vector<LogEntry> ret;
+  if(auto* sec = logSection(stat)) {
+    for(auto& c:sec->cards) {
+      LogEntry e;
+      e.name  = c.title;
+      e.image = c.image;
+      e.paper = c.back;
+      e.entry.push_back(c.text);
+      if(!c.details.empty())
+        e.entry.push_back(c.details);
+      ret.push_back(std::move(e));
+      }
+    return ret;
+    }
   if(auto ql = Gothic::inst().questLog()) {
     for(size_t i=0; i<ql->questCount(); ++i) {
       auto& quest = ql->quest(ql->questCount()-i-1); // the newest is the first
-      if(isCompatible(quest,tabs[std::clamp(touchLog.tab,0,3)]))
-        ret.push_back(&quest);
+      if(isCompatible(quest,stat)) {
+        LogEntry e;
+        e.name = quest.name;
+        for(auto& s:quest.entry)
+          e.entry.push_back(s);
+        ret.push_back(std::move(e));
+        }
       }
     }
+  return ret;
+  }
+
+std::vector<GameMenu::LogTab> GameMenu::touchLogTabs() const {
+  static const std::pair<QuestStat,std::string_view> items[6] = {
+    {QuestStat::Current,  "MENU_ITEM_SEL_MISSIONS_ACT"},
+    {QuestStat::Old,      "MENU_ITEM_SEL_MISSIONS_OLD"},
+    {QuestStat::Failed,   "MENU_ITEM_SEL_MISSIONS_FAILED"},
+    {QuestStat::Log,      "MENU_ITEM_SEL_LOG"},
+    {QuestStat::Bestiary, "MENU_ITEM_SEL_BESTIARY"},
+    {QuestStat::Bounties, "MENU_ITEM_SEL_BOUNTYLOG"},
+    };
+  std::vector<LogTab> ret;
+  if(logSection(QuestStat::Bestiary)!=nullptr && logSection(QuestStat::Bounties)!=nullptr) {
+    for(auto& [stat,name]:items)
+      for(auto& it:hItems)
+        if(it.name==name && it.handle!=nullptr) {
+          auto* sec = logSection(stat);
+          ret.push_back({stat,it.handle->text[0],sec!=nullptr && !sec->unlocked});
+          break;
+          }
+    if(ret.size()==6)
+      return ret;
+    ret.clear();
+    }
+  const auto names = touchLogTabNames();
+  for(size_t i=0; i<names.size(); ++i)
+    ret.push_back({items[i].first,names[i],false});
   return ret;
   }
 
@@ -1055,10 +1232,13 @@ void GameMenu::mobileLogTouch(float px, float py, int phase) {
   }
 
 void GameMenu::mobileLogTap(float px, float py) {
-  const auto v = touchLogView();
-  for(int i=0; i<4; ++i) {
+  const auto v    = touchLogView();
+  const auto tabs = touchLogTabs();
+  for(int i=0; i<int(tabs.size()); ++i) {
     if(!v.tab[i].contains(int(px),int(py)))
       continue;
+    if(tabs[size_t(i)].locked)
+      return;
     touchLog.tab        = i;
     touchLog.sel        = 0;
     touchLog.notes      = false;
@@ -1105,17 +1285,19 @@ void GameMenu::paintTouchLog(Painter& p) {
   paintTouchFrame(p,f);
 
   // sections: the text is in the middle of its slot, the chosen one is bright
-  const auto names = touchLogTabNames();
-  for(int i=0; i<4; ++i) {
-    ReadingFont font(textPx,i==touchLog.tab ? Gold : Color(1.f));
+  const auto tabs  = touchLogTabs();
+  const int  tabsN = int(tabs.size());
+  for(int i=0; i<tabsN; ++i) {
+    const auto& name = tabs[size_t(i)].name;
+    ReadingFont font(textPx,i==touchLog.tab ? Gold : (tabs[size_t(i)].locked ? Color(0.45f,0.45f,0.45f,1.f) : Color(1.f)));
     const auto& r  = v.tab[i];
     const int   pw = r.w-int(24*ms);
-    while(font.pixelSize()>1 && font.textSize(pw,names[size_t(i)]).h>r.h)
+    while(font.pixelSize()>1 && font.textSize(pw,name).h>r.h)
       font.shrink();
-    const int   th = font.textSize(pw,names[size_t(i)]).h;
-    font.drawText(p,r.x+int(12*ms),r.y+(r.h-th)/2+font.pixelSize(),pw,0,names[size_t(i)],Tempest::AlignHCenter);
+    const int   th = font.textSize(pw,name).h;
+    font.drawText(p,r.x+int(12*ms),r.y+(r.h-th)/2+font.pixelSize(),pw,0,name,Tempest::AlignHCenter);
     if(i==touchLog.tab) {
-      const int   tw = font.textSize(pw,names[size_t(i)]).w;
+      const int   tw = font.textSize(pw,name).w;
       const float cy = float(r.y)+float(r.h)*0.5f;
       const float d  = 4.5f*ms;
       touchDiamond(p,float(r.x+r.w/2-tw/2)-14*ms,cy,d,Gold);
@@ -1135,7 +1317,7 @@ void GameMenu::paintTouchLog(Painter& p) {
     std::array<std::string,2> rows;
     for(const auto& it:hItems) {
       if(!it.visible || !it.handle || it.handle->type!=zenkit::MenuItemType::TEXT ||
-         it.handle->pos_x>3000 || it.handle->pos_y<5000 || &it==values[0] || &it==values[1])
+         it.handle->pos_x>3000 || it.handle->pos_y<5000 || &it==values[0] || &it==values[1] || it.name.starts_with("MENU_ITEM_SEL_"))
         continue;
       const auto distance = [&](const Item* value) {
         return value ? std::abs(int(it.handle->pos_y)-int(value->handle->pos_y)) : std::numeric_limits<int>::max();
@@ -1144,9 +1326,9 @@ void GameMenu::paintTouchLog(Painter& p) {
       if(!it.handle->text[0].empty())
         row += it.handle->text[0]+" ";
       }
-    const auto& tab = v.tab[3];
+    const auto& tab = v.tab[tabsN-1];
     const int top = tab.y+tab.h;
-    const int rowHeight = std::max(1,(f.y+int(float(f.h)*0.90f)-top)/2);
+    const int rowHeight = std::max(1,(f.y+int(float(f.h)*(tabsN>4 ? 0.95f : 0.90f))-top)/2);
     ReadingFont font(textPx*0.85f);
     for(size_t i=0;i<rows.size();++i) {
       if(values[i])
@@ -1163,16 +1345,23 @@ void GameMenu::paintTouchLog(Painter& p) {
   if(quests.empty())
     touchLog.notes = false;
 
-  const auto& a   = v.area;
+  auto        a   = v.area;
   const int   pad = int(12*ms);
+
+  if(auto* sec = logSection(tabs[size_t(std::clamp(touchLog.tab,0,tabsN-1))].stat); sec!=nullptr && !sec->info.empty() && !touchLog.notes) {
+    ReadingFont font(textPx*0.85f,Gold);
+    const int ih = font.pixelSize()+2*pad;
+    a.h -= ih;
+    font.drawText(p,a.x+pad,a.y+a.h+pad+font.pixelSize(),a.w-2*pad,0,sec->info,Tempest::AlignHCenter);
+    }
 
   if(!touchLog.notes) {
     // list of the quests
     ReadingFont fnt(textPx);
     touchLog.rows.clear();
     int y = 0;
-    for(auto* q:quests) {
-      const int th = fnt.textSize(a.w-2*pad,q->name).h;
+    for(auto& q:quests) {
+      const int th = fnt.textSize(a.w-2*pad,q.name).h;
       const int rh = std::max(th+2*pad,int(float(f.h)*0.085f));
       touchLog.rows.emplace_back(y,rh);
       y += rh;
@@ -1186,8 +1375,8 @@ void GameMenu::paintTouchLog(Painter& p) {
       const int rh = touchLog.rows[i].second;
       if(ry+rh<a.y || ry>a.y+a.h)
         continue;
-      const int th = fnt.textSize(a.w-2*pad,quests[i]->name).h;
-      fnt.drawText(p,a.x+pad,ry+(rh-th)/2+fnt.pixelSize(),a.w-2*pad,0,quests[i]->name,Tempest::AlignLeft);
+      const int th = fnt.textSize(a.w-2*pad,quests[i].name).h;
+      fnt.drawText(p,a.x+pad,ry+(rh-th)/2+fnt.pixelSize(),a.w-2*pad,0,quests[i].name,Tempest::AlignLeft);
       touchBar(p,a.x+pad,ry+rh,a.x+a.w-pad,1,Hairline);
       }
     p.setScissor(0,0,W,H);
@@ -1205,7 +1394,7 @@ void GameMenu::paintTouchLog(Painter& p) {
   // notes of the quest
   ReadingFont head(textPx,Gold);
   ReadingFont fnt(textPx);
-  auto& q   = *quests[size_t(touchLog.sel)];
+  auto& q   = quests[size_t(touchLog.sel)];
 
   // the way back to the list
   {
@@ -1229,7 +1418,16 @@ void GameMenu::paintTouchLog(Painter& p) {
   const Tempest::Rect view(a.x,a.y+hh+int(12*ms),a.w,a.h-hh-int(12*ms));
   const int tw = view.w-2*pad;
 
-  int total = pad;
+  // the picture of the bestiary and of a wanted poster is above the text
+  const Tempest::Texture2d* pic  = q.image.empty() ? nullptr : Resources::loadTexture(q.image);
+  int                       picW = 0, picH = 0;
+  if(pic!=nullptr && pic->w()>0 && pic->h()>0) {
+    const float k = std::min(float(tw)*0.8f/float(pic->w()),float(view.h)*0.75f/float(pic->h()));
+    picW = int(float(pic->w())*k);
+    picH = int(float(pic->h())*k);
+    }
+
+  int total = pad+(picH>0 ? picH+pad : 0);
   for(auto& e:q.entry)
     total += fnt.textSize(tw,e).h+pad*2;
   touchLog.textMax    = std::max(0,total-view.h);
@@ -1237,6 +1435,15 @@ void GameMenu::paintTouchLog(Painter& p) {
 
   p.setScissor(view.x,view.y,view.w,view.h);
   int y = view.y+pad-int(touchLog.textScroll);
+  if(picH>0) {
+    if(auto* paper = q.paper.empty() ? nullptr : Resources::loadTexture(q.paper)) {
+      p.setBrush(Brush(*paper,Painter::Alpha));
+      p.drawRect(view.x+(view.w-picW)/2,y,picW,picH,0,0,paper->w(),paper->h());
+      }
+    p.setBrush(Brush(*pic,Painter::Alpha));
+    p.drawRect(view.x+(view.w-picW)/2,y,picW,picH,0,0,pic->w(),pic->h());
+    y += picH+pad;
+    }
   for(auto& e:q.entry) {
     fnt.drawText(p,view.x+pad,y+fnt.pixelSize(),tw,0,e,Tempest::AlignLeft);
     y += fnt.textSize(tw,e).h+pad;
@@ -1348,8 +1555,14 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
      std::min(tw,th)>100*2+fnt.pixelSize()) {
     padd = 100; // TODO: find out exact padding formula
     }
-  auto tRect   = Rect(x+padd,y+fnt.pixelSize()+padd,
-                      tw-2*padd, th-2*padd);
+  int paddX = padd;
+  if(isCardItem(hItem.name) && (flags & zenkit::MenuItemFlag::MULTILINE)) {
+    // the frame of the script: the text and its picture are side by side on the page
+    paddX = int(float(w()*item->frame_sizex)/scriptDiv);
+    padd  = int(float(h()*item->frame_sizey)/scriptDiv);
+    }
+  auto tRect   = Rect(x+paddX,y+fnt.pixelSize()+padd,
+                      tw-2*paddX, th-2*padd);
 
   if(flags & zenkit::MenuItemFlag::MULTILINE) {
     int lineCnt     = fnt.lineCount(tRect.w,textBuf.data());
@@ -1385,6 +1598,15 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
 
       auto st = toStatus(item->user_string[0]);
       drawQuestList(p, hItem, x+px,y+py, szX-2*px,szY-2*py, *ql,st);
+
+      if(auto* sec = logSection(st); sec!=nullptr && !sec->info.empty()) {
+        for(auto& i:hItems)
+          if(i.name=="MENU_ITEM_BOUNTYLOG_COMPLETED_INFO" && i.handle!=nullptr) {
+            const auto r = itemRect(i);
+            auto       f = getTextFont(i);
+            f.drawText(p,r.x,r.y+f.pixelSize(),r.w,r.h,sec->info,AlignHCenter);
+            }
+        }
       }
     }
   else if(item->type==zenkit::MenuItemType::INPUT) {
@@ -1431,17 +1653,26 @@ void GameMenu::drawSlider(Painter& p, Item& it, int x, int y, int sw, int sh) {
 
 void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
                              const QuestLog& log, QuestStat st) {
+  std::vector<std::string_view> names;
+  if(auto* sec = logSection(st)) {
+    for(auto& i:sec->cards)
+      names.push_back(i.title);
+    } else {
+    for(size_t i=0; i<log.questCount(); i++) {
+      auto& quest = log.quest(log.questCount()-i-1);
+      if(isCompatible(quest,st))
+        names.push_back(quest.name);
+      }
+    }
+
   int     itY       = y;
   int32_t listId    = -1;
-  int32_t listLen   = numQuests(&log,st);
+  int32_t listLen   = int32_t(names.size());
   int32_t listBegin = it.scroll;
   int32_t listEnd   = listLen;
 
   const float scale = fontScale();
-  for(size_t i=0; i<log.questCount(); i++) {
-    auto& quest = log.quest(log.questCount()-i-1);
-    if(!isCompatible(quest,st))
-      continue;
+  for(auto& name:names) {
     ++listId;
     if(listId<listBegin)
       continue;
@@ -1451,13 +1682,13 @@ void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
       ft = Resources::FontType::Hi;
 
     auto& fnt = Resources::font(it.handle->fontname,ft,scale);
-    auto sz  = fnt.textSize(w,quest.name);
+    auto sz  = fnt.textSize(w,name);
     if(itY+sz.h>h+y) {
       listEnd = listId;
       break;
       }
 
-    fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,quest.name,Tempest::AlignLeft);
+    fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,name,Tempest::AlignLeft);
     itY+=sz.h;
     }
 
@@ -1789,7 +2020,7 @@ Tempest::Size GameMenu::originalSize() const {
 const GthFont& GameMenu::getTextFont(const GameMenu::Item &it) {
   const float scale = fontScale();
   GthFont ret;
-  if(!isEnabled(it.handle))
+  if(!isEnabled(it.handle) || (it.handle!=nullptr && (it.handle->flags & zenkit::MenuItemFlag::DISABLED)))
     return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
   if(&it==selectedItem())
     return Resources::font(it.handle->fontname, Resources::FontType::Hi, scale);

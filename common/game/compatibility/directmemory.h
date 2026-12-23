@@ -114,6 +114,7 @@ class DirectMemory {
     bool        menuEnabled(bool& save);
     void        eventTradeBegin();
     void        eventGodMode();
+    GameScript::LogSection logSection(bool bounties);
     void        eventDialogUpdate(Npc* npc, Npc* player, const std::vector<GameScript::DlgChoice>& choices, bool active, int selection);
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
     bool        saveDisabled() const { return saveOff; }
@@ -223,6 +224,10 @@ class DirectMemory {
     std::vector<ptr32_t> dlgMemory;
     std::vector<ptr32_t> dlgTexts;             // zString with a buffer of its own
     void        setupArcholos2Functions();
+    void        setupLogSections();
+    // what the scripts write into the lists and the texts of the log menu (the bestiary, the wanted posters)
+    std::vector<GameScript::LogCard>             logList;
+    std::unordered_map<std::string,std::string>  logItems;
     void        freeDialogView();
     int32_t     memberOffset(std::string_view name);
     void        writeMember(ptr32_t object, std::string_view name, int32_t value);

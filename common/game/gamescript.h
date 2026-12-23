@@ -64,6 +64,22 @@ class GameScript final {
       zenkit::IInfo*   handle   = nullptr;
       };
 
+    /// a page of the bestiary or a wanted poster of CoM 2.0, as its scripts show it in the log
+    struct LogCard final {
+      std::string title;
+      std::string text;
+      std::string details;
+      std::string image;      // textures
+      std::string back;
+      };
+
+    struct LogSection final {
+      bool                 exists   = false;
+      bool                 unlocked = false;
+      std::string          info;     // the line below the list
+      std::vector<LogCard> cards;
+      };
+
     struct PerDist {
       PerDist();
       int32_t range[PERC_Count] = {};
@@ -161,6 +177,7 @@ class GameScript final {
     void         dmaShootArrow(Npc& npc);
     void         dmaTradeBegin();
     void         dmaGodMode();
+    LogSection   dmaLogSection(bool bounties);
     void         dmaDialogUpdate(Npc* npc, Npc* player, const std::vector<DlgChoice>& choices, bool active, int selection);
     bool         dmaCanParadeBlock(Npc& npc, Npc& enemy);
     bool         dmaCanParadeJump(Npc& npc, Npc& enemy);
