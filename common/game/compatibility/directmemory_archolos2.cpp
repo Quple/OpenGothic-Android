@@ -10,6 +10,7 @@
 #include "hookaddresses.h"
 #include "logbudget.h"
 #include "ui/credits.h"
+#include "ui/documentmenu.h"
 #include "graphics/visualfx.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
@@ -123,6 +124,34 @@ void DirectMemory::setupArcholos2Functions() {
       else if(torchRun>=0)
         npc->delOverlay("HUMANS_TORCH_SPRINT.MDS");
       });
+  // the books of the temple (MG103) take the mana while they are open and close when there is none
+  if(has("ISDOCUMENTSHOWNONSCREEN"))
+    vm.override_function("ISDOCUMENTSHOWNONSCREEN",[]() -> int { return DocumentMenu::isShown() ? 1 : 0; });
+  if(has("FORCEEXITDOCUMENT"))
+    vm.override_function("FORCEEXITDOCUMENT",[]() { DocumentMenu::requestClose(); });
+
+  // the snow over the island of the second circle (MG102): a vob with particles that goes with the hero
+  if(has("SNOW_START") && has("SNOW_LOOP") && has("SNOW_STOP") && has("FF_APPLYONCE") && has("FF_REMOVE")) {
+    static constexpr std::string_view snow = "MG102_SNOW_PARTICLE";
+    const int32_t loop = int32_t(vm.find_symbol_by_name("SNOW_LOOP")->index());
+    auto follow = []() {
+      auto* pl = Gothic::inst().player();
+      if(pl==nullptr)
+        return;
+      pl->world().setVobVisual(snow,true,false);
+      pl->world().setVobPosition(snow,pl->position());
+      };
+    vm.override_function("SNOW_START",[this,loop,follow]() {
+      follow();
+      vm.call_function("FF_APPLYONCE",loop);
+      });
+    vm.override_function("SNOW_LOOP",[follow]() { follow(); });
+    vm.override_function("SNOW_STOP",[this,loop]() {
+      gameScript.world().setVobVisual(snow,false,false);
+      vm.call_function("FF_REMOVE",loop);
+      });
+    }
+
   // the ledger in the house of the player: what he earned and spent in a trade. The script waits for the end of the trade by
   // oCNpc.trader, which is not known here, so it counted the gold when the trade began
   if(has("TRADE_HERO_COUNTALLGOLD") && has("FF_REMOVE")) {

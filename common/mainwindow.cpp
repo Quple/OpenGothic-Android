@@ -1509,6 +1509,7 @@ uint64_t MainWindow::tick() {
   realTickDt = dt;
   dialogs.tick(dt);
   inventory.tick(dt);
+  document.tick(dt);
 
   // fast forward: more game steps in a frame, none of them longer than 50 ms
   uint64_t total = dt;

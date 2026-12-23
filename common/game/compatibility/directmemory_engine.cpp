@@ -60,6 +60,16 @@ void DirectMemory::syncHandleObject(uint8_t* raw, zenkit::DaedalusInstance& inst
   float m[16] = {};
   std::memcpy(m,raw+TRAFO,sizeof(m));
 
+  // the attributes of a character: the scripts of CoM 2.0 lower them for a moment through _@(npc.attribute), and give them back
+  if(npc!=nullptr) {
+    auto& attr = npc->handle().attribute;
+    if(auto* asym = vm.find_symbol_by_name("OCNPC.ATTRIBUTE"); asym!=nullptr && asym->offset_as_member()+sizeof(attr)<=InstanceHandles::SlotSize) {
+      if(write)
+        std::memcpy(attr,raw+asym->offset_as_member(),sizeof(attr)); else
+        std::memcpy(raw+asym->offset_as_member(),attr,sizeof(attr));
+      }
+    }
+
   if(write) {
     // a script has moved it
     const Tempest::Vec3 to(m[3],m[7],m[11]);
@@ -120,6 +130,11 @@ void DirectMemory::observeHandleAccess(ptr32_t region, ptr32_t address, uint32_t
   if(!isNpc && !isItem)
     return;
   auto inside = [&](size_t begin, size_t length) { return off>=begin && off+size<=begin+length; };
+  if(isNpc) {
+    auto* asym = vm.find_symbol_by_name("OCNPC.ATTRIBUTE");
+    if(asym!=nullptr && inside(asym->offset_as_member(),sizeof(zenkit::INpc::attribute)))
+      return;
+    }
   if(write) {
     // only the position in the matrix of the vob is taken back (a teleport by the scripts)
     if(inside(TRAFO+3*4,4) || inside(TRAFO+7*4,4) || inside(TRAFO+11*4,4))

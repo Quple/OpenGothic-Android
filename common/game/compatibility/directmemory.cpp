@@ -1727,6 +1727,15 @@ auto DirectMemory::_takeref(zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall
         vm.push_int(int32_t(ptr + ref->offset_as_member()));
         return zenkit::DaedalusNakedCall();
         }
+      // the attributes of a character that the script holds as C_NPC: the same place in oCNpc
+      if(dynamic_cast<zenkit::INpc*>(context.get())!=nullptr && ref->name()=="C_NPC.ATTRIBUTE") {
+        const ptr32_t handle = handles.pointerTo(context);
+        auto*         a      = vm.find_symbol_by_name("OCNPC.ATTRIBUTE");
+        if(handle!=0 && a!=nullptr) {
+          vm.push_int(int32_t(handle + ptr32_t(a->offset_as_member())));
+          return zenkit::DaedalusNakedCall();
+          }
+        }
       // a member of an item that the script holds as C_ITEM: its place in the memory of the handle is the member of oCItem
       if(dynamic_cast<zenkit::IItem*>(context.get())!=nullptr) {
         if(const ptr32_t handle = handles.pointerTo(context)) {

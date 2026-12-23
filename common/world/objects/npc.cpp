@@ -3647,6 +3647,13 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       if(aiPolicy<NpcProcessPolicy::AiFar2)
         Gothic::inst().emitGlobalSound(act.s0);
       break;
+    case AI_SndPlay3d:
+      if(aiPolicy<NpcProcessPolicy::AiFar2) {
+        const auto at = act.target!=nullptr ? act.target->centerPosition() : centerPosition();
+        auto sfx = ::Sound(owner,::Sound::T_3D,act.s0,at,0.f,false);
+        sfx.play();
+        }
+      break;
     case AI_StopFx:
       if(auto* fx = Gothic::inst().loadVisualFx(act.s0))
         stopEffect(*fx);

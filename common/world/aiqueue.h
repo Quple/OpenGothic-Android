@@ -77,6 +77,7 @@ class AiQueue {
     static AiAction aiShootAt(Npc& other);
     static AiAction aiDropItem(int32_t id);
     static AiAction aiSndPlay(std::string_view name);
+    static AiAction aiSndPlay3d(Npc& at, std::string_view name);
     static AiAction aiStopFx(std::string_view name);
     static AiAction aiStandup();
     static AiAction aiStandupQuick();
