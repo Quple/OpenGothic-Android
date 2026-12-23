@@ -2607,10 +2607,15 @@ void Npc::takeDamage(Npc &other, const Bullet* b) {
 
   assert(b==nullptr || !b->isSpell());
   const auto& pose    = visual.pose();
-  const bool  isJumpb = pose.isJumpBack(owner.tickCount()) && fghAlgo.isInJumpBackAngle(*this,other);
-  const bool  isBlock = (!other.isMonster() || other.inventory().activeWeapon()!=nullptr) &&
+  // Archolos 2.0: the scripts say who can parry whom (the boxing belt, a beast without a weapon) instead of the rule of the engine
+  auto&       script  = owner.script();
+  const bool  canPar  = script.dmaHasParadeRules() || !other.isMonster() || other.inventory().activeWeapon()!=nullptr;
+  const bool  isJumpb = pose.isJumpBack(owner.tickCount()) && fghAlgo.isInJumpBackAngle(*this,other) &&
+                         script.dmaCanParadeJump(*this,other);
+  const bool  isBlock = canPar &&
                          fghAlgo.isInFocusAngle(*this,other) &&
-                         pose.isDefence(owner.tickCount());
+                         pose.isDefence(owner.tickCount()) &&
+                         script.dmaCanParadeBlock(*this,other);
 
   lastHit = &other;
   if(!isPlayer())

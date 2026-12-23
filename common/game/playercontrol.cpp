@@ -845,8 +845,12 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
     }
 
-  if(ctrl[Action::K_ENTER]) {
+  if(pl.isTransformedBySpell() && pl.world().script().dmaForceUntransform())
     pl.transformBack();
+
+  if(ctrl[Action::K_ENTER]) {
+    if(!pl.isTransformedBySpell() || pl.world().script().dmaCanUntransform())
+      pl.transformBack();
     ctrl[Action::K_ENTER] = false;
     }
 
@@ -1340,14 +1344,13 @@ void PlayerControl::cycleTarget(bool fightOnly) {
     };
   std::vector<Candidate> list;
 
-  // CoM (HIDEFOCUSFORPARTYMEMBERS, the hook of oCNpc::ToggleFocusVob): a companion (AIV_PARTYMEMBER) is not a target
-  const bool hideParty = w->script().dmaHidesPartyFocus();
   auto vp = c->viewProj();
   for(uint32_t i=0; i<w->npcCount(); ++i) {
     Npc* npc = w->npcById(i);
     if(npc==nullptr || npc==pl || npc->isPlayer() || npc->isDown())
       continue;
-    if(hideParty && npc->handle().aivar[15]!=0)
+    // CoM (HIDEFOCUSFORPARTYMEMBERS, C_CANFOCUSNPC): a companion is not a target
+    if(!w->script().dmaCanFocusNpc(*npc,true))
       continue;
     const float dist = std::sqrt(pl->qDistTo(*npc));
     if(dist>LockRange)

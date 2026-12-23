@@ -220,8 +220,44 @@ bool GameScript::dmaInFinalBoards() const {
   return dma!=nullptr && dma->inFinalBoards();
   }
 
-bool GameScript::dmaHidesPartyFocus() const {
-  return dma!=nullptr && dma->hidesPartyFocus();
+bool GameScript::dmaCanFocusNpc(Npc& npc, bool armed) {
+  return dma==nullptr || dma->canFocusNpc(npc,armed);
+  }
+
+bool GameScript::dmaShowFocusBar(Npc& npc) {
+  return dma==nullptr || dma->showFocusBar(npc);
+  }
+
+bool GameScript::dmaCanOpenInventory() {
+  return dma==nullptr || dma->canOpenInventory();
+  }
+
+bool GameScript::dmaCanShowManaBar() {
+  return dma!=nullptr && dma->canShowManaBar();
+  }
+
+bool GameScript::dmaCanProgressTime() {
+  return dma==nullptr || dma->canProgressTime();
+  }
+
+bool GameScript::dmaForceUntransform() {
+  return dma!=nullptr && dma->forceUntransform();
+  }
+
+bool GameScript::dmaCanUntransform() {
+  return dma==nullptr || dma->canUntransform();
+  }
+
+bool GameScript::dmaHasParadeRules() const {
+  return dma!=nullptr && dma->hasUnionCallbacks();
+  }
+
+bool GameScript::dmaCanParadeBlock(Npc& npc, Npc& enemy) {
+  return dma==nullptr || dma->canParadeBlock(npc,enemy);
+  }
+
+bool GameScript::dmaCanParadeJump(Npc& npc, Npc& enemy) {
+  return dma==nullptr || dma->canParadeJump(npc,enemy);
   }
 
 void GameScript::dmaSpellBegin(Npc& caster) {

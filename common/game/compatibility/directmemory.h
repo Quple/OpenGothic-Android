@@ -91,6 +91,17 @@ class DirectMemory {
     void        eventSpellBegin(Npc& caster);
     bool        spellKeepsItem(int spellId);
     bool        hidesPartyFocus() const;
+    // the callbacks of the engine patch of Archolos 2.0, see directmemory_union.cpp
+    bool        hasUnionCallbacks() const { return unionCalls.active; }
+    bool        canOpenInventory();
+    bool        canShowManaBar();
+    bool        canProgressTime();
+    bool        forceUntransform();
+    bool        canUntransform();
+    bool        canParadeBlock(Npc& npc, Npc& enemy);
+    bool        canParadeJump (Npc& npc, Npc& enemy);
+    bool        canFocusNpc(Npc& npc, bool armed);
+    bool        showFocusBar(Npc& npc);
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
     bool        saveDisabled() const { return saveOff; }
     bool        loadDisabled() const { return loadOff; }
@@ -181,6 +192,28 @@ class DirectMemory {
     auto        varAddress(uint32_t symbol, uint32_t element = 0) const -> ptr32_t;
     auto        varSymbolAt(ptr32_t address) const -> int64_t;   // the index of the symbol, -1 if it is not a variable
     ptr32_t     scriptSymbols   = 0;
+
+    struct UnionCalls {
+      bool                    active           = false;
+      zenkit::DaedalusSymbol* perFrame         = nullptr;
+      zenkit::DaedalusSymbol* worldName        = nullptr;
+      zenkit::DaedalusSymbol* keyEvent         = nullptr;
+      zenkit::DaedalusSymbol* canOpenInventory = nullptr;
+      zenkit::DaedalusSymbol* canShowManaBar   = nullptr;
+      zenkit::DaedalusSymbol* canProgressTime  = nullptr;
+      zenkit::DaedalusSymbol* canFocusNpc      = nullptr;
+      zenkit::DaedalusSymbol* showFocusBar     = nullptr;
+      zenkit::DaedalusSymbol* forceUntransform = nullptr;
+      zenkit::DaedalusSymbol* canUntransform   = nullptr;
+      zenkit::DaedalusSymbol* canParadeBlock   = nullptr;
+      zenkit::DaedalusSymbol* canParadeJump    = nullptr;
+      };
+    UnionCalls  unionCalls;
+    void        setupUnionCallbacks();
+    void        tickUnionCallbacks();
+    bool        unionCondition(zenkit::DaedalusSymbol* fn, bool fallback, Npc* self = nullptr, Npc* other = nullptr);
+    bool        unionWorldName(std::string& name);
+    void        unionKeyEvent(int key);
 
     void        setupFunctionTable();
     void        setupIkarusLoops();
