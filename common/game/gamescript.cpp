@@ -38,6 +38,9 @@ struct ScopeVar final {
   zenkit::DaedalusSymbol&                   sym;
   };
 
+// legit scripts of the mods fail some hundred times when a world starts
+static constexpr uint32_t MaxScriptErrors = 20000;
+
 struct ScopeCtx final {
   ScopeCtx(GameScript& script, NpcProcessPolicy pp) : script(script) {
     prev = script.aiProcessPolicy;
@@ -100,6 +103,13 @@ GameScript::GameScript(GameSession &owner)
   Compatibility::GapLog::inst().setVm(&vm);
   vm.register_exception_handler([](zenkit::DaedalusVm& v, const zenkit::DaedalusScriptError& exc, const zenkit::DaedalusInstruction& instr) {
     Compatibility::GapLog::inst().note(Compatibility::GapLog::Kind::ScriptError, 0, exc.what());
+    if(++scriptErrors>MaxScriptErrors) {
+      if(scriptErrors==MaxScriptErrors+1) {
+        Log::e("script: a loop without an end, it is left: ",exc.what());
+        v.print_stack_trace();
+        }
+      return zenkit::DaedalusVmExceptionStrategy::RETURN;
+      }
     const auto ret = zenkit::lenient_vm_exception_handler(v,exc,instr);
     // where the script was: the first times that every error happens, so a log is not drowned
     static std::unordered_map<std::string,int> seen;
@@ -2106,7 +2116,10 @@ uint64_t GameScript::tickCount() const {
   return owner.tickCount();
   }
 
+uint32_t GameScript::scriptErrors = 0;
+
 void GameScript::tick(uint64_t dt) {
+  scriptErrors = 0;
   if(dma!=nullptr)
     dma->tick(dt);
   }

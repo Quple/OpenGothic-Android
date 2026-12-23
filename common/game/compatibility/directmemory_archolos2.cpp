@@ -3,6 +3,7 @@
 #include <Tempest/Log>
 
 #include <algorithm>
+#include <cctype>
 #include <exception>
 
 #include "gothic.h"
@@ -73,6 +74,59 @@ void DirectMemory::setupArcholos2Functions() {
     turnFollowsTime = true;
     vm.override_function("NPC_SETTURNSPEEDMODIFIER",[](std::shared_ptr<zenkit::INpc> /*npc*/, int32_t /*modifier, a float*/) {});
     }
+
+  // the scripts look through oCNpc.activeOverlays (the texts of a character that stand in no memory here): the crossbows with more bolts
+  // and the drink of speed asked for them in a loop that never ended
+  auto has = [this](std::string_view name) {
+    auto* f = vm.find_symbol_by_name(name);
+    return f!=nullptr && f->type()==zenkit::DaedalusDataType::FUNCTION;
+    };
+  if(has("OCNPC_HASOVERLAY"))
+    vm.override_function("OCNPC_HASOVERLAY",[](std::shared_ptr<zenkit::INpc> inst, std::string_view mds) -> int {
+      auto* npc = inst!=nullptr ? reinterpret_cast<Npc*>(inst->user_ptr) : nullptr;
+      return npc!=nullptr && npc->hasOverlay(mds) ? 1 : 0;
+      });
+  // BUFF_SPEED_TICK: the running of the drink of speed lies over the walk with a weapon that came later, also with a torch
+  if(has("BUFF_SPEED_TICK") && has("BUFF_GETNPC"))
+    vm.override_function("BUFF_SPEED_TICK",[this,npcAt](int32_t buff) {
+      auto* npc = npcAt(ptr32_t(vm.call_function<int>("BUFF_GETNPC",buff)));
+      if(npc==nullptr)
+        return;
+      auto isOverlay = [](std::string_view file, std::string_view name) {
+        file = file.substr(0,file.find('.'));
+        return file.size()==name.size() && std::equal(file.begin(),file.end(),name.begin(),[](char l, char r) {
+          return std::toupper(static_cast<unsigned char>(l))==std::toupper(static_cast<unsigned char>(r));
+          });
+        };
+      auto last = [npc,isOverlay](std::initializer_list<std::string_view> names) {
+        const auto all = npc->overlayNames();
+        for(size_t i=all.size(); i>0; --i)
+          for(auto& n:names)
+            if(isOverlay(all[i-1],n))
+              return int(i-1);
+        return -1;
+        };
+      auto raise = [npc](std::string_view name) {
+        npc->delOverlay(name);
+        npc->addOverlay(name,0);
+        };
+      const int sprint = last({"HUMANS_SPRINT"});
+      const int fight  = last({"HUMANS_CBOWT2","HUMANS_BOWT2","HUMANS_CBOWT1","HUMANS_BOWT1","HUMANS_SPEAR",
+                               "HUMANS_2HST2","HUMANS_2HST1","HUMANS_1HST2","HUMANS_1HST1"});
+      if(sprint>=0 && fight>sprint)
+        raise("HUMANS_SPRINT.MDS");
+      const int torchRun = last({"HUMANS_TORCH_SPRINT"});
+      if(last({"HUMANS_TORCH"})>=0) {
+        if(torchRun<0 || size_t(torchRun)+1!=npc->overlayNames().size())
+          raise("HUMANS_TORCH_SPRINT.MDS");
+        }
+      else if(torchRun>=0)
+        npc->delOverlay("HUMANS_TORCH_SPRINT.MDS");
+      });
+  // FixAimAnims gives the animations of the aim to the new overlays (oCAniCtrl_Human::SetFightAnis): here every animation is looked for
+  // by its name when it starts, with the overlays of that moment
+  if(has("FIXAIMANIMS"))
+    vm.override_function("FIXAIMANIMS",[](std::shared_ptr<zenkit::INpc>) {});
 
   // zCActiveSnd::RemoveSoundByVobSlot(vob, slot): the sounds that this character makes now
   const ptr32_t ZCACTIVESND__REMOVESOUNDBYVOBSLOT = 0x4F7440;
