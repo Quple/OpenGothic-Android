@@ -553,9 +553,16 @@ bool Npc::performOutput(const AiQueue::AiAction &act) {
     return true; // don't waste CPU on far-away svm-talks
   //if(act.act!=AI_OutputSvmOverlay && bodyStateMasked()!=BS_STAND)
   //  return false;
+  const bool ambient = (outputPipe==owner.script().openAiOuput());
   if(act.act==AI_Output           && outputPipe->output   (*this,act.s0)) {
-    if(owner.script().hasDma())
+    if(owner.script().hasDma()) {
       Log::d("[",owner.tickCount(),"] ",displayName().data(),": ",act.s0);
+      // The scenes of the mods let the characters speak to the hero without a dialog (the grave of Flora in CoM): the line has its
+      // window with the subtitle too. The preachers and the heralds speak to themselves, they have none.
+      if(ambient && (isPlayer() || act.target->isPlayer()) &&
+         (owner.isCutsceneLock() || owner.isInSfxRange(position())))
+        Gothic::inst().onSceneLine(*this,act.s0);
+      }
     return true;
     }
   auto svm = owner.script().messageFromSvm(act.s0,hnpc->voice);
@@ -3467,15 +3474,20 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       // Let the loop of the routine run once more: it queues the walk to the free point, and the new state waits behind it.
       // A state without a loop (ZS_GotoBed of CoM, it starts ZS_Sleep) has nothing to queue, and its tick would end it: the
       // time of the end was lost with it and the sleepers did not get up in the morning.
+      // Not for a reaction to a perception (i1, see aiPush) or a fight, and only for a walk to a free point: the loop of a guide
+      // (ZS_GUIDE_PLAYER of CoM) queues the walk to the end of the way, and Jorn, Rupert and Fabio never attacked the monsters.
       const gtime eTime = aiState.eTime;
       if(&queue==&aiQueue && queue.size()==0 && isInRoutine(aiState.funcIni) && aiState.funcLoop.isValid() &&
+         act.i1==0 && currentTarget==nullptr &&
          currentFp!=nullptr && !currentFp->isFreePoint() && aiState.loopNextTime<=owner.tickCount()) {
         const ScriptFn st = aiState.funcIni;
         tickRoutine();
-        if(aiState.funcIni==st && queue.size()>0) {
+        if(aiState.funcIni==st && queue.hasAction(AI_GoToNextFp)) {
           queue.pushBack(std::move(act));
           break;
           }
+        if(aiState.funcIni==st)
+          queue.clear();
         }
       // NOTE: a new state can be stater within a daly routiine, such as TA_Sleep, with: ZS_GotoBed -> ZS_Sleep.
       // In such cases it's important to preserve aiState.eTime.
@@ -4644,6 +4656,8 @@ void Npc::setToFistMode() {
   }
 
 void Npc::aiPush(AiQueue::AiAction&& a) {
+  if(a.act==AI_StartState && inPerception)
+    a.i1 = 1;   // a reaction (an enemy, a talk): it does not wait for the routine
   if(a.act==AI_OutputSvmOverlay)
     aiQueueOverlay.pushBack(std::move(a)); else
     aiQueue.pushBack(std::move(a));
@@ -5719,7 +5733,10 @@ bool Npc::perceptionProcess(Npc &pl, Npc* victim, float quadDist, PercType perc)
     return false;
 
   if(hasPerc(perc)) {
+    const bool prev = inPerception;
+    inPerception = true;
     owner.script().invokeState(this,&pl,victim,perception[perc].func);
+    inPerception = prev;
     return true;
     }
   if(perc==PERC_ASSESSMAGIC && isPlayer()) {
