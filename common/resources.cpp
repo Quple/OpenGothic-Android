@@ -1194,6 +1194,10 @@ const Texture2d* Resources::loadUpscaledTexture(std::string_view name, bool tile
   std::string key(name);
   if(font!=nullptr)
     key.insert(0,"font:");
+  std::string prefix(name.substr(0,13));
+  for(auto& c:prefix)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  const bool logo = prefix=="CREDITS_LOGO_";
   auto it = inst->upscaledTexCache.find(key);
   if(it==inst->upscaledTexCache.end()) {
     std::unique_ptr<Texture2d> texture;
@@ -1203,7 +1207,7 @@ const Texture2d* Resources::loadUpscaledTexture(std::string_view name, bool tile
       if(const auto* entry = vdfsIndex().find(compiled)) {
         zenkit::Texture source;
         source.load(entry->open_read().get());
-        if(std::max(source.width(),source.height())<=1024) {
+        if(std::max(source.width(),source.height())<=(font!=nullptr || logo ? 2048u : 1024u)) {
           pixels = Pixmap(source.width(),source.height(),TextureFormat::RGBA8);
           const auto rgba = source.as_rgba8(0);
           if(rgba.size()==pixels.dataSize())
@@ -1220,7 +1224,20 @@ const Texture2d* Resources::loadUpscaledTexture(std::string_view name, bool tile
             pixels = Pixmap(original,TextureFormat::RGBA8);
           }
         }
-      if(!pixels.isEmpty()) {
+      if(!pixels.isEmpty() && (font!=nullptr || logo)) {
+        // the fonts and the logos of the credits of CoM 2.0 are black, only their alpha has the letters: the color comes from the text
+        auto*  rgba  = reinterpret_cast<uint8_t*>(pixels.data());
+        bool   black = true;
+        for(size_t i=0; i+3<pixels.dataSize() && black; i+=4)
+          black = rgba[i+3]==0 || (rgba[i]<8 && rgba[i+1]<8 && rgba[i+2]<8);
+        if(black)
+          for(size_t i=0; i+3<pixels.dataSize(); i+=4)
+            rgba[i] = rgba[i+1] = rgba[i+2] = 255;
+        }
+      if(!pixels.isEmpty() && std::max(pixels.w(),pixels.h())>1024) {
+        texture = std::make_unique<Texture2d>(device().texture(pixels,true));
+        }
+      else if(!pixels.isEmpty()) {
         auto image = font!=nullptr ? FontArtwork::rasterize(pixels,*font,device().properties().tex2d.maxSize)
                                    : TextureQuality::upscaleArtwork(pixels,tile);
         texture = std::make_unique<Texture2d>(device().texture(image,true));
