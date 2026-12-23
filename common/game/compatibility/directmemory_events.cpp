@@ -215,6 +215,10 @@ void DirectMemory::clearMobs() {
   std::fill(mobs.begin(),mobs.end(),nullptr);
   mobIndex.clear();
   lastSpellFocus = -1;
+  // the movers are gone with their world too, but a function of every frame still holds the pointer of one (CoM, the way to
+  // Volfzacke): it reads the last state, the next search by name makes the list of the new world
+  movers.list.clear();
+  movers.world = nullptr;
   }
 
 void DirectMemory::memoryCallback(Compatibility::MobSlot& m, uint32_t index, std::memory_order ord) {
