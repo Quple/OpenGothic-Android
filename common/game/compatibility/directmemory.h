@@ -127,6 +127,8 @@ class DirectMemory {
     /// oCGame.showPlayerStatus: the scripts set it to 0 to hide the status of the player (the bars, the focus)
     bool        playerStatusShown() const { return memGame.SHOWPLAYERSTATUS!=0; }
     bool        alwaysShowHpBar();
+    /// CoM 2.0 (the spell over the health limit): how much of the life of the player is only borrowed, 0 is none
+    int32_t     overheal() const;
     void        eventDialogMessage(std::string& name, uint32_t& color, bool& bottom, bool playerLine);
     /// who OTHER was in the last command that AI_Function ran (for the developer tests)
     const std::string& lastCallOther() const { return lastCallOtherName; }

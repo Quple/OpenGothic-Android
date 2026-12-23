@@ -256,6 +256,15 @@ bool DirectMemory::alwaysShowHpBar() {
   return s!=nullptr && s->type()==zenkit::DaedalusDataType::INT && s->get_int()!=0;
   }
 
+/// OVERHEALOVERLAY: the scripts lay a view over the end of the life bar of the original interface, ours has another place
+int32_t DirectMemory::overheal() const {
+  auto* show  = vm.find_symbol_by_name("OVERHEALOVERLAY_SHOW");
+  auto* count = vm.find_symbol_by_name("OVERHEALSPELL_COUNT");
+  if(show==nullptr || count==nullptr || show->type()!=zenkit::DaedalusDataType::INT || count->type()!=zenkit::DaedalusDataType::INT)
+    return 0;
+  return show->get_int()!=0 ? std::max(0,count->get_int()) : 0;
+  }
+
 void DirectMemory::eventTradeBegin() {
   HookRegs r;
   fireHook(HookAdr::TradeBegin,r);

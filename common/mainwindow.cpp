@@ -1017,6 +1017,20 @@ void MainWindow::drawTouchBars(Painter& p, Npc& pl) {
 
   // the bars stand over the ends of the hotbar
   drawBar(p,barHp,w()/2-half,y,width,hp,AlignLeft | AlignBottom);
+  if(const int over = pl.world().script().dmaOverheal(); over>0 && barBack!=nullptr) {
+    // CoM 2.0: the end of the bar is the life over the limit, the spell takes it back with the time
+    const float maxHp = float(std::max(1,pl.attribute(ATR_HITPOINTSMAX)));
+    const float from  = std::max(0.f,1.f-float(over)/maxHp);
+    const float k     = float(width)/float(std::max(barBack->w(),1));
+    const float in    = float(width)-18.f*k;
+    const float destH = float(barBack->h())*k;
+    const int   x0    = w()/2-half+int(9.f*k+in*from);
+    const int   x1    = w()/2-half+int(9.f*k+in*std::min(hp,1.f));
+    if(x1>x0) {
+      p.setBrush(Color(1.f,125.f/255.f,50.f/255.f,0.75f));
+      p.drawRect(x0,y-int(destH)+int(destH/8.f),x1-x0,int(destH*0.75f));
+      }
+    }
   const int xr = w()/2+half-width;
   if(pl.isDive()) {
     const float total = float(pl.diveTimeLimit())/1000.f;
