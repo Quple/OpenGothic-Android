@@ -186,6 +186,13 @@ Gothic::Gothic() {
         modvdfs.emplace_back(std::move(mod));
       }
     }
+  if(CommandLine::inst().isArcholos2()) {
+    // what the ini of 1.x said; an ini that was left by an update over the old files says the same
+    Log::i("The Chronicles of Myrtana: Archolos 2.0");
+    if(wrldDef.empty())
+      wrldDef = "ARCHOLOS_MAINLAND.ZEN";
+    modFilter = false;
+    }
   /*
    '/work' seem to have lowest priority
    load it last with zenkit::VfsOverwriteBehavior::NONE
@@ -748,8 +755,9 @@ std::string Gothic::saveGameId() const {
     for(char c:name)
       if(std::isalnum(static_cast<unsigned char>(c)))
         id.push_back(char(std::tolower(static_cast<unsigned char>(c))));
+    // the saved games of 1.x do not work with 2.0: it keeps its own ones in the folder TheChroniclesOfMyrtana_MotD
     if(!id.empty())
-      return id;
+      return CommandLine::inst().isArcholos2() ? id+"motd" : id;
     }
   return version().game==1 ? "g1" : std::string();
   }

@@ -313,6 +313,12 @@ CommandLine::CommandLine(int argc, const char** argv) {
   gscript   = nestedPath({u"_work",u"Data",u"Scripts",   u"_compiled"},Dir::FT_Dir);
   gcutscene = nestedPath({u"_work",u"Data",u"Scripts",   u"content",u"CUTSCENE"},Dir::FT_Dir);
 
+  // The Chronicles of Myrtana 2.0 is a game of its own: it is started without -game: and has no ini. KM_Patches.mod is its patch of the
+  // engine (Union). The name of the ini of 1.x stays the name of the mod: the launcher and the shortcuts of the players have it.
+  archolos2 = !gpath.empty() && FileUtil::exists(nestedPath({u"Data",u"KM_Patches.mod"},Dir::FT_File));
+  if(archolos2 && mod.empty())
+    mod = "TheChroniclesOfMyrtana.ini";
+
   gmod    = TextCodec::toUtf16(mod);
   if(!gmod.empty())
     gmod = nestedPath({u"system",gmod.c_str()},Dir::FT_File);

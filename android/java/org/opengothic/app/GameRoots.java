@@ -19,13 +19,14 @@ final class GameRoots {
     /**
      * Data, _work and System in any case, like the engine finds them (FileUtil::caseInsensitiveSegment) and like the import of a
      * ZIP takes them: the storage of a phone ignores the case, but Android on a PC (LineageOS, a disk of Linux) does not, and a
-     * copy of an installation may have DATA or _WORK.
+     * copy of an installation may have DATA or _WORK. The Chronicles of Myrtana 2.0 have no _work folder: its volumes tell the game.
      */
     static boolean isInstallation(File dir) {
         if (dir == null)
             return false;
         // the exact names first, as before: a folder that was taken till now is taken also when it cannot be listed
-        if (new File(dir, "Data").isDirectory() && new File(dir, "_work").isDirectory() && new File(dir, "System").isDirectory())
+        if (new File(dir, "Data").isDirectory() && new File(dir, "System").isDirectory()
+                && (new File(dir, "_work").isDirectory() || isArcholos2(new File(dir, "Data"))))
             return true;
         String[] names = dir.list();
         if (names == null)
@@ -37,10 +38,25 @@ final class GameRoots {
             if (!new File(dir, n).isDirectory())
                 continue;
             data |= n.equalsIgnoreCase("Data");
+            work |= n.equalsIgnoreCase("Data") && isArcholos2(new File(dir, n));
             work |= n.equalsIgnoreCase("_work");
             system |= n.equalsIgnoreCase("System");
         }
         return data && work && system;
+    }
+
+    /** The volumes of The Chronicles of Myrtana: Archolos 2.0, which has no _work folder (CommandLine::isArcholos2 of the engine). */
+    static boolean isArcholos2(File data) {
+        if (new File(data, "KM_Patches.mod").isFile())
+            return true;
+        String[] names = data.list();
+        if (names != null) {
+            for (String n : names) {
+                if (n.equalsIgnoreCase("KM_Patches.mod"))
+                    return true;
+            }
+        }
+        return false;
     }
 
     /** The subfolder of this name in any case (System or SYSTEM), or the name as it is when there is none. */
