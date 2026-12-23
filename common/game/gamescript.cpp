@@ -393,6 +393,10 @@ bool GameScript::dmaAlwaysShowHpBar() const {
   return dma!=nullptr && dma->alwaysShowHpBar();
   }
 
+int32_t GameScript::dmaOverheal() const {
+  return dma!=nullptr ? dma->overheal() : 0;
+  }
+
 bool GameScript::dmaTurnWithTime() const {
   return dma!=nullptr && dma->isTurnWithTime();
   }
