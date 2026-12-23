@@ -347,6 +347,7 @@ class DirectMemory {
     uint8_t                          keyToggles[1100] = {};
     int                              lastSpellFocus = -1;
     auto        mobPointer(Interactive& mob) -> ptr32_t;
+    auto        mobAt(ptr32_t ptr) const -> Interactive*;
     void        setupFocusMagic();
     void        setupQuiverFunctions();
     void        setupTrialogFunctions();
