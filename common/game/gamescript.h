@@ -181,6 +181,7 @@ class GameScript final {
     bool         dmaArrowHit(Npc& target, Npc& offender);
     void         dmaShootArrow(Npc& npc);
     void         dmaTradeBegin();
+    void         dmaTradeEnd();
     void         dmaGodMode();
     LogSection   dmaLogSection(bool bounties);
     void         dmaDialogUpdate(Npc* npc, Npc* player, const std::vector<DlgChoice>& choices, bool active, int selection);

@@ -156,6 +156,8 @@ void InventoryMenu::close() {
     if(state==State::Trade)
       Gothic::inst().emitGlobalSound("TRADE_CLOSE"); else
       Gothic::inst().emitGlobalSound("INV_CLOSE");
+    if(auto* w = Gothic::inst().world(); w!=nullptr && state==State::Trade)
+      w->script().dmaTradeEnd();
     }
   renderer.reset(true);
   takeTimer.stop();

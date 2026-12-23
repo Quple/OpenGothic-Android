@@ -713,7 +713,10 @@ bool DirectMemory::eventSellItem(Npc& npc, Item& item) {
   if(!hasHook(HookAdr::SellItem))
     return false;
   constexpr int32_t ITEM_IMPORTANT = 134217728;
-  if((int32_t(item.handle().flags) & ITEM_IMPORTANT)!=ITEM_IMPORTANT)
+  // the quest MG102 of CoM: nothing at all can be given away in the meantime
+  auto*      locked   = vm.find_symbol_by_name("DISABLEGOBALREMOVEITEM");
+  const bool nothing  = locked!=nullptr && locked->type()==zenkit::DaedalusDataType::INT && locked->get_int()==1;
+  if(!nothing && (int32_t(item.handle().flags) & ITEM_IMPORTANT)!=ITEM_IMPORTANT)
     return false;
   npc.playAnimByName("T_CANNOTTAKE",BS_NONE);
   return true;

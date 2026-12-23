@@ -123,6 +123,30 @@ void DirectMemory::setupArcholos2Functions() {
       else if(torchRun>=0)
         npc->delOverlay("HUMANS_TORCH_SPRINT.MDS");
       });
+  // the ledger in the house of the player: what he earned and spent in a trade. The script waits for the end of the trade by
+  // oCNpc.trader, which is not known here, so it counted the gold when the trade began
+  if(has("TRADE_HERO_COUNTALLGOLD") && has("FF_REMOVE")) {
+    auto* self  = vm.find_symbol_by_name("TRADE_HERO_COUNTALLGOLD");
+    auto* gold  = vm.find_symbol_by_name("ITMI_GOLD");
+    auto* had   = vm.find_symbol_by_name("TRADE_CURRENTHEROGOLD");
+    auto* plus  = vm.find_symbol_by_name("TRADE_PLUS_COUNTALLGOLD");
+    auto* minus = vm.find_symbol_by_name("TRADE_MINUS_COUNTALLGOLD");
+    if(gold!=nullptr && had!=nullptr && plus!=nullptr && minus!=nullptr)
+      vm.override_function("TRADE_HERO_COUNTALLGOLD",[this,self,gold,had,plus,minus]() {
+        if(tradeOpen)
+          return;
+        vm.call_function("FF_REMOVE",int32_t(self->index()));
+        auto* pl = Gothic::inst().player();
+        if(pl==nullptr)
+          return;
+        const int32_t now  = int32_t(pl->itemCount(gold->index()));
+        const int32_t diff = now-had->get_int();
+        // the spent gold is counted below zero, as the script does it
+        auto* sum = diff>0 ? plus : minus;
+        sum->set_int(sum->get_int()+diff);
+        had->set_int(now);
+        });
+    }
   // FixAimAnims gives the animations of the aim to the new overlays (oCAniCtrl_Human::SetFightAnis): here every animation is looked for
   // by its name when it starts, with the overlays of that moment
   if(has("FIXAIMANIMS"))
@@ -320,6 +344,7 @@ int32_t DirectMemory::overheal() const {
   }
 
 void DirectMemory::eventTradeBegin() {
+  tradeOpen = true;
   HookRegs r;
   fireHook(HookAdr::TradeBegin,r);
   }
