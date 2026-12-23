@@ -133,6 +133,10 @@ Resources::Resources(Tempest::Device &device)
   }
 
 void Resources::mountWork(const std::filesystem::path& path) {
+  // Chronicles of Myrtana 2.0 has all its files in the volumes and no _work folder
+  std::error_code ec;
+  if(!std::filesystem::is_directory(path,ec))
+    return;
   inst->gothicAssets.mkdir("/_work");
   inst->gothicAssets.mount_host(path, "/_work", zenkit::VfsOverwriteBehavior::NONE);
   }

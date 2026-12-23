@@ -1902,7 +1902,9 @@ public final class LauncherActivity extends Activity {
                     }
                 }
             }
-            if (matches[0] == null || matches[1] == null || matches[2] == null) {
+            // The Chronicles of Myrtana 2.0 have no _work folder
+            boolean noWork = matches[1] == null && matches[0] != null && GameRoots.isArcholos2(matches[0]);
+            if (matches[0] == null || (matches[1] == null && !noWork) || matches[2] == null) {
                 for (File child : children)
                     if (!child.getName().equals("__MACOSX"))
                         pending.add(child);
@@ -1911,6 +1913,8 @@ public final class LauncherActivity extends Activity {
             if (found != null || ambiguous)
                 throw new IOException("ZIP contains ambiguous game folders");
             for (int i = 0; i < names.length; ++i) {
+                if (matches[i] == null)
+                    continue;
                 File target = new File(dir, names[i]);
                 if (!target.isDirectory() && !matches[i].renameTo(target))
                     throw new IOException("Cannot prepare imported folder: " + names[i]);

@@ -662,6 +662,27 @@ index 7327e5a..84cd37b 100644
  		auto path = _m_path / world_name;
  		path.replace_extension("SAV");
  
+diff --git a/src/archive/ArchiveBinary.cc b/src/archive/ArchiveBinary.cc
+index 6175abc..86c4f38 100644
+--- a/src/archive/ArchiveBinary.cc
++++ b/src/archive/ArchiveBinary.cc
+@@ -22,9 +22,15 @@ namespace zenkit {
+ 			}
+ 		}
+ 
+-		if (read->read_line_then_ignore("\n") != "END") {
++		if (read->read_line(false) != "END") {
+ 			throw ParserError {"ReadArchiveBinary", "second END missing"};
+ 		}
++
++		// Exactly one empty line ends the header. What follows is binary data, which may start with the byte of a line feed: the
++		// 3338 (0x0D0A) materials of a mesh were read as 0x4E00000D, because every line feed was skipped.
++		if (read->read_char() != '\n') {
++			read->seek(-1, Whence::CUR);
++		}
+ 	}
+ 
+ 	bool ReadArchiveBinary::read_object_begin(ArchiveObject& obj) {
 diff --git a/src/vobs/Misc.cc b/src/vobs/Misc.cc
 index c711191..df2eba3 100644
 --- a/src/vobs/Misc.cc

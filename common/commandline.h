@@ -31,6 +31,8 @@ class CommandLine {
     std::u16string      cutscenePath() const;
     std::u16string      cutscenePath(ScriptLang lang) const;
     std::u16string_view modPath() const { return gmod; }
+    /// The Chronicles of Myrtana: Archolos 2.0 (since December 2026): no ini of a mod in System and no _work, the game is the volumes
+    bool                isArcholos2() const { return archolos2; }
     std::string         commandLine() const;
     std::string         parameterValue(std::string_view name) const;
     std::u16string      nestedPath(const std::initializer_list<const char16_t*> &name, Tempest::Dir::FileType type) const;
@@ -62,6 +64,7 @@ class CommandLine {
   private:
     bool                validateGothicPath() const;
 
+    bool                archolos2 = false;
     GraphicBackend      graphics = GraphicBackend::Vulkan;
     std::u16string      gpath, gmod;
     std::u16string      gscript;
