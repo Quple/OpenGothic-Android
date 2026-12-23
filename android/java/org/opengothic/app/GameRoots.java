@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
  * Where the files of a game are: the folder that the launcher keeps for it in the files of the application (downloads and the
@@ -47,12 +48,29 @@ final class GameRoots {
 
     /** The volumes of The Chronicles of Myrtana: Archolos 2.0, which has no _work folder (CommandLine::isArcholos2 of the engine). */
     static boolean isArcholos2(File data) {
-        if (new File(data, "KM_Patches.mod").isFile())
+        return hasVolume(data, "KM_Patches.mod");
+    }
+
+    /** The free addon Hardcore of The Chronicles of Myrtana 2.0 (CommandLine::isHardcore of the engine). */
+    static boolean hasHardcore(File root) {
+        File data = child(root, "Data");
+        return isArcholos2(data) && hasVolume(data, "KM_Patches_Hardcore.mod");
+    }
+
+    /** With the addon the game is always Hardcore, "0" in this file of its folder starts the usual game. */
+    static void writeHardcore(File root, boolean on) throws IOException {
+        try (java.io.OutputStream out = new java.io.FileOutputStream(new File(root, "opengothic-hardcore.txt"))) {
+            out.write(on ? '1' : '0');
+        }
+    }
+
+    private static boolean hasVolume(File data, String name) {
+        if (new File(data, name).isFile())
             return true;
         String[] names = data.list();
         if (names != null) {
             for (String n : names) {
-                if (n.equalsIgnoreCase("KM_Patches.mod"))
+                if (n.equalsIgnoreCase(name))
                     return true;
             }
         }

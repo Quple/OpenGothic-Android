@@ -1141,6 +1141,8 @@ public final class LauncherActivity extends Activity {
         if (isInstallation(game, rootOf(game))) {
             if (GAMES[game].appId == 39510)
                 chooseEditionToPlay(game);
+            else if (GameRoots.hasHardcore(rootOf(game)))
+                chooseHardcoreToPlay(game);
             else
                 play(game, GAMES[game].ini);
             return;
@@ -1226,6 +1228,32 @@ public final class LauncherActivity extends Activity {
                     }
                     prefs.edit().putInt("g2played", chosen[0]).apply();
                     play(game, chosen[0] == 1 ? classic : GAMES[game].ini);
+                })
+                .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
+                .show();
+    }
+
+    /** The Chronicles of Myrtana 2.0 with the addon Hardcore: the usual game or Hardcore, each has its own saves. The last choice is the first one. */
+    private void chooseHardcoreToPlay(final int game) {
+        final String[] names = {
+                Texts.t("The usual game", "Zwykła gra"),
+                Texts.t("Hardcore (the addon)", "Hardcore (dodatek)"),
+        };
+        final int[] chosen = {prefs.getInt("comHardcore", 0) == 1 ? 1 : 0};
+        new AlertDialog.Builder(this)
+                .setTitle(Texts.t("Which version? Each has its own saves.", "Którą wersję uruchomić? Każda ma osobne zapisy."))
+                .setSingleChoiceItems(names, chosen[0], (d, which) -> chosen[0] = which)
+                .setPositiveButton("▶  " + Texts.t("Play", "Graj"), (d, w) -> {
+                    try {
+                        GameRoots.writeHardcore(rootOf(game), chosen[0] == 1);
+                    } catch (IOException e) {
+                        new AlertDialog.Builder(this)
+                                .setMessage(Texts.t("The choice cannot be written to the folder of the game: ", "Nie da się zapisać wyboru w folderze gry: ") + e.getMessage())
+                                .setPositiveButton("OK", null).show();
+                        return;
+                    }
+                    prefs.edit().putInt("comHardcore", chosen[0]).apply();
+                    play(game, GAMES[game].ini);
                 })
                 .setNegativeButton(Texts.t("Cancel", "Anuluj"), null)
                 .show();

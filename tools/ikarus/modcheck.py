@@ -94,6 +94,7 @@ def main():
     ap.add_argument('--save', type=int, help='load this save slot instead of a new game')
     ap.add_argument('--timeout', type=int, default=600, help='seconds for the run of the game')
     ap.add_argument('--og', type=Path, default=DEFAULT_OG, help='Gothic2Notr.exe of OpenGothic')
+    ap.add_argument('--game-args', default='', help='more arguments of the game, separated by spaces ("-hardcore 0")')
     ap.add_argument('--gaps', type=Path, nargs='*', default=[], help='more records: log.txt of a phone, ikarus-gaps.json')
     ap.add_argument('--fresh', action='store_true', help='do every step again')
     ap.add_argument('--only', choices=['dat', 'audit', 'run', 'worklist'], help='stop after this step')
@@ -177,6 +178,7 @@ def main():
             cmd.append('-game:' + args.ini)
         cmd += ['-save', str(args.save)] if args.save is not None else ['-nomenu']
         cmd += ['-window' if args.foreground else '-background', '-noerrors', '-autorun', args.run, '-autoexit', str(args.timeout)]
+        cmd += args.game_args.split()
         print('4. the game')
         t = time.time()
         try:

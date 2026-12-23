@@ -17,6 +17,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 
 #include "utils/installdetect.h"
 #include "utils/fileutil.h"
@@ -185,6 +187,11 @@ CommandLine::CommandLine(int argc, const char** argv) {
       isWindow     = true;
       isBackground = true;
       }
+    else if(arg=="-hardcore") {
+      ++i;
+      if(i<argc)
+        hardcoreArg = std::strcmp(argv[i],"0")==0 ? 0 : 1;
+      }
     else if(arg=="-nomenu") {
       noMenu = true;
       }
@@ -318,6 +325,14 @@ CommandLine::CommandLine(int argc, const char** argv) {
   archolos2 = !gpath.empty() && FileUtil::exists(nestedPath({u"Data",u"KM_Patches.mod"},Dir::FT_File));
   if(archolos2 && mod.empty())
     mod = "TheChroniclesOfMyrtana.ini";
+  // The original is always Hardcore when the addon is installed. Here the player can keep it and play the usual game: the launcher asks
+  // and writes "0" to opengothic-hardcore.txt of the folder, -hardcore 0/1 is for the computer
+  if(archolos2 && FileUtil::exists(nestedPath({u"Data",u"KM_Patches_Hardcore.mod"},Dir::FT_File))) {
+    char off = '1';
+    std::ifstream fin(std::filesystem::path(std::u16string(gpath)+u"opengothic-hardcore.txt"));
+    fin.get(off);
+    hardcore = hardcoreArg<0 ? off!='0' : hardcoreArg!=0;
+    }
 
   gmod    = TextCodec::toUtf16(mod);
   if(!gmod.empty())
