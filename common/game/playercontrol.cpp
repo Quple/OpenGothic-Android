@@ -1291,7 +1291,7 @@ bool PlayerControl::reacquireLock() {
     const float d = pl->qDistTo(*npc);
     if(d>bestDist)
       continue;
-    if(w->physic()->ray(pl->collosionCenter(),npc->collosionCenter()).hasCol)
+    if(w->physic()->ray(pl->collosionCenter(),npc->collosionCenter()).hasCol && !pl->canSeeNpc(*npc,true))
       continue;
     best     = npc;
     bestDist = d;
@@ -1354,7 +1354,8 @@ void PlayerControl::cycleTarget(bool fightOnly) {
     if(std::abs(p.x)>1.f || std::abs(p.y)>1.f || p.z<0.f)
       continue;
     // a new target must not be behind a wall, the current one is kept
-    if(npc!=lockedNpc && w->physic()->ray(pl->collosionCenter(),npc->collosionCenter()).hasCol)
+    // (canSeeNpc: something low is not a wall, the center of a bloodfly is at the ground)
+    if(npc!=lockedNpc && w->physic()->ray(pl->collosionCenter(),npc->collosionCenter()).hasCol && !pl->canSeeNpc(*npc,true))
       continue;
 
     Candidate cand;

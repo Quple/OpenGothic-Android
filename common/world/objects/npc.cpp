@@ -2262,8 +2262,9 @@ bool Npc::implAttack(uint64_t dt) {
       }
     else if(ws==WeaponState::Fist || ws==WeaponState::W1H || ws==WeaponState::W2H) {
       const auto hit = owner.physic()->ray(this->collosionCenter(),currentTarget->collosionCenter());
-      if(hit.hasCol) {
-        // blocked by wall
+      if(hit.hasCol && !canSeeNpc(*currentTarget,true)) {
+        // blocked by wall. Something low between them is not one: the center of a bloodfly is at the ground, and with the sill of a hut
+        // on the line Jorn and the bloodfly stood in front of each other for ever, each in the reach of the other
         fghAlgo.consumeAction();
         return true;
         }
