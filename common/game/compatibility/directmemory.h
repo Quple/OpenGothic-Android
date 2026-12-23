@@ -115,6 +115,7 @@ class DirectMemory {
     void        eventShootArrow(Npc& npc);
     bool        menuEnabled(bool& save);
     void        eventTradeBegin();
+    void        eventTradeEnd() { tradeOpen = false; }
     void        eventGodMode();
     GameScript::LogSection logSection(bool bounties);
     void        eventDialogUpdate(Npc* npc, Npc* player, const std::vector<GameScript::DlgChoice>& choices, bool active, int selection);
@@ -237,6 +238,7 @@ class DirectMemory {
     std::vector<ptr32_t> dlgTexts;             // zString with a buffer of its own
     void        setupArcholos2Functions();
     bool        turnFollowsTime = false;
+    bool        tradeOpen       = false;
     void        setupLogSections();
     // what the scripts write into the lists and the texts of the log menu (the bestiary, the wanted posters)
     std::vector<GameScript::LogCard>             logList;
