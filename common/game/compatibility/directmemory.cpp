@@ -3073,6 +3073,9 @@ void DirectMemory::setupWorldFunctions() {
   cpu.register_thiscall(OCWORLD__SEARCHVOBBYNAME_G2, [this](ptr32_t, std::string vob) -> ptr32_t {
     auto found = searchVobsByName(vob);
     if(found.empty()) {
+      // a mob: the tables of the dice of CoM (NPC_GETMOBBYVOBNAME)
+      if(auto* mob = gameScript.world().mobsiByName(vob))
+        return mobPointer(*mob);
       Log::d("Ikarus: MEM_SearchVobByName: there is no vob ", vob);
       return 0;
       }

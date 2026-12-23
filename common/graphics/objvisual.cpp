@@ -260,6 +260,8 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
         mesh.view = world.addStaticView(mesh.proto,staticDraw);
         mesh.view.setWind(animMode,animStrength);
         mesh.view.setObjMatrix(obj);
+        if(!morphAnim.empty())
+          mesh.view.startMMAnim(morphAnim,1,uint64_t(-1),true);
         }
       if(collide==0) {
         mesh.physic = PhysicMesh();
@@ -282,6 +284,8 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
           mdl.view.setVisualBody(world,world.addStaticView(mdl.proto,true)); else
           mdl.view.setVisualBody(world,world.addView(mdl.proto));
         mdl.view.setObjMatrix(obj,true);
+        if(!morphAnim.empty())
+          mdl.view.startBodyMMAnim(morphAnim);
         mdlShown = true;
         }
       if(collide==0) {
@@ -328,6 +332,15 @@ const Animation::Sequence* ObjVisual::startAnimAndGet(std::string_view name, uin
     return mdl.view.startAnimAndGet(name,tickCount,force);
     }
   return nullptr;
+  }
+
+void ObjVisual::startMorphAnim(std::string_view name) {
+  if(type!=M_Mesh && type!=M_Mdl)
+    return;
+  morphAnim.assign(name);
+  if(type==M_Mdl)
+    mdl.view.startBodyMMAnim(name); else
+    mesh.view.startMMAnim(name,1,uint64_t(-1),true);
   }
 
 bool ObjVisual::hasAnim(std::string_view name) const {

@@ -669,6 +669,14 @@ float Interactive::qDistTo(const Npc &npc, const Interactive::Pos &to) const {
   return npc.qDistTo(p);
   }
 
+void Interactive::startMorphAnim(std::string_view name) {
+  visual.startMorphAnim(name);
+  }
+
+bool Interactive::startModelAnim(std::string_view name) {
+  return visual.startAnimAndGet(name,world.tickCount(),true)!=nullptr;
+  }
+
 void Interactive::setVobVisual(bool show, bool collideDynamic) {
   showVisual = show;
   visual.setShown(show,collideDynamic ? 1 : 0,world,transform());

@@ -1065,6 +1065,22 @@ size_t World::setVobVisual(std::string_view name, bool show, bool collide) {
   return count;
   }
 
+bool World::startVobMorphAnim(std::string_view name, std::string_view anim) {
+  auto range = vobNames.equal_range(upperName(name));
+  if(range.first==range.second)
+    return false;
+  range.first->second->startMorphAnim(upperName(anim));
+  return true;
+  }
+
+Interactive* World::mobsiByName(std::string_view name) const {
+  auto range = vobNames.equal_range(upperName(name));
+  for(auto i=range.first; i!=range.second; ++i)
+    if(auto* mob = dynamic_cast<Interactive*>(i->second))
+      return mob;
+  return nullptr;
+  }
+
 /// The focus name of all the mobs of the vob name (the name of the vob, not of the focus)
 size_t World::setMobFocusName(std::string_view name, std::string_view focusSymbol) {
   size_t count = 0;
