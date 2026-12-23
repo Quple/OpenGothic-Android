@@ -144,6 +144,8 @@ class GameScript final {
     bool         dmaCutsceneMenuBlocked() const;
     bool         dmaCutsceneStatusHidden() const;
     bool         dmaPlayerStatusShown() const;
+    bool         dmaTurnWithTime() const;
+    bool         dmaAlwaysShowHpBar() const;
     bool         dmaFocusNameColor(uint32_t& argb);
     bool         dmaConsoleCommand(std::string_view cmd, std::string& answer);
     void         dmaDialogMessage(std::string& name, uint32_t& color, bool& bottom, bool playerLine);

@@ -553,6 +553,10 @@ class Npc final {
     void      takeEffectDamage(Npc& source, int32_t damage, int32_t damageType, uint64_t delayMs);
     void      stopEffect (const VisualFx& vfx);
     void      dropWeapon();
+    /// knocks the character out, as a hit of the attacker would
+    void      dropUnconscious(Npc* attacker);
+    /// degrees in a second
+    float     turnSpeed() const;
     void      runEffect  (Effect&& e);
 
   private:

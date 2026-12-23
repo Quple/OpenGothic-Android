@@ -386,7 +386,8 @@ void MainWindow::paintEvent(PaintEvent& event) {
 #else
       const bool     screenBars = !Gothic::inst().isDesktop();
 #endif
-      if(auto pl = Gothic::inst().player(); pl!=nullptr && !inCamera && !pl->isDead()){
+      // CoM 2.0: the life is shown in the drinking contest also when the rest of the status is hidden
+      if(auto pl = Gothic::inst().player(); pl!=nullptr && (!inCamera || world->script().dmaAlwaysShowHpBar()) && !pl->isDead()){
 #ifdef OPENGOTHIC_TOUCH_UI
         drawTouchBars(p,*pl);
 #endif

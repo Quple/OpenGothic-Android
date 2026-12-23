@@ -1931,8 +1931,7 @@ bool Npc::implTurnAway(const Npc &oth, uint64_t dt) {
   // turn npc's back to oth, so calculate direction from oth to npc
   auto dx = x-oth.x;
   auto dz = z-oth.z;
-  auto  gl   = guild();
-  float step = float(owner.script().guildVal().turn_speed[gl]);
+  float step = turnSpeed();
   return rotateTo(dx,dz,step,AnimationSolver::TurnType::Std,dt);
   }
 
@@ -1946,7 +1945,7 @@ bool Npc::implTurnToFai(const Npc& oth, uint64_t dt) {
 
   auto  gl   = guild();
   auto& gv   = owner.script().guildVal();
-  float step = float(gv.turn_speed[gl]);
+  float step = turnSpeed();
   //auto  dpos = fghAlgo.distVec(*currentTarget, *this);
   auto dpos = currentTarget->collosionCenter() - collosionCenter();
 
@@ -1989,8 +1988,7 @@ bool Npc::implTurnTo(const WayPoint* wp, AnimationSolver::TurnType anim, uint64_
   }
 
 bool Npc::implTurnTo(float dx, float dz, AnimationSolver::TurnType anim, uint64_t dt) {
-  auto  gl   = guild();
-  float step = float(owner.script().guildVal().turn_speed[gl]);
+  float step = turnSpeed();
   return rotateTo(dx,dz,step,anim,dt);
   }
 
@@ -4408,8 +4406,27 @@ void Npc::dropWeapon() {
   visual.dropWeapon(*this);
   }
 
+void Npc::dropUnconscious(Npc* attacker) {
+  if(isDead() || isUnconscious())
+    return;
+  if(attacker!=nullptr) {
+    lastHit = attacker;
+    setOther(attacker);
+    }
+  onNoHealth(false,HS_Dead);
+  }
+
+float Npc::turnSpeed() const {
+  float step = float(owner.script().guildVal().turn_speed[guild()]);
+  if(auto* effects = owner.globalFx(); effects!=nullptr && effects->hasTimeEffects() && owner.script().dmaTurnWithTime())
+    step *= effects->modelTimeScale(*this);
+  return step;
+  }
+
 void Npc::stopEffect(const VisualFx& vfx) {
   visual.stopEffect(vfx);
+  if(auto* effects = owner.globalFx())
+    effects->stopEffect(vfx,*this);
   }
 
 void Npc::runEffect(Effect&& e) {

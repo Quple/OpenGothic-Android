@@ -70,6 +70,7 @@ namespace HookAdr {
   constexpr uint32_t ItemStateFunc          = 0x712B8D; // oCItem::GetStateEffectFunc: ecx = oCItem*
   constexpr uint32_t ItemRender             = 0x713AC0; // oCItem::RenderItem: ecx = oCItem*, [esp+8] = the view of the slot
   constexpr uint32_t PickLockBreak          = 0x724001; // oCMobLockable::PickLock: the hook leaves in ecx the limit of rand()
+  constexpr uint32_t PlayerStatusCondition  = 0x6C316B; // oCGame::UpdatePlayerStatus: eax = the bars are drawn
   constexpr uint32_t DoDie                  = 0x736898; // oCNpc::DoDie: esi = oCNpc*, in the place of DropAllInHand
   constexpr uint32_t ShootArrow             = 0x7446B0; // oCNpc::DoShootArrow: ecx = oCNpc*
   constexpr uint32_t OpenDeadNpc            = 0x762996; // oCNpc::OpenDeadNpc: eax = the body

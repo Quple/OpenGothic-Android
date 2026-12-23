@@ -389,6 +389,14 @@ bool GameScript::dmaFocusNameColor(uint32_t& argb) {
   return dma!=nullptr && dma->focusNameColor(argb);
   }
 
+bool GameScript::dmaAlwaysShowHpBar() const {
+  return dma!=nullptr && dma->alwaysShowHpBar();
+  }
+
+bool GameScript::dmaTurnWithTime() const {
+  return dma!=nullptr && dma->isTurnWithTime();
+  }
+
 bool GameScript::dmaPlayerStatusShown() const {
   return dma==nullptr || dma->playerStatusShown();
   }
