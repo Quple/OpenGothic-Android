@@ -329,6 +329,22 @@ void WorldSound::stopAllSounds() {
   freeSlot.clear();
   }
 
+/// The sounds that a character makes: they have its place
+void WorldSound::stopSoundsAt(const Tempest::Vec3& pos, float radius) {
+  std::lock_guard<std::mutex> guard(sync);
+  auto stop = [&](Effect& sound) {
+    if((sound.pos-pos).quadLength()>radius*radius)
+      return;
+    sound.active = false;
+    sound.loop   = false;
+    sound.eff    = Tempest::SoundEffect();
+    };
+  for(auto& sound:effect3d)
+    stop(*sound);
+  for(auto& sound:freeSlot)
+    stop(*sound.second);
+  }
+
 bool WorldSound::execTriggerEvent(const TriggerEvent& e) {
   if(e.type!=TriggerEvent::T_Trigger && e.type!=TriggerEvent::T_Untrigger)
     return false;

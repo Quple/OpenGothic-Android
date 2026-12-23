@@ -552,6 +552,7 @@ class Npc final {
     void      startEffect(Npc& to, const VisualFx& vfx);
     void      takeEffectDamage(Npc& source, int32_t damage, int32_t damageType, uint64_t delayMs);
     void      stopEffect (const VisualFx& vfx);
+    void      dropWeapon();
     void      runEffect  (Effect&& e);
 
   private:

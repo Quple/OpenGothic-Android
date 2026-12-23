@@ -248,6 +248,56 @@ bool GameScript::dmaCanUntransform() {
   return dma==nullptr || dma->canUntransform();
   }
 
+bool GameScript::dmaNpcDie(Npc& npc) {
+  return dma!=nullptr && dma->eventNpcDie(npc);
+  }
+
+bool GameScript::dmaCanOpenDead(Npc& body) {
+  return dma==nullptr || dma->eventOpenDeadNpc(body);
+  }
+
+void GameScript::dmaItemDescription(const Item& item) {
+  if(dma!=nullptr)
+    dma->eventItemDescription(item.handlePtr(),false);
+  }
+
+void GameScript::dmaItemUse(Item& item) {
+  if(dma!=nullptr)
+    dma->eventItemUse(item);
+  }
+
+bool GameScript::dmaIsUnreadDocument(const Item& item) {
+  return dma!=nullptr && dma->isUnreadDocument(item);
+  }
+
+int GameScript::dmaLockPickBreakLimit(int limit) {
+  return dma==nullptr ? limit : dma->lockPickBreakLimit(limit);
+  }
+
+bool GameScript::dmaArrowHit(Npc& target, Npc& offender) {
+  return dma==nullptr || dma->eventArrowHit(target,offender);
+  }
+
+void GameScript::dmaShootArrow(Npc& npc) {
+  if(dma!=nullptr)
+    dma->eventShootArrow(npc);
+  }
+
+void GameScript::dmaTradeBegin() {
+  if(dma!=nullptr)
+    dma->eventTradeBegin();
+  }
+
+void GameScript::dmaGodMode() {
+  if(dma!=nullptr)
+    dma->eventGodMode();
+  }
+
+void GameScript::dmaDialogUpdate(Npc* npc, Npc* player, const std::vector<DlgChoice>& choices, bool active, int selection) {
+  if(dma!=nullptr)
+    dma->eventDialogUpdate(npc,player,choices,active,selection);
+  }
+
 bool GameScript::dmaHasParadeRules() const {
   return dma!=nullptr && dma->hasUnionCallbacks();
   }
@@ -348,8 +398,11 @@ void GameScript::dmaDialogMessage(std::string& name, uint32_t& color, bool& bott
     dma->eventDialogMessage(name,color,bottom,playerLine);
   }
 
-bool GameScript::dmaSaveDisabled() const {
-  return dma!=nullptr && dma->saveDisabled();
+bool GameScript::dmaSaveDisabled() {
+  if(dma==nullptr)
+    return false;
+  bool save = true;
+  return dma->saveDisabled() || !dma->menuEnabled(save) || !save;
   }
 
 bool GameScript::dmaLoadDisabled() const {
@@ -915,6 +968,8 @@ void GameScript::initializeInstanceItem(const std::shared_ptr<zenkit::IItem>& it
     }
 
   vm.init_instance(item, sym);
+  if(dma!=nullptr)
+    dma->eventItemDescription(item,true);
   }
 
 void GameScript::saveQuests(Serialize &fout) {

@@ -782,7 +782,8 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
   // (Xardas asks for the hearts of the golems).
   if(death && isMonster())
     invent.unequipRunes(*this);  // CoM: in some scenes the hero keeps the weapon when he falls unconscious
-  if(death || !owner.script().dmaDropUnconscious(*this))
+  // CoM 2.0: the companions and the characters of the story keep it also when they die
+  if(death ? !owner.script().dmaNpcDie(*this) : !owner.script().dmaDropUnconscious(*this))
     visual.dropWeapon(*this);
   visual.dropShield(*this);
   dropTorch();
@@ -4403,6 +4404,10 @@ void Npc::startEffect(Npc& to, const VisualFx& vfx) {
   visual.startEffect(owner, std::move(e), 0, true);
   }
 
+void Npc::dropWeapon() {
+  visual.dropWeapon(*this);
+  }
+
 void Npc::stopEffect(const VisualFx& vfx) {
   visual.stopEffect(vfx);
   }
@@ -5570,6 +5575,7 @@ bool Npc::shootBow(Interactive* focOverride) {
   if(!setAnim(Anim::Attack))
     return false;
 
+  owner.script().dmaShootArrow(*this);
   auto itm = invent.getItem(size_t(munition));
   if(itm==nullptr)
     return false;

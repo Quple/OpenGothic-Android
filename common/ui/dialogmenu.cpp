@@ -99,6 +99,7 @@ void DialogMenu::tick(uint64_t dt) {
     const auto* entry = isChoiceMenuActive() && !prompt.active && dlgSel<choice.size() ? &choice[dlgSel] : nullptr;
     const bool subChoice = entry!=nullptr && entry->isSubChoice;
     pl->world().script().dmaDialogChoice(entry,subChoice,int(dlgSel));
+    pl->world().script().dmaDialogUpdate(other,pl,choice,entry!=nullptr,int(dlgSel));
     }
 
   if(state==State::PreStart) {
@@ -575,8 +576,10 @@ void DialogMenu::close() {
   if(prevNpc!=nullptr)
     Tempest::Log::d("[talk] the dialog with ",prevNpc->displayName()," (",prevNpc->instanceSymbol(),") is closed");
 
-  if(pl!=nullptr)
+  if(pl!=nullptr) {
     pl->world().script().dmaDialogChoice(nullptr,false,-1);
+    pl->world().script().dmaDialogUpdate(nullptr,nullptr,{},false,-1);
+    }
 
   if(pl!=nullptr) {
     // the guests of a trialog go back to the speech that is not a dialog
