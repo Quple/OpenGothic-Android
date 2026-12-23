@@ -225,6 +225,9 @@ Gothic::Gothic() {
   }
 
 Gothic::~Gothic() {
+  // the end of the program while a game loads: the game that waits is still here, and its scripts use Gothic::inst()
+  pendingGame.reset();
+  game.reset();
   instance = nullptr;
   }
 
