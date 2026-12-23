@@ -193,6 +193,7 @@ void MainWindow::setupUi() {
 
   Gothic::inst().onDialogPipe  .bind(&dialogs,&DialogMenu::openPipe);
   Gothic::inst().onDialogGuest .bind(&dialogs,&DialogMenu::addGuest);
+  Gothic::inst().onSceneLine   .bind(&dialogs,&DialogMenu::sceneLine);
   Gothic::inst().onDialogCameraReset.bind(this,&MainWindow::requestDialogCamera);
   Gothic::inst().onStopAllSounds.bind(&dialogs,&DialogMenu::stopSounds);
   Gothic::inst().onOpenTrade   .bind(&inventory,&InventoryMenu::trade);

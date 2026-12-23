@@ -765,6 +765,7 @@ class Npc final {
     uint64_t                       aiWatchTime = 0;
     Tempest::Vec3                  jumpFrom = {};
     bool                           displacedFromMob = false;
+    bool                           inPerception = false;   // the script of a perception runs (the new states are its reactions)
     uint64_t                       jumpUntil = 0;     // the jump of a cutscene lasts until then (ms of the world)     // where a jump of a cutscene started (AI_ForceFall)
     uint64_t                       goStuckTime=0;     // how long a walking character has not moved (the scenes of the mods)
     Tempest::Vec3                  goStuckPos = {};

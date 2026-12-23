@@ -107,8 +107,9 @@ void DialogMenu::tick(uint64_t dt) {
     return;
     }
 
-  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0)
+  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || scene.time>0 || pscreen.size()>0)
     update();
+  scene.time = scene.time>dt ? scene.time-dt : 0;
 
   if(remPrint<dt) {
     for(size_t i=1;i<MAX_PRINT;++i)
@@ -249,6 +250,7 @@ void DialogMenu::clear() {
   for(auto& i:printMsg)
     i=PScreen();
   pscreen.clear();
+  scene = Entry();
   }
 
 void DialogMenu::onWorldChanged() {
@@ -364,6 +366,15 @@ bool DialogMenu::aiOutput(Npc &npc, std::string_view msg) {
   npc.setAiOutputBarrier(current.msgTime,false);
   update();
   return true;
+  }
+
+void DialogMenu::sceneLine(Npc& npc, std::string_view msg) {
+  scene.txt     = Gothic::inst().messageByName(msg);
+  scene.msgTime = Gothic::inst().messageTime(msg);
+  scene.time    = scene.txt.empty() ? 0 : scene.msgTime + (dlgAnimation ? ANIM_TIME*2 : 0);
+  sceneIsPl     = npc.isPlayer();
+  sceneName     = npc.displayName();
+  update();
   }
 
 bool DialogMenu::aiPrintScr(Npc& npc, int time, std::string_view msg, int x, int y, std::string_view font) {
@@ -635,53 +646,61 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     }
   }
 
-void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
-  const float scale = Gothic::interfaceScale(this);
-
-  Painter p(e);
-  const uint64_t da = dlgAnimation ? ANIM_TIME : 0;
+void DialogMenu::paintSubtitle(Painter& p, const Entry& line, bool isPl) {
+  const float    scale = Gothic::interfaceScale(this);
+  const uint64_t da    = dlgAnimation ? ANIM_TIME : 0;
 #ifdef OPENGOTHIC_TOUCH_UI
   const int dw = std::max(1,w()*4/5);
 #else
   const int dw = std::min(w(),int(600*scale));
 #endif
 
+  subtitleColor = isPl ? 0xFFFFFFFFu : 0xFFFFFF1Au;
+  bool bottom = false;
+  if(auto* world = Gothic::inst().world())
+    world->script().dmaDialogMessage(subtitleName,subtitleColor,bottom,isPl);
+  int dh = int(100*scale);
+#ifdef OPENGOTHIC_TOUCH_UI
+  const int needed = processTextMultiline(nullptr,0,0,dw,h(),line.txt,isPl).h;
+  dh = std::min(std::max(1,h()-40),std::max(dh,needed+int(10*scale)));
+#endif
+  const int subtitleY = bottom ? std::max(20,h()-dh-20) : 20;
+  if(ambient!=nullptr) {
+    int dlgW = dw;
+    int dlgH = dh;
+
+    if(line.time>line.msgTime+da) {
+      float k = 1.f-float(line.time-line.msgTime-da)/float(da);
+      dlgW = int(float(dlgW)*k);
+      dlgH = int(float(dlgH)*k);
+      }
+    else if(line.time<da) {
+      float k = float(line.time)/float(da);
+      dlgW = int(float(dlgW)*k);
+      dlgH = int(float(dlgH)*k);
+      }
+
+    p.setBrush(*ambient);
+    p.drawRect((w()-dlgW)/2, subtitleY+(dh-dlgH)/2, dlgW, dlgH,
+               0,0,ambient->w(),ambient->h());
+    }
+
+  if(line.time>da && line.time<line.msgTime+da)
+    drawTextMultiline(p,(w()-dw)/2,subtitleY,dw,dh,line.txt,isPl);
+  }
+
+void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
+  Painter p(e);
+
   if(current.time>0 && trade.isOpen()==InventoryMenu::State::Closed && haveToShowSubtitles(curentIsPl)) {
     subtitleName.clear();
     if(!curentIsPl && other!=nullptr)
       subtitleName = (speaker!=nullptr && speaker!=pl) ? speaker->displayName() : other->displayName();
-    subtitleColor = curentIsPl ? 0xFFFFFFFFu : 0xFFFFFF1Au;
-    bool bottom = false;
-    if(auto* world = Gothic::inst().world())
-      world->script().dmaDialogMessage(subtitleName,subtitleColor,bottom,curentIsPl);
-    int dh = int(100*scale);
-#ifdef OPENGOTHIC_TOUCH_UI
-    const int needed = processTextMultiline(nullptr,0,0,dw,h(),current.txt,curentIsPl).h;
-    dh = std::min(std::max(1,h()-40),std::max(dh,needed+int(10*scale)));
-#endif
-    const int subtitleY = bottom ? std::max(20,h()-dh-20) : 20;
-    if(ambient!=nullptr) {
-      int dlgW = dw;
-      int dlgH = dh;
-
-      if(current.time>current.msgTime+da) {
-        float k = 1.f-float(current.time-current.msgTime-da)/float(da);
-        dlgW = int(float(dlgW)*k);
-        dlgH = int(float(dlgH)*k);
-        }
-      else if(current.time<da) {
-        float k = float(current.time)/float(da);
-        dlgW = int(float(dlgW)*k);
-        dlgH = int(float(dlgH)*k);
-        }
-
-      p.setBrush(*ambient);
-      p.drawRect((w()-dlgW)/2, subtitleY+(dh-dlgH)/2, dlgW, dlgH,
-                 0,0,ambient->w(),ambient->h());
-      }
-
-    if(current.time>da && current.time<current.msgTime+da)
-      drawTextMultiline(p,(w()-dw)/2,subtitleY,dw,dh,current.txt,curentIsPl);
+    paintSubtitle(p,current,curentIsPl);
+    }
+  else if(current.time==0 && scene.time>0 && haveToShowSubtitles(sceneIsPl)) {
+    subtitleName = sceneIsPl ? std::string() : sceneName;
+    paintSubtitle(p,scene,sceneIsPl);
     }
 
   if(prompt.active)
