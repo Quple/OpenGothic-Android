@@ -15,6 +15,7 @@
 #include "world/objects/npc.h"
 #include "world/world.h"
 #include "ui/menuroot.h"
+#include "ui/credits.h"
 #include "utils/gthfont.h"
 #include "utils/fileutil.h"
 #include "utils/keycodec.h"
@@ -2145,6 +2146,15 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         exitFlag = true;
         break;
       case zenkit::MenuItemSelectAction::START_MENU:
+        // KmLib of CoM: the level "own" of the hardcore mode goes to the pages of its settings, the other ones start the game
+        if(i==0 && it.name=="MENUITEM_HARDCORE_LEVEL_START") {
+          const bool own = Gothic::settingsGetI("HARDCORE","Hardcore_Difficulty")==3;
+          onSelAction_S[0] = onSelAction_S[own ? 1 : 2];
+          }
+        if(auto file = Credits::fileOfMenu(*vm,onSelAction_S[i]); !file.empty()) {
+          Gothic::inst().onVideo(file);
+          break;
+          }
         if(vm->find_symbol_by_name(onSelAction_S[i]) != nullptr)
           owner.pushMenu(new GameMenu(owner,keyCodec,*vm,onSelAction_S[i],keyClose()));
         break;

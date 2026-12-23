@@ -8,6 +8,7 @@
 #include "gothic.h"
 #include "hookaddresses.h"
 #include "logbudget.h"
+#include "ui/credits.h"
 #include "graphics/visualfx.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
@@ -422,6 +423,15 @@ void DirectMemory::setupLogSections() {
     });
   safe("ZCMENUITEM_INSERTBACK",2,[this](std::string_view name, std::string_view texture) {
     logItems[std::string(name)] = texture;
+    });
+  // StartMenus(menu): the end of the story opens the authors of both editions, one after another
+  safe("STARTMENUS",1,[](std::string_view menu) {
+    std::string file;
+    if(auto vm = Gothic::inst().createPhoenixVm("MENU.DAT",ScriptLang(Gothic::settingsGetI("GAME","language"))))
+      file = Credits::fileOfMenu(*vm,menu);
+    if(!file.empty())
+      Gothic::inst().onVideo(file); else
+      Log::e("DMA: StartMenus: \"",menu,"\" is not a menu with the authors of the game");
     });
   // a page is always opened at its first line
   safe("ZCMENUITEMTEXT_SETTOPLINE",2,[](std::string_view, int32_t) {});
