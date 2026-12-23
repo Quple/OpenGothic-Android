@@ -288,6 +288,10 @@ void GameScript::dmaTradeBegin() {
     dma->eventTradeBegin();
   }
 
+GameScript::LogSection GameScript::dmaLogSection(bool bounties) {
+  return dma==nullptr ? LogSection() : dma->logSection(bounties);
+  }
+
 void GameScript::dmaGodMode() {
   if(dma!=nullptr)
     dma->eventGodMode();

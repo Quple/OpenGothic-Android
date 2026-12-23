@@ -86,6 +86,8 @@ void DirectMemory::setupArcholos2Functions() {
     };
   itemFlags("B_FUCKITEMFLAGS",  true);
   itemFlags("B_UNFUCKITEMFLAGS",false);
+
+  setupLogSections();
   }
 
 /// oCNpc::DoDie: who the story needs (C_ISUNLOOTABLE) keeps his weapon and gives no loot, the hook of the others drops what is in the hands.
@@ -358,4 +360,83 @@ void DirectMemory::eventDialogUpdate(Npc* npc, Npc* player, const std::vector<Ga
   sSelf ->set_instance(pSelf);
   sOther->set_instance(pOther);
   sItem ->set_instance(pItem);
+  }
+
+/// The sections "Bestiary" and "Wanted posters" of the log. The scripts fill the items of the menu of the engine (zCMenuItemList, the texts
+/// and the pictures of the page) in the hooks of oCMenu_Log. The same functions of the scripts are asked here for the list and for every
+/// page, what they write comes to logList and logItems, and GameMenu shows it.
+void DirectMemory::setupLogSections() {
+  auto safe = [this](std::string_view fn, size_t args, auto&& f) {
+    auto* s = vm.find_symbol_by_name(fn);
+    if(s!=nullptr && s->type()==zenkit::DaedalusDataType::FUNCTION && s->count()==args)
+      vm.override_function(fn,f);
+    };
+  safe("ZCMENUITEMLIST__DELETECONTENT",1,[this](std::string_view /*list*/) {
+    logList.clear();
+    });
+  safe("ZCMENUITEMLIST__INSERTEND",4,[this](std::string_view title, std::string_view content, std::string_view /*list*/, std::string_view /*viewer*/) {
+    GameScript::LogCard c;
+    c.title = title;
+    c.text  = content;
+    logList.push_back(std::move(c));
+    });
+  safe("ZCMENUITEMTEXT_SETTEXT",2,[this](std::string_view name, std::string_view text) {
+    logItems[std::string(name)] = text;
+    });
+  safe("ZCMENUITEM_INSERTBACK",2,[this](std::string_view name, std::string_view texture) {
+    logItems[std::string(name)] = texture;
+    });
+  // a page is always opened at its first line
+  safe("ZCMENUITEMTEXT_SETTOPLINE",2,[](std::string_view, int32_t) {});
+  }
+
+GameScript::LogSection DirectMemory::logSection(bool bounties) {
+  const std::string pref = bounties ? "BOUNTYLOG" : "BESTIARY";
+  GameScript::LogSection ret;
+
+  auto* unlocked = vm.find_symbol_by_name(pref+"UNLOCKED");
+  auto* selected = vm.find_symbol_by_name(pref+"_SELECTEDITEMID");
+  auto* topics   = vm.find_symbol_by_name(pref+"_SETTOPICS");
+  auto* page     = vm.find_symbol_by_name(pref+"_UPDATESELECTEDITEM");
+  if(unlocked==nullptr || selected==nullptr || topics==nullptr || page==nullptr ||
+     unlocked->type()!=zenkit::DaedalusDataType::INT || selected->type()!=zenkit::DaedalusDataType::INT)
+    return ret;
+  ret.exists   = true;
+  ret.unlocked = unlocked->get_int()!=0;
+  if(!ret.unlocked)
+    return ret;
+
+  const std::string viewer = "MENU_ITEM_"+pref+"_CONTENT_VIEWER";
+  try {
+    logList.clear();
+    vm.call_function<void>(topics);
+    ret.cards = std::move(logList);
+    logList.clear();
+    for(size_t i=0; i<ret.cards.size(); ++i) {
+      auto& c = ret.cards[i];
+      logItems.clear();
+      selected->set_int(int32_t(i));
+      vm.call_function<void>(page);
+      if(auto it = logItems.find(viewer); it!=logItems.end())
+        c.text = it->second;
+      c.details = logItems[viewer+"_DETAILS"];
+      c.image   = logItems[viewer+"_IMAGE"];
+      c.back    = logItems[viewer+"_BACK"];
+      }
+    selected->set_int(0);
+    logItems.clear();
+    }
+  catch(const std::exception& e) {
+    if(logBudget("log-section"))
+      Log::e("DMA: the section of the log ",pref," has failed: ",e.what());
+    }
+
+  if(bounties) {
+    // ZCMENUITEMLIST__DRAWFRONT_HOOK: the number of the finished ones
+    auto* text  = vm.find_symbol_by_name("PRINT_KMCOMPLETEDBOUNTIES");
+    auto* count = vm.find_symbol_by_name("BOUNTYLOGCOMPLETEDCOUNT");
+    if(text!=nullptr && count!=nullptr && text->type()==zenkit::DaedalusDataType::STRING && count->type()==zenkit::DaedalusDataType::INT)
+      ret.info = text->get_string()+std::to_string(count->get_int());
+    }
+  return ret;
   }
