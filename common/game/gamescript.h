@@ -147,6 +147,8 @@ class GameScript final {
     bool         dmaTurnWithTime() const;
     bool         dmaAlwaysShowHpBar() const;
     int32_t      dmaOverheal() const;
+    /// a script that fails over and over in one frame is in a loop without an end: it is left, the game goes on
+    static uint32_t scriptErrors;
     bool         dmaFocusNameColor(uint32_t& argb);
     bool         dmaConsoleCommand(std::string_view cmd, std::string& answer);
     void         dmaDialogMessage(std::string& name, uint32_t& color, bool& bottom, bool playerLine);
