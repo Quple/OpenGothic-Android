@@ -443,6 +443,30 @@ void Pose::stopAllAnim() {
   lay.clear();
   }
 
+// An overlay was taken off. Its loop goes on until another animation of the same layer comes, and that is the usual way: S_RUN of the
+// model replaces S_RUN of the overlay. When the overlay has the loop in another layer (HUMANS_MARVIN_SNEAK of CoM: S_RUN in the layer 25,
+// the model: 1), nothing ever comes to that layer: the character walked, fought and cast in the pose of the overlay to the end of the game.
+void Pose::stopOverlayAnim(const AnimationSolver& solver) {
+  size_t ret = 0;
+  for(size_t i=0; i<lay.size(); ++i) {
+    const auto* sq = lay[i].seq;
+    bool        rm = false;
+    if(sq->animCls==Animation::Loop && !(itemUseSt!=0 && lay[i].bs==BS_ITEMINTERACT)) {
+      const auto* now = solver.solveFrm(sq->name);
+      rm = (now!=nullptr && now->owner!=sq->owner && now->layer!=sq->layer);
+      }
+    if(rm) {
+      onRemoveLayer(lay[i]);
+      needToUpdate = true;
+      continue;
+      }
+    if(ret!=i)
+      lay[ret] = lay[i];
+    ret++;
+    }
+  lay.resize(ret);
+  }
+
 void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
   tickCount = modelTime(tickCount);
   if(hasTransitions==0)

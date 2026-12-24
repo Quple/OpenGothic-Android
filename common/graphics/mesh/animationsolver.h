@@ -87,7 +87,7 @@ class AnimationSolver final {
     void                           load(Serialize& fin);
 
     void                           setSkeleton(const Skeleton* sk);
-    void                           update(uint64_t tickCount);
+    bool                           update(uint64_t tickCount);   // true: the time of an overlay is over
 
     bool                           hasOverlay(const Skeleton*  sk) const;
     std::vector<std::string>       overlayNames() const;
