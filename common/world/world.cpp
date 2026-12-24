@@ -635,8 +635,13 @@ Focus World::findFocus(const Npc &pl, const Focus& def) {
   auto inter = policy.mob_prio <0 ? nullptr : wobj.findInteractive(pl,def.interactive,optMob);
   auto ws = pl.weaponState();
   if(ws==WeaponState::Bow || ws==WeaponState::CBow) {
-    optMob.flags = WorldObjects::SearchFlg(WorldObjects::FcOverride | WorldObjects::NoRay);
+    // a target that can be seen goes first: the ones under the ground (QM301 of CoM, they come up one after another) must not hide it
+    optMob.flags = WorldObjects::FcOverride;
     inter = wobj.findInteractive(pl,def.interactive,optMob);
+    if(inter==nullptr) {
+      optMob.flags = WorldObjects::SearchFlg(WorldObjects::FcOverride | WorldObjects::NoRay);
+      inter = wobj.findInteractive(pl,def.interactive,optMob);
+      }
     }
 
   if(policy.npc_prio>=policy.item_prio &&
