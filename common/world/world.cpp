@@ -299,6 +299,20 @@ void World::load(Serialize &fin) {
   npcPlayer = wobj.findHero();
   globFx->load(fin);
   wsound.load(fin);
+
+  // Optional: the older saves have not the weather of the scripts
+  order = SkyOrder();
+  if(fin.setEntry("worlds/",wname,"/weather")) {
+    uint32_t version = 0;
+    fin.read(version);
+    if(version==1) {
+      uint64_t from = 0, to = 0;
+      fin.read(order.rain,from,to,order.lightning,order.darkSky);
+      order.from   = int64_t(from);
+      order.to     = int64_t(to);
+      order.atOnce = order.rain && order.from<=time().toInt() && time().toInt()<order.to; // the rain was falling when the game was saved
+      }
+    }
   }
 
 void World::save(Serialize &fout) {
@@ -313,6 +327,11 @@ void World::save(Serialize &fout) {
   wobj.save(fout);
   globFx->save(fout);
   wsound.save(fout);
+
+  if(order.rain || order.lightning || order.darkSky) {
+    fout.setEntry("worlds/",wname,"/weather");
+    fout.write(uint32_t(1),order.rain,uint64_t(order.from),uint64_t(order.to),order.lightning,order.darkSky);
+    }
   }
 
 uint32_t World::npcId(const Npc *ptr) const {
@@ -526,6 +545,7 @@ void World::tick(uint64_t dt) {
       rain.reset(new RainFx(*this));
     rain->tick(dt);
     wview->setOvercast(rain->overcast());
+    wview->setLightning(rain->lightning());
     wview->setWetness(rain->wetness(), rain->rainFall(), rain->wetMode());
     wview->setCover(rain->cover());
     }
@@ -540,6 +560,26 @@ void World::forceRain(int mode) {
     rain.reset(new RainFx(*this));
   if(rain!=nullptr)
     rain->force(mode);
+  }
+
+void World::orderRain(float weight, float days) {
+  const int64_t now = time().toInt();
+  const double  len = std::clamp(double(days),0.0,10000.0)*24.0*60.0*60.0*1000.0;
+  order.rain   = true;
+  order.from   = now;
+  order.to     = now + int64_t(len);
+  order.atOnce = len>0 && weight>=1.f;
+  }
+
+void World::orderSky(bool darkSky, bool lightning) {
+  order.darkSky   = darkSky;
+  order.lightning = lightning;
+  }
+
+bool World::takeRainAtOnce() {
+  const bool ret = order.atOnce;
+  order.atOnce = false;
+  return ret;
   }
 
 uint64_t World::tickCount() const {

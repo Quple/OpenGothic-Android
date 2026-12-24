@@ -225,6 +225,7 @@ void Sky::updateLight(const gtime gameTime) {
 
   sun.setColor(direct*sunMul);
   ambient = ambient*ambMul;
+  ambient = ambient*(1.f+3.f*lightning);
   }
 
 Vec2 Sky::cloudsOffset(int layer, uint64_t tickCount) const {

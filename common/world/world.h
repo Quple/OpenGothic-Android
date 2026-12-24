@@ -18,6 +18,7 @@
 #include "worldsound.h"
 #include "waypoint.h"
 #include "waymatrix.h"
+#include "skyorder.h"
 
 class GameSession;
 class Focus;
@@ -140,6 +141,12 @@ class World final {
     bool                 isRaining() const;
     /// Marvin (zstartrain, zstoprain): 1 the rain is on, 0 the rain is off, -1 the weather of the day
     void                 forceRain(int mode);
+    /// The weather of the scripts (the sky controller of the engine). The rain: its strength at the start (1: at once, 0: it comes slowly)
+    /// and how long it takes, in days of the game; 0 days ends the rain
+    const SkyOrder&      skyOrder() const { return order; }
+    void                 orderRain(float weight, float days);
+    void                 orderSky(bool darkSky, bool lightning);
+    bool                 takeRainAtOnce();
     void                 setDayTime(int32_t h,int32_t min);
     gtime                time() const;
 
@@ -269,6 +276,7 @@ class World final {
     WorldSound                            wsound;
     WorldObjects                          wobj;
     std::unique_ptr<Npc>                  lvlInspector;
+    SkyOrder                              order;
     std::unique_ptr<RainFx>               rain;           // after wview: its particles are in the view of the world
 
     auto         roomAt(const zenkit::BspNode &node) -> std::string_view;

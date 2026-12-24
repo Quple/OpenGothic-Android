@@ -297,6 +297,7 @@ bool DirectMemory::isRequired(zenkit::DaedalusScript& vm) {
 void DirectMemory::tick(uint64_t dt) {
   // LeGo FrameFunctions must see this frame's timer, not the previous frame.
   tickTimers(dt);
+  syncSkyControler();
   tickTelekinesis();
   if(auto* pl = gameScript.world().player()) {
     auto* mob = pl->interactive();
@@ -413,6 +414,25 @@ void DirectMemory::tickTimers(uint64_t dt) {
   zTimer.FORCEDMAXFRAMETIME = 1000;
 
   syncWorldTimer();
+  }
+
+/// The sky controller of the engine: the scripts write the dark sky and the lightning of the rain, they read whether it rains
+void DirectMemory::syncSkyControler() {
+  auto* sky = mem32.deref<zCSkyControler_Outdoor>(skyCtrl_Ptr);
+  if(sky==nullptr)
+    return;
+  auto& world = gameScript.world();
+  if(!skyCtrlInit) {
+    // a save: the weather of the world goes to the scripts first
+    skyCtrlInit                 = true;
+    sky->M_BDARKSKY             = world.skyOrder().darkSky   ? 1 : 0;
+    sky->RAINFX_RENDERLIGHTNING = world.skyOrder().lightning ? 1 : 0;
+    if(sky->USERFARZSCALABILITY==0)
+      sky->USERFARZSCALABILITY  = floatBitsToInt(1.f);
+    }
+  world.orderSky(sky->M_BDARKSKY!=0, sky->RAINFX_RENDERLIGHTNING!=0);
+  sky->RAINFX_M_BRAINING          = world.isRaining() ? 1 : 0;
+  sky->RAINFX_OUTDOORRAINFXWEIGHT = floatBitsToInt(world.isRaining() ? 1.f : 0.f);
   }
 
 void DirectMemory::syncWorldTimer() {
@@ -813,6 +833,10 @@ void DirectMemory::setupEngineMemory() {
   auto& mem_world = *mem32.deref<oWorld>(memGame._ZCSESSION_WORLD);
   mem_world.WAYNET       = BAD_BUILTIN_PTR; //TODO: add implement some proxy to waynet
   mem_world.VOBLIST_NPCS = 0; //BAD_BUILTIN_PTR; // zCListSort*
+  // the scripts order the rain, its lightning and the dark sky here
+  skyCtrl_Ptr = mem32.alloc(sizeof(zCSkyControler_Outdoor),"zCSkyControler_Outdoor");
+  mem_world.SKYCONTROLEROUTDOOR = skyCtrl_Ptr;
+  mem_world.ACTIVESKYCONTROLER  = int32_t(skyCtrl_Ptr);
 
   gameman_Ptr = mem32.alloc(512,"CGameManager");
   if(auto v = vm.find_symbol_by_name("CurrSymbolTableLength")) {
@@ -2857,6 +2881,12 @@ void DirectMemory::setupNpcFunctions() {
   cpu.register_thiscall(OCNPC__DROPFROMSLOT,[npcAt](ptr32_t self, std::string slot) {
     if(auto* npc = npcAt(self))
       npc->dropFromSlot(slot);
+    });
+
+  const ptr32_t ZCSKYCONTROLER_OUTDOOR__SETRAINFXWEIGHT = 6206000; // 0x5eb230: the strength at the start, the duration in days
+  cpu.register_thiscall(ZCSKYCONTROLER_OUTDOOR__SETRAINFXWEIGHT,[this](ptr32_t self, int32_t weight, int32_t days) {
+    if(self==skyCtrl_Ptr)
+      gameScript.world().orderRain(intBitsToFloat(weight),intBitsToFloat(days));
     });
 
   const ptr32_t OCNPC__ISSPELLACTIVE = 7590720; // 0x73d340

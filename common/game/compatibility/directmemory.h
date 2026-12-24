@@ -192,6 +192,9 @@ class DirectMemory {
 
     ptr32_t     oGame_Pointer   = 0;
     ptr32_t     gameman_Ptr     = 0;
+    ptr32_t     skyCtrl_Ptr     = 0;       // zCSkyControler_Outdoor: the weather of the scripts
+    bool        skyCtrlInit     = false;
+    void        syncSkyControler();
     ptr32_t     zFactory_Ptr    = 0;
     ptr32_t     fontMan_Ptr     = 0;
     ptr32_t     zRenderer_Ptr   = 0;
