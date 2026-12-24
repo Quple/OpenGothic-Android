@@ -4172,6 +4172,11 @@ void Npc::tickRoutine() {
     // the rats of the ship in CoM stood still for minutes. Near the player and without a target they are called every frame, as there.
     if(aiPolicy==NpcProcessPolicy::AiNormal && currentTarget==nullptr && isAmbientAnimalState())
       aiState.loopNextTime = owner.tickCount();
+    // The same for a talk: ZS_Talk_Loop gives the player free (AIV_INVINCIBLE) once the dialog is over. CoM changes the routine of the
+    // character 0.3 s after the last line (the trial of the crane workers in the barracks): the loop, called once a second, did not come any
+    // more, the player stayed "in a talk" and nobody answered him.
+    if(isTalk())
+      aiState.loopNextTime = owner.tickCount();
 
     // The character that warns the player about the weapon (ZS_AssessFighter) waits for the perception of the removed weapon. The perception
     // is lost when the player puts the weapon away before the state has started, and 5 seconds later the character attacks. Here the state asks
