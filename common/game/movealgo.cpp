@@ -324,6 +324,14 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
     dY      = std::min((pos.y+chest)-water, stickThreshold);
     }
 
+  if(state==Run && bs==BS_FALL && !dead && !npc.isFallingDeep() && std::abs(dY)<=stickThreshold) {
+    // The character stepped off a curb or a stair in the middle of a blow. The blow plays in a layer of its own and its body state
+    // hides the one of the fall, so the landing (Npc::takeFallDamage) did not see a fall to end. After the blow the pose of the
+    // fall was left alone and stayed for ever, as an attacking character does nothing while it falls. Here it stands up.
+    // It does not move in that pose, so this comes before the return for those who stand still.
+    npc.setAnim(AnimationSolver::Idle);
+    }
+
   if(dp==Tempest::Vec3() && pos.y==ground && state!=Jump && state!=Slide)
     return false;
 
