@@ -682,8 +682,12 @@ const Animation::Sequence* Pose::solveNext(const AnimationSolver &solver, const 
       ret = solver.solveFrm(T_ID_Sa_2_Sb);
       }
 
-    if(ret==nullptr && itemUseDestSt>=0)
-      return sq;
+    if(ret==nullptr && itemUseDestSt>=0) {
+      // the item has no such state (ZS_READ of CoM asks for the state 1 of a map that has only S0): the character stays in the state
+      // that he has reached, with its own animation, not with the last frame of the way to it
+      auto stay = solver.solveNext(*sq);
+      return stay!=nullptr ? stay : sq;
+      }
     itemUseSt = nextState;
     return ret;
     }
