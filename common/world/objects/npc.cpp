@@ -3625,10 +3625,13 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
           queue.pushFront(std::move(act));
           break;
           }
-        if(shootBow())
+        if(shootBow()) {
           implAniWait(visual.pose().animationTotalTime());
-        else
+          } else {
+          // the shot starts from the aim only: a script may ask for it without AI_AimAt (the scene at the grave of Jorn in Archolos)
+          aimBow();
           queue.pushFront(std::move(act));
+          }
         }
       break;
       }
