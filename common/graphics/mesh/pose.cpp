@@ -156,6 +156,20 @@ void Pose::load(Serialize &fin, const AnimationSolver& solver) {
   removeIf(layers,[](const Layer& l){
     return l.seq==nullptr;
     });
+  // the saves made before the fix of processLayers have the same animation many times, also next to the one that the character
+  // plays now in the same layer (he walks, with the copies of S_REPAIR_S1): one stays, and the copies are not the one
+  auto copies = [&layers](const Animation::Sequence* seq) {
+    return std::count_if(layers.begin(),layers.end(),[seq](const Layer& l){ return l.seq==seq; });
+    };
+  std::vector<Layer> single;
+  for(auto& i:layers) {
+    auto at = std::find_if(single.begin(),single.end(),[&i](const Layer& l){ return l.seq->layer==i.seq->layer; });
+    if(at==single.end())
+      single.push_back(i);
+    else if(copies(i.seq)<copies(at->seq))
+      *at = i;
+    }
+  layers = std::move(single);
   fin.read(name);
   const Animation::Sequence* rotationLd = nullptr;
   for(auto& i:layers) {
@@ -444,10 +458,17 @@ void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
         needToUpdate = true;
         onRemoveLayer(l);
 
-        if(next!=nullptr) {
+        // The next animation can be of another layer, where one plays already (a random gesture over S_REPAIR_S1 leads to
+        // S_REPAIR_S1): that one goes on, the finished one only ends, a layer has one animation. Every gesture left one more
+        // copy: a crane worker of CoM had 111 of them, each computed in every frame, and he walked with them later
+        bool plays = false;
+        for(size_t r=0; r<lay.size() && next!=nullptr && next->layer!=l.seq->layer && !plays; ++r)
+          plays = (r<ret || r>i) && lay[r].seq->layer==next->layer;
+
+        if(next!=nullptr && !plays) {
           if(l.seq==rotation)
             rotation = next;
-          doSort  = l.seq->layer!=next->layer;
+          doSort |= l.seq->layer!=next->layer;
           auto bs = (l.bs & BS_MAX);
           // WA for:
           // 1. for swampshark, "T_STUMBLEB" has next animationn: "S_FISTRUN"
@@ -457,6 +478,8 @@ void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
           l.seq   = next;
           l.sAnim = tickCount;
           onAddLayer(l);
+          if(ret!=i)
+            lay[ret] = lay[i];
           ret++;
           }
         continue;
