@@ -830,6 +830,10 @@ bool MoveAlgo::isClose(const Npc& npc, const WayPoint& p) {
 
 bool MoveAlgo::isClose(const Npc& npc, const WayPoint& p, float dist) {
   auto  dp  = p.groundPos - npc.position();
+  if(npc.isSwim() && dp.y<0.f) {
+    // the point lies on the bottom, a swimmer stays at the surface: above the point he is there (Ivy on the way to the Wolf's Den in CoM)
+    dp.y = 0.f;
+    }
   float len = dp.quadLength();
   return (len<dist*dist);
   }
