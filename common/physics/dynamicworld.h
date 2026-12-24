@@ -244,6 +244,8 @@ class DynamicWorld final {
 
         BBoxBody& operator=(BBoxBody&& other);
 
+        void      setPosition(const Tempest::Vec3& center);
+
       private:
         DynamicWorld*       owner = nullptr;
         BBoxCallback*       cb    = nullptr;
