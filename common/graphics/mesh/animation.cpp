@@ -204,7 +204,7 @@ void Animation::setupIndex() {
 
 
 Animation::Sequence::Sequence(const zenkit::MdsAnimation& hdr, std::string_view fname) {
-  const auto* entry = Resources::vdfsIndex().find(fname);
+  const auto* entry = Resources::findFile(fname);
   if(entry==nullptr)
     return;
 

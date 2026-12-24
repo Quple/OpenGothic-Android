@@ -307,10 +307,10 @@ void VideoWidget::tick() {
     }
 
   std::unique_ptr<zenkit::Read> read;
-  if(auto* entry = Resources::vdfsIndex().find(filename)) {
+  if(auto* entry = Resources::findFile(filename)) {
     read = entry->open_read();
     }
-  else if(auto* entry = Resources::vdfsIndex().find(filename+".bik")) {
+  else if(auto* entry = Resources::findFile(filename+".bik")) {
     // some api-calls are missing extension
     read = entry->open_read();
     }
@@ -337,7 +337,7 @@ void VideoWidget::tick() {
 
 /// The authors of the game (CoM 2.0): a text that moves up, the music of the game plays
 bool VideoWidget::startCredits(std::string_view filename) {
-  auto* entry = Resources::vdfsIndex().find(filename);
+  auto* entry = Resources::findFile(filename);
   if(entry==nullptr) {
     Log::e("unable to locate the credits: \"",filename,"\"");
     return false;
@@ -366,7 +366,7 @@ void VideoWidget::loadSubtitles(std::string_view filename) {
   if(Gothic::settingsGetI("GAME","subTitles")==0)
     return;
   std::string name(filename.substr(0,filename.rfind('.')));
-  auto* entry = Resources::vdfsIndex().find(name+".SRT");
+  auto* entry = Resources::findFile(name+".SRT");
   if(entry==nullptr)
     return;
   auto        read = entry->open_read();

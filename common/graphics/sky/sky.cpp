@@ -94,7 +94,7 @@ Sky::Sky(std::string_view wname) {
   }
 
 void Sky::loadBarrier() {
-  const auto* asset = Resources::vdfsIndex().find("MAGICFRONTIER_OUT.MSH");
+  const auto* asset = Resources::findFile("MAGICFRONTIER_OUT.MSH");
   if(asset==nullptr)
     return;
   try {
