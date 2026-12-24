@@ -68,6 +68,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
     DynamicWorld::BulletBody* obj=nullptr;
     World*                    wrld=nullptr;
     Npc*                      ow=nullptr;
+    const Npc*                tg=nullptr;
 
     DamageCalculator::Damage  dmg        = {};
     float                     hitCh      = 1.f;
