@@ -1551,6 +1551,14 @@ DynamicWorld::BBoxBody& DynamicWorld::BBoxBody::operator=(BBoxBody&& other) {
   return *this;
   }
 
+void DynamicWorld::BBoxBody::setPosition(const Tempest::Vec3& center) {
+  if(obj==nullptr)
+    return;
+  btTransform trans = obj->getWorldTransform();
+  trans.setOrigin(CollisionWorld::toMeters(center));
+  obj->setWorldTransform(trans);
+  }
+
 DynamicWorld::BBoxBody::~BBoxBody() {
   if(owner==nullptr)
     return;

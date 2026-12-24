@@ -146,6 +146,8 @@ void AbstractTrigger::onGotoMsg(const TriggerEvent&) {
 
 void AbstractTrigger::moveEvent() {
   boxNpc.setPosition(position()+bboxOrigin);
+  // a trigger that a mover carries (the shooting targets of CoM that come up from the ground): arrows look for it at its place too
+  box.setPosition(position()+bboxOrigin);
   }
 
 bool AbstractTrigger::hasTicksEnabled() const {
