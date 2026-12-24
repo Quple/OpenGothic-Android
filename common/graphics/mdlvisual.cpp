@@ -109,15 +109,18 @@ void MdlVisual::addOverlay(const Skeleton *sk, uint64_t time) {
 // Mdl_RemoveOverlayMDS
 void MdlVisual::delOverlay(std::string_view sk) {
   solver.delOverlay(sk);
+  skInst->stopOverlayAnim(solver);
   }
 
 // Mdl_RemoveOverlayMDS
 void MdlVisual::delOverlay(const Skeleton *sk) {
   solver.delOverlay(sk);
+  skInst->stopOverlayAnim(solver);
   }
 
 void MdlVisual::clearOverlays() {
   solver.clearOverlays();
+  skInst->stopOverlayAnim(solver);
   }
 
 void MdlVisual::setBody(Npc& npc, MeshObjects::Mesh&& a, const int32_t version) {
@@ -628,7 +631,8 @@ bool MdlVisual::updateAnimation(Npc* npc, Interactive* mobsi, World& world, uint
       }
     }
 
-  solver.update(tickCount);
+  if(solver.update(tickCount))
+    pose.stopOverlayAnim(solver);
   pose.setObjectMatrix(pos,false);
   if(!skeleton && !force)
     return false;

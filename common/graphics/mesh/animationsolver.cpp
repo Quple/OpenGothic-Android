@@ -128,16 +128,19 @@ void AnimationSolver::clearOverlays() {
   invalidateCache();
   }
 
-void AnimationSolver::update(uint64_t tickCount) {
+bool AnimationSolver::update(uint64_t tickCount) {
+  bool ended = false;
   for(size_t i=0;i<overlay.size();){
     auto& ov = overlay[i];
     if(ov.time!=0 && ov.time<tickCount) {
       overlay.erase(overlay.begin()+int(i));
       invalidateCache();
+      ended = true;
       } else {
       ++i;
       }
     }
+  return ended;
   }
 
 const Animation::Sequence* AnimationSolver::solveAnim(AnimationSolver::Anim a, WeaponState st, WalkBit wlkMode, const Pose& pose) const {
