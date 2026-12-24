@@ -1978,6 +1978,19 @@ void MainWindow::render(){
       lastDrawn = now;
       }
 
+    if(Gothic::inst().checkLoading()==Gothic::LoadState::Loading && !video.isActive()) {
+      // the present of a frame waits for the vertical sync with the queue of the GPU locked, and every mesh and texture that is
+      // loaded needs the same queue: with a frame drawn all the time the loader got one upload per frame. The progress bar is
+      // drawn ten times a second, the queue is free for the loader between the frames
+      static uint64_t lastLoadFrame = 0;
+      const  uint64_t now           = Application::tickCount();
+      if(now-lastLoadFrame<100) {
+        Application::sleep(5);
+        return;
+        }
+      lastLoadFrame = now;
+      }
+
     phase = "fence";
     auto& sync = fence[cmdId];
     if(!sync.wait(0)) {
