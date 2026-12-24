@@ -49,11 +49,17 @@ The folder is a copy of the Gothic 3 installation of the PC, chosen with **Choos
 
 ## Steam
 
-The login is the one of the client of Steam, with the library [JavaSteam](https://github.com/Longi94/JavaSteam) (MIT); `SteamSession.java` is the only place that uses it, the launcher reaches it by names (`SteamBridge`). The password goes to Steam only (the library encrypts it) and is not kept. The session is a refresh token, kept encrypted with a key of the Android Keystore (`SteamStore`); signing out deletes it. A download asks for the language of the game, then it is a foreground service with a notification (`SteamDownloadService`); it takes the Windows files of that language into `<folder>.download` and moves them when the game is whole, and it goes on from what is on the disk after an interruption.
+The login is the one of the client of Steam, with the library [JavaSteam](https://github.com/Longi94/JavaSteam) (published under the MIT license, a port of SteamKit2; not a product of Valve); `SteamSession.java` is the only place that uses it, the launcher reaches it by names (`SteamBridge`). The password goes to Steam only (the library encrypts it) and is not kept. The session is a refresh token, kept encrypted with a key of the Android Keystore (`SteamStore`); signing out deletes it. A download asks for the language of the game, then it is a foreground service with a notification (`SteamDownloadService`); it takes the Windows files of that language into `<folder>.download` and moves them when the game is whole, and it goes on from what is on the disk after an interruption.
 
 **Download** first asks Steam for the versions of the game (the "betas" of its properties in Steam, `SteamApp`), then for the language and for the addons (DLC) that this version has; an addon that is not on the account cannot be marked, a free one has to be added in the shop of Steam first. The version `v1.2.11` of The Chronicles of Myrtana is the last one before 2.0. The packages are given to the library one by one, because on its own it takes a package that the chosen version does not have from the usual version. The first version is in `<folder>`, the others next to it in `<folder>@<version>`, with what was downloaded in `opengothic-steam.txt`; with more than one of them **Play** asks which one. **Version and addons (Steam)** in the menu of the card downloads another version or adds an addon to the installed one: only the files of the addon are downloaded then.
 
 The libraries come with the Gradle build (`DEPENDENCIES` in `CMakeLists.txt`). `build-apk.sh` has none: it leaves the Steam classes out and the launcher works without Steam. JavaSteam needs Android 8 (`java.time`): on Android 7 the launcher has no Steam.
+
+### Licenses
+
+**☰ → About, privacy, licenses** (`AboutActivity`) says what the application is, what it keeps and sends, and shows the licenses of everything that is in the APK. The list is `android/launcher-assets/licenses/index.json`, the texts lie next to it. A new library needs an entry there; `python tools/check_licenses.py` says what is missing. FFmpeg (the Bink decoder) and OpenAL Soft are under the LGPL: whoever gets an APK has to be able to get the source code of exactly that APK, so give away only builds of commits that are pushed.
+
+The icon of the application is an own scene, rendered by `tools/launcher_icon.py` with Blender. No mask, logo or picture of the games goes into it.
 
 ## Game files
 
