@@ -1180,7 +1180,7 @@ void WorldObjects::passivePerceptionProcess(PerceptionMsg& msg, Npc& npc, Npc& p
   npc.perceptionProcess(*msg.other,msg.victim,distance,PercType(msg.what));
   }
 
-void WorldObjects::resetPositionToTA() {
+void WorldObjects::resetPositionToTA(bool timeSet) {
   for(auto& r:routines)
     r.curState = 0;
 
@@ -1196,7 +1196,7 @@ void WorldObjects::resetPositionToTA() {
 
   for(size_t i=0;i<npcArr.size();) {
     auto& n = *npcArr[i];
-    if(n.resetPositionToTA()){
+    if(n.resetPositionToTA(timeSet)){
       ++i;
       } else {
       npcInvalid.emplace_back(std::move(npcArr[i]));

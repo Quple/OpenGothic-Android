@@ -646,7 +646,7 @@ static bool hasBodyMarker(World& world, const Inventory& inv) {
   return coin!=size_t(-1) && inv.itemCount(coin)>0;
   }
 
-bool Npc::resetPositionToTA() {
+bool Npc::resetPositionToTA(bool timeSet) {
   const bool g2       = owner.version().game==2;
   const bool isDragon = (g2 && guild()==GIL_DRAGON);
   const bool isDead   = this->isDead();
@@ -663,7 +663,10 @@ bool Npc::resetPositionToTA() {
   //   return currentTaPoint()!=nullptr;
 
   attachToPoint(nullptr);
-  clearAiQueue();
+  // Wld_SetTime moves the characters to the places of their routines, the hero has none: what the script has ordered him stays.
+  // CoM sets the time at the end of the oath of the militia, and AI_Function that makes the hero a guard was lost.
+  if(!timeSet || !isPlayer())
+    clearAiQueue();
 
   if(!isDead) {
     visual.stopAnim(*this,"");
