@@ -480,17 +480,17 @@ public final class LauncherActivity extends Activity {
         menu.show();
     }
 
-    // ---- custom GPU driver (GpuDriver): Turnip on Adreno
+    // ---- custom GPU driver (GpuDriver): Turnip on Adreno, PanVK on Mali
 
     private void showGpuDriver() {
         final String title = Texts.t("GPU driver", "Sterownik GPU");
         if (!GpuDriver.supported()) {
             new AlertDialog.Builder(this)
                     .setTitle(title)
-                    .setMessage(Texts.t("Custom drivers (Turnip) work only on phones with a Snapdragon (Adreno graphics) and Android 9 or newer. "
-                                    + "There is no such driver for Mali (Exynos, MediaTek, Tensor) that an application could load. This phone uses its own driver.",
-                            "Własne sterowniki (Turnip) działają tylko na telefonach ze Snapdragonem (grafika Adreno) i Androidem 9 lub nowszym. "
-                                    + "Dla Mali (Exynos, MediaTek, Tensor) nie ma takiego sterownika, który aplikacja mogłaby załadować. Ten telefon używa swojego sterownika."))
+                    .setMessage(Texts.t("Custom drivers work only on 64-bit phones with Adreno (Turnip) or Mali (PanVK) graphics and Android 9 or newer. "
+                                    + "This phone uses its own driver.",
+                            "Własne sterowniki działają tylko na 64-bitowych telefonach z grafiką Adreno (Turnip) lub Mali (PanVK) i Androidem 9 lub nowszym. "
+                                    + "Ten telefon używa swojego sterownika."))
                     .setPositiveButton("OK", null)
                     .show();
             return;
@@ -521,10 +521,16 @@ public final class LauncherActivity extends Activity {
                 info.append("\n").append(last[1]);
             info.append("\n\n");
         }
-        info.append(Texts.t("A driver is a .zip package with meta.json, like the ones of the emulators (Turnip for Adreno, e.g. K11MCH1/AdrenoToolsDrivers on GitHub). "
-                        + "It works from the next start of the game, for OpenGothic, New Balance and Gothic 3. If the game crashes with it, the launcher goes back to the phone's driver.",
-                "Sterownik to paczka .zip z meta.json, taka jak dla emulatorów (Turnip dla Adreno, np. K11MCH1/AdrenoToolsDrivers na GitHubie). "
-                        + "Działa od następnego uruchomienia gry, w OpenGothic, New Balance i Gothic 3. Gdy gra się z nim wywali, launcher wróci do sterownika telefonu."));
+        if (GpuDriver.adreno())
+            info.append(Texts.t("A driver is a .zip package with meta.json, like the ones of the emulators (Turnip for Adreno, e.g. K11MCH1/AdrenoToolsDrivers on GitHub). ",
+                    "Sterownik to paczka .zip z meta.json, taka jak dla emulatorów (Turnip dla Adreno, np. K11MCH1/AdrenoToolsDrivers na GitHubie). "));
+        else
+            info.append(Texts.t("A driver is a .zip package with meta.json, like the ones of the emulators: PanVK for Mali, in a build for the kernel driver of the phone (kbase) "
+                            + "and for the model of its GPU. These drivers are experimental: the game may not start, or run worse than with the phone's driver. ",
+                    "Sterownik to paczka .zip z meta.json, taka jak dla emulatorów: PanVK dla Mali, w wersji na sterownik jądra telefonu (kbase) "
+                            + "i dla jego modelu GPU. To sterowniki eksperymentalne: gra może nie ruszyć albo działać gorzej niż na sterowniku telefonu. "));
+        info.append(Texts.t("It works from the next start of the game, for OpenGothic, New Balance and Gothic 3. If the game crashes with it, the launcher goes back to the phone's driver.",
+                "Działa od następnego uruchomienia gry, w OpenGothic, New Balance i Gothic 3. Gdy gra się z nim wywali, launcher wróci do sterownika telefonu."));
 
         // all in one scrolled view: the launcher is in landscape, the drivers, the text and the games do not fit in a title
         LinearLayout body = new LinearLayout(this);
