@@ -103,8 +103,8 @@ public final class LauncherActivity extends Activity {
         // Gothic II with the mod New Balance in a folder of its own, played with the engine of the mod (NbGameActivity); no download from Steam
         new GameDef("NewBalance", "Gothic II", "New Balance", 0, "covers/newbalance.webp", NbEngine.INI),
         // Gothic 3 (the port of matixds99/Gothic-3-Android, the submodule g3/) is played from a folder of the PC copy on the phone: no
-        // download from Steam, no ZIP, no ini; the card has no cover file (Gothic3Engine.cover draws it)
-        new GameDef(Gothic3Engine.FOLDER, "Gothic 3", "", 0, "", "-"),
+        // download from Steam, no ZIP, no ini
+        new GameDef(Gothic3Engine.FOLDER, "Gothic 3", "", 0, "covers/gothic3.webp", "-"),
     };
     private static final int NB = 3;
     private static final int G3 = 4;
@@ -914,7 +914,7 @@ public final class LauncherActivity extends Activity {
 
         c.cover = new ImageView(this);
         c.cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap cover = index == G3 ? Gothic3Engine.cover() : loadCover(GAMES[index].cover);
+        Bitmap cover = loadCover(GAMES[index].cover);
         if (cover != null)
             c.cover.setImageBitmap(cover);
         c.root.addView(c.cover, new FrameLayout.LayoutParams(-1, -1));
