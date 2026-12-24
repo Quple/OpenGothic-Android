@@ -71,7 +71,7 @@ const char* materialTag(zenkit::MaterialGroup src) {
 
 World::World(GameSession& game, std::string_view file, bool startup, std::function<void(int)> loadProgress)
   :wname(std::move(file)), game(game), wsound(game,*this), wobj(*this) {
-  const auto* entry = Resources::vdfsIndex().find(wname);
+  const auto* entry = Resources::findFile(wname);
 
   if(entry == nullptr) {
     // without the world there is nothing to play: the loader reports it (a world without a way net crashed in createPlayer)
