@@ -333,7 +333,21 @@ This project builds on the work of the Gothic community and the contributors to:
 - [matixds99/Gothic-3-Android](https://github.com/matixds99/Gothic-3-Android) — dedicated Gothic 3 engine port.
 - [Clockwork Origins / Spine](https://github.com/ClockworkOrigins/Spine) and [Sefaris](https://sefaris.eu) — community mod catalogs.
 
-OpenGothic is distributed under the [MIT License](LICENSE). Bundled dependencies and external ports retain their respective licenses. Gothic game assets, scripts and trademarks belong to their respective owners; this is an unofficial community project and does not distribute the original game files.
+The code of this repository is distributed under the [MIT License](LICENSE), except for the parts that keep a license of their own: `common/bink` (LGPL 2.1 or later, from FFmpeg), `shader/antialiasing/cmaa2` (Apache 2.0, Intel), the submodules and the libraries of the Android application. The whole list with the texts of the licenses is in [android/launcher-assets/licenses](android/launcher-assets/licenses) and in the launcher under **☰ → About, privacy, licenses**.
+
+### Legal notice
+
+- This is an unofficial, free project made by fans. It is not connected with, supported or approved by THQ Nordic, Piranha Bytes, the authors of The Chronicles of Myrtana: Archolos, the authors of New Balance, Valve (Steam) or any other owner of the games and brands named here. The names only say which files the application can open; the trademarks belong to their owners.
+- You need your own, legal copy of every game. The application does not contain the files of the games or of the mods. Do not share the files of the games.
+- The sign-in to Steam uses [JavaSteam](https://github.com/Longi94/JavaSteam), a library that Valve has neither made nor approved. It is optional: the games can also be imported from a ZIP or played from a folder.
+- The application has no server of its own and sends no statistics. What it keeps on the phone and which services it connects to is described in the launcher under **Privacy**.
+
+### Informacja prawna (PL)
+
+- To nieoficjalny, darmowy projekt fanów. Nie jest powiązany z THQ Nordic, Piranha Bytes, autorami Kronik Myrtany: Archolos, autorami New Balance, Valve (Steam) ani innymi właścicielami wymienionych tu gier i marek, a żaden z nich go nie wspiera ani nie zatwierdził. Nazwy mówią tylko, czyje pliki aplikacja potrafi otworzyć; znaki towarowe należą do ich właścicieli.
+- Do każdej gry potrzebna jest własna, legalna kopia. Aplikacja nie zawiera plików gier ani modów. Nie udostępniaj plików gier innym.
+- Logowanie do Steam używa JavaSteam, biblioteki, której Valve nie stworzyło ani nie zatwierdziło. Jest opcjonalne: gry można też zaimportować z pliku ZIP albo uruchomić z folderu.
+- Aplikacja nie ma własnego serwera i nie wysyła statystyk. Co zapisuje na telefonie i z czym się łączy, opisuje w launcherze zakładka **Prywatność**.
 
 ---
 

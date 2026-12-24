@@ -448,7 +448,7 @@ public final class LauncherActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /** The one menu of the header: the mods (Spine, Sefaris, the installed ones), the saves, the tiles, the folders, Steam. */
+    /** The one menu of the header: the mods (Spine, Sefaris, the installed ones), the saves, the tiles, the folders, Steam, the licenses. */
     private void showMainMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         android.view.Menu m = menu.getMenu();
@@ -463,6 +463,7 @@ public final class LauncherActivity extends Activity {
         else if (SteamBridge.available())
             m.add(0, 7, 6, Texts.t("Sign in to Steam", "Zaloguj do Steam"));
         m.add(0, 8, 7, Texts.t("GPU driver", "Sterownik GPU"));
+        m.add(0, 9, 8, Texts.t("About, privacy, licenses", "O aplikacji, prywatność, licencje"));
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1: startActivity(new Intent(this, SpineActivity.class)); break;
@@ -473,6 +474,7 @@ public final class LauncherActivity extends Activity {
                 case 6: showTilesDialog(); break;
                 case 7: accountMenu(); break;
                 case 8: showGpuDriver(); break;
+                case 9: startActivity(new Intent(this, AboutActivity.class)); break;
                 default: return false;
             }
             return true;

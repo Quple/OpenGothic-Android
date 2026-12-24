@@ -42,6 +42,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- What the application is, what it keeps and sends, the licenses of its parts -->
+        <activity android:name="org.opengothic.app.AboutActivity" android:exported="false"
+            android:screenOrientation="userLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <!-- Mods: adding of zip files and the choice of the mods that start with the game -->
         <activity android:name="org.opengothic.app.ModsActivity" android:exported="false"
             android:screenOrientation="userLandscape"
